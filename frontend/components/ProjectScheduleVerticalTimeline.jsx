@@ -25,13 +25,14 @@ import {
 } from '../lib/public-holidays';
 
 const MILESTONE_COLORS = [
-  '#c7d2fe',
-  '#bae6fd',
-  '#a7f3d0',
-  '#fde68a',
-  '#fbcfe8',
-  '#ddd6fe',
-  '#fed7aa',
+  '#e07a2f',
+  '#3d6bba',
+  '#2f8f6b',
+  '#c43d5a',
+  '#7a5cc4',
+  '#1f7a8c',
+  '#b85c38',
+  '#3f6f4a',
 ];
 
 const WEEKDAYS_ZH = ['日', '一', '二', '三', '四', '五', '六'];
@@ -297,7 +298,7 @@ export default function ProjectScheduleVerticalTimeline({ projectId, project, em
               <div className="border-r border-slate-200 text-[10px] font-semibold text-slate-500 flex items-center justify-end pr-1.5">
                 日期
               </div>
-              {segments.map((seg) => (
+              {segments.map((seg, i) => (
                 <div
                   key={seg.id}
                   className="flex items-center justify-center min-w-0 bg-slate-50"
@@ -305,8 +306,9 @@ export default function ProjectScheduleVerticalTimeline({ projectId, project, em
                 >
                   <span
                     className={`text-[10px] font-bold leading-none text-center ${
-                      seg.completed ? 'text-emerald-700 line-through' : 'text-slate-800'
+                      seg.completed ? 'line-through' : ''
                     }`}
+                    style={{ color: MILESTONE_COLORS[i % MILESTONE_COLORS.length] }}
                   >
                     {shortMilestoneLabel(seg.label)}
                   </span>
@@ -428,13 +430,14 @@ export default function ProjectScheduleVerticalTimeline({ projectId, project, em
                 <span
                   className="w-3 h-3 rounded-sm shrink-0 border border-slate-200"
                   style={{
-                    backgroundColor: seg.completed
-                      ? '#10b981'
-                      : MILESTONE_COLORS[i % MILESTONE_COLORS.length],
+                    backgroundColor: MILESTONE_COLORS[i % MILESTONE_COLORS.length],
                   }}
                 />
-                <span className={seg.completed ? 'line-through text-emerald-800' : ''}>
-                  <span className="font-semibold text-slate-800">{shortMilestoneLabel(seg.label)}</span>
+                <span
+                  className={seg.completed ? 'line-through' : ''}
+                  style={{ color: MILESTONE_COLORS[i % MILESTONE_COLORS.length] }}
+                >
+                  <span className="font-semibold">{shortMilestoneLabel(seg.label)}</span>
                   <span className="text-slate-400 mx-1">·</span>
                   {seg.label}
                 </span>

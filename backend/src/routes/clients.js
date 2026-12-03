@@ -4,7 +4,7 @@ const { requireRole } = require('../middleware/auth');
 
 const requireAdmin = requireRole('admin');
 
-router.get('/', async (req, res, next) => {
+router.get('/', requireAdmin, async (req, res, next) => {
   try {
     const includeArchived = req.query.include_archived === '1';
     let q = 'SELECT * FROM clients';
@@ -17,7 +17,7 @@ router.get('/', async (req, res, next) => {
   }
 });
 
-router.get('/:id', async (req, res, next) => {
+router.get('/:id', requireAdmin, async (req, res, next) => {
   try {
     const { rows } = await req.app.locals.db.query('SELECT * FROM clients WHERE id = $1', [
       req.params.id,

@@ -5,8 +5,6 @@ import useSWR from 'swr';
 import { api } from '../../lib/api';
 import {
   fmtCurrency,
-  statusStyle,
-  statusLabel,
   fmt,
   resolveProjectDisplayStatus,
 } from '../../lib/utils';
@@ -17,7 +15,6 @@ import {
   notifyScheduleDataChanged,
 } from '../../lib/dashboard-sync';
 import {
-  cardClass,
   pageFrameClass,
   pageFrameHeaderClass,
   pageFrameScrollInsetClass,
@@ -25,12 +22,26 @@ import {
 import {
   filterAndSortProjects,
   PROJECT_SORT_OPTIONS,
-  PROJECT_STATUS_FILTER_OPTS,
 } from '../../lib/project-list-sort';
 import { matchSearchHaystack } from '../../lib/search-match';
 
 const listCtlClass =
   'h-8 min-h-8 py-0 px-2.5 text-xs sm:text-sm leading-8 bg-white border border-gray-200 rounded-lg shadow-apple-sm focus:outline-none focus:ring-2 focus:ring-indigo-500';
+
+const HIDDEN_STATUS_KEY = 'sp.projects.hiddenStatuses';
+const STATUS_CHIP_ORDER = ['規劃中', '進行中', '製作中', '收尾中', '暫停', '已完成', '已取消'];
+
+function projectStatusLabel(project, listsByLc, summaryByLc) {
+  const idLc = String(project.id).toLowerCase();
+  const list = listsByLc[idLc] || [];
+  const sum = summaryByLc[idLc];
+  const fromList = list.length > 0;
+  const total = fromList ? list.length : Number(sum?.total) || 0;
+  const completed = fromList
+    ? list.filter((m) => m.completed).length
+    : Number(sum?.completed) || 0;
+  return resolveProjectDisplayStatus(project.status, completed, total).label;
+}
 import ProjectFormModal, {
   defaultProjectForm,
   projectFormToPayload,
@@ -45,7 +56,7 @@ export default function ProjectsPage() {
   const [filter, setFilter] = useState('');
   const [sortBy, setSortBy] = useState('end_date');
   const [sortDir, setSortDir] = useState('desc');
-  const [statusFilter, setStatusFilter] = useState('');
+  const [hiddenStatuses, setHiddenStatuses] = useState(() => new Set());
   const [form, setForm] = useState(defaultProjectForm());
   const [loadError, setLoadError] = useState(null);
   const [saveBusy, setSaveBusy] = useState(false);
@@ -132,7 +143,7 @@ export default function ProjectsPage() {
     setLoadError(null);
     if (!soft) setLoading(true);
     try {
-      const [p, c] = await Promise.all([api.getProjects(), api.getClients()]);
+      const [p, c] = await Promise.all([api.getProjects(), api.getClients().catch(() => [])]);
       setProjects(Array.isArray(p) ? p : []);
       setClients(Array.isArray(c) ? c : []);
     } catch (e) {
@@ -150,6 +161,33 @@ export default function ProjectsPage() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    try {
+      const raw = JSON.parse(localStorage.getItem(HIDDEN_STATUS_KEY) || '[]');
+      if (Array.isArray(raw)) {
+        setHiddenStatuses(new Set(raw.filter((s) => typeof s === 'string' && s)));
+      }
+    } catch {
+      // 讀不到就全部顯示
+    }
+  }, []);
+
+  const rememberHidden = (next) => {
+    setHiddenStatuses(next);
+    try {
+      localStorage.setItem(HIDDEN_STATUS_KEY, JSON.stringify([...next]));
+    } catch {
+      // 記不住就只在這次畫面生效
+    }
+  };
+
+  const toggleStatus = (label) => {
+    const next = new Set(hiddenStatuses);
+    if (next.has(label)) next.delete(label);
+    else next.add(label);
+    rememberHidden(next);
+  };
 
   const openCreate = () => {
     setForm(defaultProjectForm());
@@ -193,11 +231,32 @@ export default function ProjectsPage() {
     if (!confirm(`刪除「${p.name}」？此操作無法撤銷。`)) return;
     try {
       await api.deleteProject(p.id);
+      setModal(null);
       void load({ soft: true });
     } catch (err) {
       alert(err?.message || String(err));
     }
   };
+
+  const statusCounts = useMemo(() => {
+    const counts = new Map();
+    for (const p of projects) {
+      const label = projectStatusLabel(p, listsByLc, summaryByLc);
+      counts.set(label, (counts.get(label) || 0) + 1);
+    }
+    return counts;
+  }, [projects, listsByLc, summaryByLc]);
+
+  const statusChips = useMemo(() => {
+    const known = STATUS_CHIP_ORDER.filter((label) => (statusCounts.get(label) || 0) > 0);
+    const extra = [...statusCounts.keys()].filter(
+      (label) => label && label !== '—' && !STATUS_CHIP_ORDER.includes(label)
+    );
+    return [...known, ...extra].map((label) => ({
+      label,
+      count: statusCounts.get(label) || 0,
+    }));
+  }, [statusCounts]);
 
   const filtered = useMemo(() => {
     const q = filter.trim();
@@ -206,8 +265,13 @@ export default function ProjectsPage() {
           matchSearchHaystack([p.name, p.client_name].filter(Boolean).join(' '), q)
         )
       : projects;
-    return filterAndSortProjects(searched, { sortBy, sortDir, statusFilter });
-  }, [projects, filter, sortBy, sortDir, statusFilter]);
+    const visible = hiddenStatuses.size
+      ? searched.filter(
+          (p) => !hiddenStatuses.has(projectStatusLabel(p, listsByLc, summaryByLc))
+        )
+      : searched;
+    return filterAndSortProjects(visible, { sortBy, sortDir });
+  }, [projects, filter, sortBy, sortDir, hiddenStatuses, listsByLc, summaryByLc]);
 
   return (
     <div className={pageFrameClass}>
@@ -217,7 +281,11 @@ export default function ProjectsPage() {
         <div className="min-w-0">
           <h1 className="text-xl md:text-3xl font-bold text-gray-900 tracking-tight">專案</h1>
           <p className="text-gray-400 mt-0.5 md:mt-1 text-xs md:text-sm">
-            {loading && projects.length === 0 ? '\u00a0' : `${projects.length} 個專案`}
+            {loading && projects.length === 0
+              ? '\u00a0'
+              : filtered.length === projects.length
+                ? `${projects.length} 個專案`
+                : `顯示 ${filtered.length} 個，共 ${projects.length} 個`}
           </p>
         </div>
         <button
@@ -248,22 +316,10 @@ export default function ProjectsPage() {
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
           placeholder="搜尋專案或客戶…"
+          aria-label="搜尋專案或客戶"
           className={`w-full sm:max-w-xs ${listCtlClass}`}
         />
         <div className="flex items-center gap-1.5 w-full sm:w-auto min-w-0">
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className={`flex-1 min-w-0 sm:flex-none sm:w-[6.75rem] ${listCtlClass}`}
-            aria-label="狀態篩選"
-          >
-            <option value="">全部狀態</option>
-            {PROJECT_STATUS_FILTER_OPTS.filter(Boolean).map((s) => (
-              <option key={s} value={s}>
-                {statusLabel(s)}
-              </option>
-            ))}
-          </select>
           <select
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value)}
@@ -286,12 +342,39 @@ export default function ProjectsPage() {
             {sortDir === 'desc' ? '↓' : '↑'}
           </button>
         </div>
-        {(sortBy === 'end_date' || sortBy === 'start_date') && (
-          <p className="text-[10px] text-gray-400 leading-tight w-full sm:w-auto">
-            已完成／已取消固定在最後
-          </p>
-        )}
       </div>
+      {statusChips.length > 0 && (
+        <div className="mt-2 flex flex-wrap items-center gap-1.5" role="group" aria-label="顯示哪些狀態">
+          {statusChips.map((chip) => {
+            const on = !hiddenStatuses.has(chip.label);
+            return (
+              <button
+                key={chip.label}
+                type="button"
+                aria-pressed={on}
+                onClick={() => toggleStatus(chip.label)}
+                className={`inline-flex items-center gap-1.5 h-8 px-2.5 rounded-full text-xs font-medium border transition-colors ${
+                  on
+                    ? 'bg-[var(--ink)] text-[var(--paper)] border-[var(--ink)]'
+                    : 'bg-white text-[var(--mist)] border-[var(--line)]'
+                }`}
+              >
+                {chip.label}
+                <span className={`tabular-nums ${on ? 'text-[var(--paper)]/70' : ''}`}>{chip.count}</span>
+              </button>
+            );
+          })}
+          {hiddenStatuses.size > 0 && (
+            <button
+              type="button"
+              onClick={() => rememberHidden(new Set())}
+              className="h-8 px-2 text-xs text-[var(--ink-soft)] hover:text-[var(--ink)]"
+            >
+              全部顯示
+            </button>
+          )}
+        </div>
+      )}
       </div>
 
       <div className={pageFrameScrollInsetClass}>
@@ -301,7 +384,7 @@ export default function ProjectsPage() {
           <p className="text-sm text-slate-500">載入中…</p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-2.5 md:gap-4">
+        <div className="surface px-4 md:px-7">
           {filtered.map((p) => {
             const idLc = String(p.id).toLowerCase();
             return (
@@ -309,7 +392,6 @@ export default function ProjectsPage() {
                 key={p.id}
                 project={p}
                 onEdit={openEdit}
-                onDelete={del}
                 milestoneSummary={summaryByLc[idLc]}
                 milestones={listsByLc[idLc] || []}
                 onOptimisticMilestone={applyOptimisticMilestone}
@@ -318,14 +400,30 @@ export default function ProjectsPage() {
             );
           })}
           {filtered.length === 0 && (
-            <div className="bg-white rounded-apple-lg shadow-apple p-16 text-center">
-              <p className="text-gray-400 text-sm">尚無符合條件的專案</p>
-              <button
-                onClick={openCreate}
-                className="mt-4 text-indigo-600 text-sm font-medium hover:text-indigo-700"
-              >
-                + 建立第一個專案
-              </button>
+            <div className="py-16">
+              <p className="text-2xl font-medium tracking-tight text-[var(--ink)]">
+                {projects.length === 0
+                  ? '還沒有專案'
+                  : hiddenStatuses.size > 0
+                    ? '這些狀態被關掉了'
+                    : '沒有符合的專案'}
+              </p>
+              {projects.length === 0 ? (
+                <button
+                  onClick={openCreate}
+                  className="mt-4 text-sm text-[var(--ink)] underline decoration-[var(--line)] underline-offset-4"
+                >
+                  建立第一個專案
+                </button>
+              ) : hiddenStatuses.size > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => rememberHidden(new Set())}
+                  className="mt-4 text-sm font-medium text-[var(--ink)]"
+                >
+                  全部顯示
+                </button>
+              ) : null}
             </div>
           )}
         </div>
@@ -342,6 +440,7 @@ export default function ProjectsPage() {
           saveBusy={saveBusy}
           onClose={() => setModal(null)}
           onSubmit={save}
+          onDelete={modal && modal !== 'create' ? () => del(modal) : undefined}
         />
       )}
 
@@ -352,7 +451,6 @@ export default function ProjectsPage() {
 function ProjectRow({
   project,
   onEdit,
-  onDelete,
   milestoneSummary,
   milestones = [],
   onOptimisticMilestone,
@@ -364,10 +462,7 @@ function ProjectRow({
   const msCompleted = fromList
     ? milestones.filter((m) => m.completed).length
     : milestoneSummary?.completed || 0;
-  const empty = !msTotal;
-  const pct = empty ? 0 : Math.round((msCompleted / msTotal) * 100);
   const display = resolveProjectDisplayStatus(project.status, msCompleted, msTotal);
-  const s = statusStyle(display.statusKey);
   const sortedMs = useMemo(() => {
     return [...milestones].sort((a, b) => {
       const ao = a.sort_order ?? 0;
@@ -395,154 +490,74 @@ function ProjectRow({
     }
   };
 
-  return (
-    <div className={`${cardClass} flex flex-col gap-2 md:gap-2.5 hover:shadow-apple-lg duration-200 group`}>
-      <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 min-w-0 py-0.5">
-        <div className="flex items-center gap-2.5 min-w-0 flex-1">
-          <div
-            className="w-2.5 h-9 rounded-full shrink-0"
-            style={{ backgroundColor: project.color || '#6366f1' }}
-          />
-          <div className="min-w-0 flex-1">
-            <Link
-              href={`/projects/${project.id}`}
-              className="text-base font-semibold text-gray-900 hover:text-indigo-600 leading-tight"
-            >
-              {project.name}
-            </Link>
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-0 mt-0.5">
-              <p className="text-[11px] text-gray-400">{project.client_name || '無客戶'}</p>
-              <Link
-                href={`/projects/${project.id}?tab=gantt`}
-                className="text-[11px] font-medium text-indigo-500 hover:text-indigo-600"
-              >
-                甘特
-              </Link>
-            </div>
-          </div>
-        </div>
-        <div className="hidden sm:contents">
-          <div className="w-[9rem] shrink-0 text-right">
-            <p className="text-[10px] text-gray-400 leading-none mb-0.5">時程</p>
-            <p
-              className="text-[11px] font-medium text-gray-600 tabular-nums leading-tight truncate"
-              title={
-                project.start_date
-                  ? `${fmt(project.start_date)} — ${fmt(project.end_date)}`
-                  : '未設定'
-              }
-            >
-              {project.start_date
-                ? `${fmt(project.start_date)} — ${fmt(project.end_date)}`
-                : '未設定'}
-            </p>
-          </div>
-          <div className="w-[5.25rem] shrink-0 text-right">
-            <p className="text-[10px] text-gray-400 leading-none mb-0.5">預算</p>
-            <p className="text-sm font-semibold text-gray-900 tabular-nums leading-tight">
-              {project.budget ? fmtCurrency(project.budget) : '—'}
-            </p>
-          </div>
-          <div className="w-[3.25rem] shrink-0 text-right">
-            <p className="text-[10px] text-gray-400 leading-none mb-0.5">里程碑</p>
-            <p className="text-sm font-semibold text-gray-900 tabular-nums">
-              {msTotal ? `${msCompleted}/${msTotal}` : '—'}
-            </p>
-          </div>
-          <div className="w-[5.25rem] shrink-0 flex justify-end">
-            <span
-              className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium whitespace-nowrap ${s.bg} ${s.text}`}
-            >
-              <span className={`w-1.5 h-1.5 rounded-full ${s.dot}`} />
-              {display.label}
-            </span>
-          </div>
-          <div className="flex gap-2 justify-end shrink-0 opacity-0 group-hover:opacity-100 min-w-[4.5rem]">
-            <button
-              type="button"
-              onClick={() => onEdit(project)}
-              className="text-xs text-indigo-600 hover:text-indigo-700 font-medium"
-            >
-              編輯
-            </button>
-            <button
-              type="button"
-              onClick={() => onDelete(project)}
-              className="text-xs text-red-500 hover:text-red-600 font-medium"
-            >
-              刪除
-            </button>
-          </div>
-        </div>
-        <div className="sm:hidden flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] tabular-nums text-gray-600 pl-5">
-          <span>
-            {project.start_date
-              ? `${fmt(project.start_date)} — ${fmt(project.end_date)}`
-              : '時程未設定'}
-          </span>
-          <span className="font-semibold text-gray-900">
-            {project.budget ? fmtCurrency(project.budget) : '—'}
-          </span>
-          <span>
-            里程碑 {msTotal ? `${msCompleted}/${msTotal}` : '—'}
-          </span>
-          <span className={`px-2 py-0.5 rounded-full text-[10px] ${s.bg} ${s.text}`}>
-            {display.label}
-          </span>
-        </div>
-      </div>
+  const meta = [
+    project.client_name || '無客戶',
+    project.start_date ? `${fmt(project.start_date)} — ${fmt(project.end_date)}` : '時程未排',
+    project.budget ? fmtCurrency(project.budget) : null,
+    msTotal ? `${msCompleted}/${msTotal}` : null,
+    display.label,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 
-      <div className="hidden md:block w-full pt-3 border-t border-gray-100">
-        <div className="relative h-6 w-full flex items-center">
-          <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 h-0.5 rounded-full bg-gray-200 overflow-hidden">
-            <div
-              className="h-full rounded-full"
-              style={{
-                width: empty ? '4%' : `${pct}%`,
-                backgroundColor: project.color || '#6366f1',
-                opacity: 0.9,
-              }}
-            />
-          </div>
-        </div>
-        {sortedMs.length > 0 ? (
-          <div className="mt-2.5 flex flex-wrap gap-x-2 gap-y-1.5 items-center">
-            {sortedMs.map((ms) => (
-              <label
-                key={ms.id}
-                className={`inline-flex items-center gap-1.5 max-w-full rounded-full border px-2 py-0.5 text-[10px] leading-tight cursor-pointer select-none ${
-                  ms.completed
-                    ? 'border-gray-200 bg-gray-50 text-gray-400'
-                    : 'border-indigo-200 bg-white text-gray-800 shadow-sm'
-                } ${msBusyId === ms.id ? 'opacity-60 pointer-events-none' : ''}`}
-              >
-                <input
-                  type="checkbox"
-                  checked={!!ms.completed}
-                  disabled={!!msBusyId}
-                  onChange={() => toggleMilestone(ms)}
-                  className="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 shrink-0"
-                  aria-label={`里程碑 ${ms.label}`}
-                />
-                <span className={`truncate ${ms.completed ? 'line-through' : 'font-medium'}`}>
-                  {ms.label}
-                </span>
-              </label>
-            ))}
-          </div>
-        ) : (
-          <p className="mt-2 text-[10px] text-gray-400">
-            尚未設定里程碑 ·{' '}
-            <Link
-              href={`/projects/${project.id}#milestones`}
-              className="text-indigo-600 hover:underline font-medium"
-            >
-              至專案設定
-            </Link>
-          </p>
-        )}
+  return (
+    <article className="border-b border-[var(--line)] py-5 last:border-b-0">
+      <div className="flex items-baseline justify-between gap-4">
+        <Link
+          href={`/projects/${project.id}`}
+          className="min-w-0 text-xl font-medium tracking-tight text-[var(--ink)]"
+        >
+          {project.name}
+        </Link>
+        <button
+          type="button"
+          onClick={() => onEdit(project)}
+          className="shrink-0 text-sm text-[var(--mist)] hover:text-[var(--ink)]"
+        >
+          編輯
+        </button>
       </div>
-    </div>
+      <p className="mt-1 text-sm text-[var(--mist)]">{meta}</p>
+      {sortedMs.length > 0 ? (
+        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5">
+          {sortedMs.map((ms, i) => (
+            <label
+              key={ms.id}
+              className={`inline-flex items-center gap-1.5 text-sm cursor-pointer ${
+                msBusyId === ms.id ? 'opacity-60 pointer-events-none' : ''
+              }`}
+            >
+              <input
+                type="checkbox"
+                checked={!!ms.completed}
+                disabled={!!msBusyId}
+                onChange={() => toggleMilestone(ms)}
+                className="rounded border-[var(--line)] text-[var(--ink)] focus:ring-[var(--ink)]"
+                aria-label={`階段 ${ms.label}`}
+              />
+              <span className="tabular-nums text-[var(--mist)]">{String(i + 1).padStart(2, '0')}</span>
+              <span
+                className={ms.completed ? 'line-through' : ''}
+                style={{
+                  color: ['#e07a2f', '#3d6bba', '#2f8f6b', '#c43d5a', '#7a5cc4', '#1f7a8c', '#b85c38', '#3f6f4a'][
+                    i % 8
+                  ],
+                }}
+              >
+                {ms.label}
+              </span>
+            </label>
+          ))}
+        </div>
+      ) : (
+        <p className="mt-3 text-sm text-[var(--mist)]">
+          還沒有階段 ·{' '}
+          <Link href={`/projects/${project.id}#milestones`} className="text-[var(--ink)]">
+            去命名
+          </Link>
+        </p>
+      )}
+    </article>
   );
 }
 

@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const { fetchProjectBounds, assertIntervalWithinBounds } = require('../lib/projectDateBounds');
+const { presentRows } = require('../lib/omit-pay');
 
 function normalizeDateRange(start, end) {
   if (!start || !end) return null;
@@ -60,7 +61,7 @@ router.get('/', async (req, res, next) => {
     }
     q += ' ORDER BY a.start_date, tm.name';
     const { rows } = await db.query(q, params);
-    res.json(rows);
+    res.json(presentRows(rows, req.user?.role === 'admin'));
   } catch (e) {
     next(e);
   }

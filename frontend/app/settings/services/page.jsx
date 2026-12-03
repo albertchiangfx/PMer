@@ -247,11 +247,21 @@ export default function ServiceCatalogPage() {
             </div>
             <div className="flex items-center gap-3 mt-4">
               <button
+                type="button"
                 onClick={cancel}
                 className="px-4 py-2 text-sm text-gray-500"
               >
                 取消
               </button>
+              {editingId && editingId !== 'new' ? (
+                <button
+                  type="button"
+                  onClick={() => del({ id: editingId, name: form.name })}
+                  className="text-xs font-semibold text-rose-600"
+                >
+                  刪除
+                </button>
+              ) : null}
               <div className="flex-1" />
               <button
                 onClick={save}
@@ -279,9 +289,13 @@ export default function ServiceCatalogPage() {
                   {list.map((s) => (
                     <div
                       key={s.id}
-                      className="py-2 flex items-center gap-3 group hover:bg-gray-50/60 rounded-md px-2 -mx-2"
+                      className="py-2 flex items-center gap-3 rounded-md px-2 -mx-2"
                     >
-                      <div className="min-w-0 flex-1">
+                      <button
+                        type="button"
+                        onClick={() => startEdit(s)}
+                        className="min-w-0 flex-1 text-left"
+                      >
                         <div className="flex items-center gap-2">
                           <span
                             className={`text-sm font-medium ${
@@ -301,30 +315,17 @@ export default function ServiceCatalogPage() {
                             {s.description}
                           </div>
                         ) : null}
-                      </div>
+                      </button>
                       <div className="text-xs tabular-nums text-gray-700 font-semibold shrink-0">
                         {fmtCurrency(s.default_unit_price, s.currency || 'TWD')}
                       </div>
-                      <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                        <button
-                          onClick={() => toggleActive(s)}
-                          className="text-xs text-slate-600 hover:text-slate-900"
-                        >
-                          {s.is_active ? '停用' : '啟用'}
-                        </button>
-                        <button
-                          onClick={() => startEdit(s)}
-                          className="text-xs text-indigo-600 hover:text-indigo-700 font-medium"
-                        >
-                          編輯
-                        </button>
-                        <button
-                          onClick={() => del(s)}
-                          className="text-xs text-red-500 hover:text-red-600 font-medium"
-                        >
-                          刪除
-                        </button>
-                      </div>
+                      <button
+                        type="button"
+                        onClick={() => toggleActive(s)}
+                        className="text-xs text-slate-600 hover:text-slate-900"
+                      >
+                        {s.is_active ? '停用' : '啟用'}
+                      </button>
                     </div>
                   ))}
                 </div>

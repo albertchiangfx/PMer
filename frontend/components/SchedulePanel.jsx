@@ -4,8 +4,10 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import Link from 'next/link';
 import { format } from 'date-fns';
 import { api } from '../lib/api';
+import { commitAllocationDates } from '../lib/schedule/commit-allocation';
 import Gantt from './Gantt';
 import StudioProjectsGantt from './StudioProjectsGantt';
+import ScheduleMonthCalendar from './ScheduleMonthCalendar';
 import { GANTT_OFFSCREEN_DOT, GANTT_OFFSCREEN_DOT_STORAGE_KEY } from './ganttOffscreenDots';
 import {
   notifyScheduleDataChanged,
@@ -16,7 +18,12 @@ import { useModalEscape } from '../lib/use-modal-escape';
 import ModalPortal from './ModalPortal';
 import { isClosedProjectStatus } from '../lib/utils';
 
-export default function SchedulePanel({ defaultTab = 'studio', title = '工作時程', embedded = false }) {
+export default function SchedulePanel({
+  defaultTab = 'studio',
+  title = '工作時程',
+  embedded = false,
+  lookOnly = false,
+}) {
   const [members, setMembers] = useState([]);
   const [projects, setProjects] = useState([]);
   const [allocations, setAllocations] = useState([]);
@@ -26,10 +33,13 @@ export default function SchedulePanel({ defaultTab = 'studio', title = '工作�
   const [version, setVersion] = useState(0);
   /** studio = 全工作室依「專案」列；members = 依「分配／成員」列 */
   const [scheduleTab, setScheduleTab] = useState(defaultTab);
+  /** timeline = 橫向時間軸；month = 月曆。同一批資料。 */
+  const [presentation, setPresentation] = useState('timeline');
   /** 與甘特共用：依專案／依成員切換時保留同一時間列模式 */
   const [ganttTimelineMode, setGanttTimelineMode] = useState('auto');
   const [offscreenDotHex, setOffscreenDotHex] = useState(GANTT_OFFSCREEN_DOT.backgroundColor);
   const [allocModalOpen, setAllocModalOpen] = useState(false);
+  const [editingAllocation, setEditingAllocation] = useState(null);
   const [allocForm, setAllocForm] = useState(defaultAllocForm());
   const rangeWeeks = 16;
 
@@ -168,14 +178,17 @@ export default function SchedulePanel({ defaultTab = 'studio', title = '工作�
       }
     }
     try {
-      await api.createAllocation({
+      const payload = {
         project_id: allocForm.project_id,
         member_id: allocForm.member_id,
         start_date: allocForm.start_date,
         end_date: allocForm.end_date,
         notes: allocForm.notes || undefined,
-      });
+      };
+      if (editingAllocation?.id) await api.updateAllocation(editingAllocation.id, payload);
+      else await api.createAllocation(payload);
       setAllocModalOpen(false);
+      setEditingAllocation(null);
       setAllocForm(defaultAllocForm());
       refresh();
     } catch (err) {
@@ -212,8 +225,88 @@ export default function SchedulePanel({ defaultTab = 'studio', title = '工作�
   const headerMb = embedded ? 'mb-3' : 'mb-6';
   const tabsMb = embedded ? 'mb-2' : 'mb-4';
 
+  const calendarEvents = useMemo(() => {
+    if (scheduleTab === 'members') {
+      return (allocations || [])
+        .filter((a) => a.start_date && a.end_date)
+        .map((a) => ({
+          id: a.id,
+          title: a.member_name || a.project_name || '分配',
+          start: String(a.start_date).slice(0, 10),
+          end: String(a.end_date).slice(0, 10),
+          color: a.project_color || a.color || '#334155',
+          kind: 'allocation',
+          member_id: a.member_id,
+          project_id: a.project_id,
+        }));
+    }
+    return (projects || [])
+      .map((p) => {
+        let start = p.start_date ? String(p.start_date).slice(0, 10) : '';
+        let end = p.end_date ? String(p.end_date).slice(0, 10) : '';
+        if (!start || !end) {
+          const mine = (allocations || []).filter(
+            (a) => String(a.project_id) === String(p.id) && a.start_date && a.end_date
+          );
+          if (!mine.length) return null;
+          start = mine.map((a) => String(a.start_date).slice(0, 10)).sort()[0];
+          end = mine
+            .map((a) => String(a.end_date).slice(0, 10))
+            .sort()
+            .slice(-1)[0];
+        }
+        return {
+          id: p.id,
+          title: p.name,
+          start,
+          end,
+          color: p.color || '#334155',
+          kind: 'project',
+          project: p,
+        };
+      })
+      .filter(Boolean);
+  }, [scheduleTab, allocations, projects]);
+
+  const commitCalendar = async (ev, start, end) => {
+    if (ev.kind === 'allocation') {
+      try {
+        await commitAllocationDates(
+          ev.id,
+          {
+            start_date: start,
+            end_date: end,
+            member_id: ev.member_id,
+            project_id: ev.project_id,
+          },
+          { checkConflicts: true }
+        );
+      } catch (err) {
+        const names = err?.data?.conflicts
+          ?.map((c) => c.project_name || c.task_name || '另一段分配')
+          .filter(Boolean);
+        if (names?.length) throw new Error(`這個人這幾天已經排了：${names.join('、')}`);
+        throw err;
+      }
+      refresh();
+      return;
+    }
+    const project = ev.project;
+    await api.updateProject(project.id, {
+      name: project.name,
+      client_id: project.client_id ?? null,
+      description: project.description ?? '',
+      budget: project.budget ?? null,
+      status: project.status ?? 'planning',
+      start_date: start,
+      end_date: end,
+      color: project.color || '#6366f1',
+    });
+    refresh();
+  };
+
   return (
-    <div className={embedded ? 'flex flex-col flex-1 min-h-0 h-full' : ''}>
+    <div className={embedded ? 'flex min-w-0 max-w-full flex-col' : 'min-w-0 max-w-full'}>
       {title ? (
         <div className={`shrink-0 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between ${headerMb}`}>
           <div>
@@ -231,8 +324,8 @@ export default function SchedulePanel({ defaultTab = 'studio', title = '工作�
             className={[
               'text-sm font-semibold pb-1 transition-colors border-b-2',
               scheduleTab === 'studio'
-                ? 'text-indigo-600 border-indigo-500'
-                : 'text-slate-500 border-transparent hover:text-slate-700',
+                ? 'text-[var(--ink)] border-[var(--ember)]'
+                : 'text-[var(--mist)] border-transparent hover:text-[var(--ink)]',
             ].join(' ')}
           >
             依專案
@@ -243,78 +336,76 @@ export default function SchedulePanel({ defaultTab = 'studio', title = '工作�
             className={[
               'text-sm font-semibold pb-1 transition-colors border-b-2',
               scheduleTab === 'members'
-                ? 'text-indigo-600 border-indigo-500'
-                : 'text-slate-500 border-transparent hover:text-slate-700',
+                ? 'text-[var(--ink)] border-[var(--ember)]'
+                : 'text-[var(--mist)] border-transparent hover:text-[var(--ink)]',
             ].join(' ')}
           >
             依成員
           </button>
+          <span className="mx-1 h-4 w-px bg-slate-200" aria-hidden />
+          <button
+            type="button"
+            onClick={() => setPresentation('timeline')}
+            className={[
+              'text-sm font-semibold pb-1 transition-colors border-b-2',
+              presentation === 'timeline'
+                ? 'text-[var(--ink)] border-[var(--ember)]'
+                : 'text-[var(--mist)] border-transparent hover:text-[var(--ink)]',
+            ].join(' ')}
+          >
+            時間軸
+          </button>
+          <button
+            type="button"
+            onClick={() => setPresentation('month')}
+            className={[
+              'text-sm font-semibold pb-1 transition-colors border-b-2',
+              presentation === 'month'
+                ? 'text-[var(--ink)] border-[var(--ember)]'
+                : 'text-[var(--mist)] border-transparent hover:text-[var(--ink)]',
+            ].join(' ')}
+          >
+            月曆
+          </button>
         </div>
         <div className="flex flex-wrap items-center justify-end gap-2 sm:gap-3">
-          {scheduleTab === 'members' ? (
-            <button
-              type="button"
-              onClick={() => {
-                setAllocForm(defaultAllocForm());
-                setAllocModalOpen(true);
-              }}
-              className="rounded-lg bg-indigo-600 px-2.5 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-indigo-700"
-            >
-              ＋ 新增分配
-            </button>
-          ) : null}
-          <p
-            className="text-[10px] text-slate-400 leading-snug text-right hidden sm:block"
-            title="在甘特圖區域內滾動"
-          >
-            滾輪：左右 · Alt+滾輪：上下 · Ctrl+滾輪：縮放
-          </p>
-          <label className="flex shrink-0 items-center gap-2 text-[10px] text-slate-500">
-            <span className="whitespace-nowrap text-slate-500">時間列</span>
-            <select
-              value={ganttTimelineMode}
-              onChange={(e) => setGanttTimelineMode(e.target.value)}
-              className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-medium text-slate-700 shadow-sm hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
-              title="時間列顯示；甘特內：滾輪左右、Alt+滾輪上下、Ctrl+滾輪縮放"
-            >
-              <option value="auto">自動（縮小後僅月份）</option>
-              <option value="dayWeek">日與週</option>
-              <option value="monthOnly">僅月份</option>
-            </select>
-          </label>
-          <label className="flex shrink-0 cursor-pointer items-center gap-2 text-xs font-medium text-slate-600">
-            <span className="whitespace-nowrap">提示點顏色</span>
-            <input
-              type="color"
-              value={
-                /^#[0-9a-fA-F]{6}$/.test(offscreenDotHex)
-                  ? offscreenDotHex
-                  : GANTT_OFFSCREEN_DOT.backgroundColor
-              }
-              onChange={(e) => {
-                const v = e.target.value;
-                setOffscreenDotHex(v);
-                try {
-                  localStorage.setItem(GANTT_OFFSCREEN_DOT_STORAGE_KEY, v);
-                } catch (_) {
-                  /* ignore */
-                }
-              }}
-              className="h-8 w-10 cursor-pointer overflow-hidden rounded-lg border border-slate-200 bg-white p-0 shadow-sm"
-              title="拖拉選色；會記錄在此瀏覽器"
-            />
-          </label>
+            {presentation === 'timeline' && scheduleTab === 'members' && !lookOnly ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingAllocation(null);
+                  setAllocForm(defaultAllocForm());
+                  setAllocModalOpen(true);
+                }}
+                className="rounded-lg bg-slate-800 px-2.5 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-slate-900"
+              >
+                ＋ 新增分配
+              </button>
+            ) : null}
         </div>
       </div>
-      <p className="shrink-0 text-[10px] text-slate-400 -mt-1 mb-1 sm:hidden">
-        甘特圖內：滾輪左右 · Alt+滾輪上下 · Ctrl+滾輪縮放
-      </p>
 
-      <div className={embedded ? 'flex-1 min-h-0 overflow-hidden' : ''}>
+      <div>
         {loading ? (
           <div className="flex items-center justify-center py-16">
             <div className="w-8 h-8 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin" />
           </div>
+        ) : presentation === 'month' ? (
+          <ScheduleMonthCalendar
+            events={calendarEvents}
+            onCommit={lookOnly ? undefined : commitCalendar}
+            onDelete={
+              lookOnly
+                ? undefined
+                : async (ev) => {
+                    if (ev.kind !== 'allocation') return;
+                    if (!confirm('刪除這筆時間分配？')) return;
+                    await api.deleteAllocation(ev.id);
+                    refresh();
+                  }
+            }
+            readOnly={lookOnly}
+          />
         ) : scheduleTab === 'studio' ? (
           <StudioProjectsGantt
             projects={projects}
@@ -325,7 +416,7 @@ export default function SchedulePanel({ defaultTab = 'studio', title = '工作�
             timelineMode={ganttTimelineMode}
             onTimelineModeChange={setGanttTimelineMode}
             offscreenDotColor={offscreenDotHex}
-            enableProjectBarDrag={false}
+            enableProjectBarDrag={!lookOnly}
             embedded={embedded}
           />
         ) : (
@@ -334,8 +425,23 @@ export default function SchedulePanel({ defaultTab = 'studio', title = '工作�
             allocations={allocations}
             onUpdate={refresh}
             rangeWeeks={rangeWeeks}
-            showRowDelete
-            emptyHint="尚無分配列。請按「新增分配」選擇專案與成員，即可新增一列。"
+            onBarClick={
+              lookOnly
+                ? undefined
+                : (a) => {
+                    setEditingAllocation(a);
+                    setAllocForm({
+                      project_id: String(a.project_id || ''),
+                      member_id: String(a.member_id || a.team_member_id || ''),
+                      start_date: String(a.start_date || '').slice(0, 10),
+                      end_date: String(a.end_date || '').slice(0, 10),
+                      notes: a.notes || '',
+                    });
+                    setAllocModalOpen(true);
+                  }
+            }
+            allowDrag={!lookOnly}
+            emptyHint={lookOnly ? '尚無分配' : '尚無分配'}
             timelineMode={ganttTimelineMode}
             onTimelineModeChange={setGanttTimelineMode}
             offscreenDotColor={offscreenDotHex}
@@ -346,7 +452,13 @@ export default function SchedulePanel({ defaultTab = 'studio', title = '工作�
       </div>
 
       {allocModalOpen && (
-        <Modal title="新增時間分配（全域時程）" onClose={() => setAllocModalOpen(false)}>
+        <Modal
+          title={editingAllocation ? '修改時間分配' : '新增時間分配（全域時程）'}
+          onClose={() => {
+            setAllocModalOpen(false);
+            setEditingAllocation(null);
+          }}
+        >
           <form onSubmit={saveAllocation} className="space-y-4">
             <div>
               <Label>專案 *</Label>
@@ -402,16 +514,40 @@ export default function SchedulePanel({ defaultTab = 'studio', title = '工作�
                 type="submit"
                 className="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium py-2.5 rounded-apple"
               >
-                建立
+                {editingAllocation ? '儲存' : '建立'}
               </button>
               <button
                 type="button"
-                onClick={() => setAllocModalOpen(false)}
+                onClick={() => {
+                  setAllocModalOpen(false);
+                  setEditingAllocation(null);
+                }}
                 className="px-4 text-sm text-gray-500"
               >
                 取消
               </button>
             </div>
+            {editingAllocation ? (
+              <div className="pt-3 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={async () => {
+                    if (!confirm('刪除這筆時間分配？')) return;
+                    try {
+                      await api.deleteAllocation(editingAllocation.id);
+                      setAllocModalOpen(false);
+                      setEditingAllocation(null);
+                      refresh();
+                    } catch (err) {
+                      alert(err.message || '刪除失敗');
+                    }
+                  }}
+                  className="text-xs font-semibold text-rose-600 hover:text-rose-700"
+                >
+                  刪除這筆分配
+                </button>
+              </div>
+            ) : null}
           </form>
         </Modal>
       )}

@@ -264,6 +264,26 @@ export const api = {
     request(`/clients/${encodeURIComponent(id)}/archive`, { method: 'PATCH' }),
   unarchiveClient: (id) =>
     request(`/clients/${encodeURIComponent(id)}/unarchive`, { method: 'PATCH' }),
+
+  // Client portal (V2)
+  clientPortalLogin: (data) =>
+    request('/client-portal/login', { method: 'POST', body: data }),
+  clientPortalLogout: () => request('/client-portal/logout', { method: 'POST' }),
+  clientPortalMe: () => request('/client-portal/me'),
+  clientPortalProjects: () => request('/client-portal/projects'),
+  clientPortalProgress: (projectId) =>
+    request(`/client-portal/projects/${encodeURIComponent(projectId)}/progress`),
+  clientPortalPostFeedback: (projectId, data) =>
+    request(`/client-portal/projects/${encodeURIComponent(projectId)}/feedback`, {
+      method: 'POST',
+      body: data,
+    }),
+  adminCreateClientUser: (data) =>
+    request('/client-portal/admin/users', { method: 'POST', body: data }),
+  adminListClientUsers: (clientId) =>
+    request(`/client-portal/admin/users?client_id=${encodeURIComponent(clientId)}`),
+  adminListProjectFeedback: (projectId) =>
+    request(`/client-portal/admin/feedback?project_id=${encodeURIComponent(projectId)}`),
 };
 
 function toQS(params) {

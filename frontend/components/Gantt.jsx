@@ -12,13 +12,16 @@ import {
   isWeekend,
   isValid,
 } from 'date-fns';
-import { api } from '../lib/api';
 import { initials } from '../lib/utils';
+import { commitAllocationDates } from '../lib/schedule/commit-allocation';
+import { DRAG_ALLOWLIST } from '../lib/schedule/timeline-geometry';
 import {
   GANTT_OFFSCREEN_DOT,
   GANTT_OFFSCREEN_DOT_STORAGE_KEY,
   barTouchesTimelineViewportLeft,
 } from './ganttOffscreenDots';
+
+const ALLOW_ALLOC_DRAG = DRAG_ALLOWLIST.projectMemberGantt;
 
 const DEFAULT_DAY_W = 18; // start zoomed-out so users see many days; ctrl+wheel zooms in
 /** Below this width the header shows months only (when mode is auto). */
@@ -83,7 +86,9 @@ export default function Gantt({
   onUpdate,
   rangeWeeks = 10,
   pastWeeks = 4,
-  showRowDelete = false,
+  /** 點一下分配條（沒有拖動）時開啟同一張日期表單。 */
+  onBarClick,
+  allowDrag = true,
   /** 若 true：水平拖曳分配條時不可改指派成員（禁止上下換列）。 */
   lockMemberRowOnMove = false,
   labelColumnTitle = '成員',
@@ -99,6 +104,8 @@ export default function Gantt({
 }) {
   const containerRef = useRef(null);
   const hScrollRef = useRef(null);
+  const onBarClickRef = useRef(onBarClick);
+  onBarClickRef.current = onBarClick;
   const syncingRef = useRef(false);
   const ghostRef = useRef(null);
   const [dragging, setDragging] = useState(null);
@@ -273,6 +280,7 @@ export default function Gantt({
 
   const handleBarMouseDown = useCallback(
     (e, rowIdx, alloc, type) => {
+      if (!ALLOW_ALLOC_DRAG || !allowDrag) return;
       e.preventDefault();
       e.stopPropagation();
       try {
@@ -292,7 +300,7 @@ export default function Gantt({
       });
       setGhost(null);
     },
-    [dateToX, dayW]
+    [dateToX, dayW, allowDrag]
   );
 
   useEffect(() => {
@@ -389,7 +397,16 @@ export default function Gantt({
       scheduleGhostPaint();
     };
 
-    const onUp = async () => {
+    const onUp = async (e) => {
+      const dx = Math.abs(e.clientX - dragging.origClientX);
+      const dy = Math.abs(e.clientY - dragging.origClientY);
+      if (dragging.type === 'move' && dx < 5 && dy < 5 && onBarClickRef.current) {
+        onBarClickRef.current(dragging.origAlloc);
+        ghostRef.current = null;
+        setDragging(null);
+        setGhost(null);
+        return;
+      }
       const g = ghostRef.current;
       if (!g) {
         setDragging(null);
@@ -409,16 +426,16 @@ export default function Gantt({
       }
       // Always attempt to save: overlaps are now expected (they stack in lanes).
       try {
-        await api.updateAllocation(origAlloc.id, {
-          project_id: origAlloc.project_id,
-          member_id: g.memberId,
+        await commitAllocationDates(origAlloc.id, {
           start_date: format(startDate, 'yyyy-MM-dd'),
           end_date: format(endDate, 'yyyy-MM-dd'),
           notes: origAlloc.notes ?? null,
+          member_id: g.memberId,
+          project_id: origAlloc.project_id,
         });
         onUpdate?.();
       } catch (err) {
-        if (err.status === 409) {
+        if (err.status === 409 || err.data?.conflicts) {
           setConflicts((prev) => ({ ...prev, [origAlloc.id]: true }));
         } else {
           alert(err.message || '更新失敗');
@@ -530,21 +547,6 @@ export default function Gantt({
     return () => ro.disconnect();
   }, []);
 
-  const handleDeleteRow = useCallback(
-    async (e, alloc) => {
-      e.preventDefault();
-      e.stopPropagation();
-      if (!confirm('刪除此筆時間分配？該列將從甘特圖移除。')) return;
-      try {
-        await api.deleteAllocation(alloc.id);
-        onUpdate?.();
-      } catch (err) {
-        alert(err.message || '刪除失敗');
-      }
-    },
-    [onUpdate]
-  );
-
   const weekGroups = useMemo(() => {
     const groups = [];
     let cur = null;
@@ -595,44 +597,22 @@ export default function Gantt({
     syncingRef.current = false;
   }, [dateToX, today]);
 
-  const handleTimelineModeChange = useCallback(
-    (e) => {
-      const next = e.target.value;
-      if (timelineControlled) onTimelineModeChange(next);
-      else setFallbackTimelineMode(next);
-    },
-    [timelineControlled, onTimelineModeChange]
-  );
-
   const tw = timelineViewportW;
   /** 時間軸可視區右緣（時間軸座標） */
   const visT1 = Math.min(totalW, scrollLeft + Math.max(0, tw));
+  const fitH = Math.min(Math.max(totalRowsHeight, 56), 56 * 12);
+  const chartBodyH = headerH + fitH;
 
   return (
     <div
-      className={`surface overflow-hidden select-none relative ${embedded ? 'h-full min-h-0 flex flex-col' : ''}`}
-      style={{ fontFamily: 'inherit' }}
+      className="surface overflow-hidden select-none relative flex flex-col min-w-0 w-full max-w-full"
+      style={{ fontFamily: 'inherit', height: chartBodyH + 18 }}
     >
-      {!timelineControlled && (
-        <label className="absolute z-40 top-2 right-3 flex items-center gap-1.5 text-[10px] text-slate-500">
-          <span className="sr-only">時間列顯示</span>
-          <select
-            value={timelineMode}
-            onChange={handleTimelineModeChange}
-            className="rounded-lg border border-slate-200 bg-white/90 px-2 py-1 text-xs font-medium text-slate-700 shadow-sm hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
-            title="時間列顯示方式（Ctrl+滾輪仍可依模式縮放）"
-          >
-            <option value="auto">自動（縮小後僅月份）</option>
-            <option value="dayWeek">日與週</option>
-            <option value="monthOnly">僅月份</option>
-          </select>
-        </label>
-      )}
       {/* Pinned today pill at timeline gutter edge (aligned with vertical divider). */}
       <button
         type="button"
         onClick={scrollToToday}
-        className="absolute z-40 top-[8px] -translate-x-full text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 px-2 py-0.5 rounded-lg shadow"
+        className="absolute z-40 top-[8px] -translate-x-full text-[11px] font-medium text-[var(--ink)] bg-white border border-[var(--line)] px-1.5 py-0.5"
         style={{ left: PINNED_LEFT_W - 8 }}
         title="回到今天"
       >
@@ -644,16 +624,13 @@ export default function Gantt({
         if (screenX < PINNED_LEFT_W) return null;
         return (
           <div
-            className="absolute z-30 bg-indigo-400/60 pointer-events-none"
-            style={{ left: screenX, top: headerH, width: 1.5, bottom: 10 }}
+            className="absolute z-30 pointer-events-none"
+            style={{ left: screenX, top: headerH, width: 1.5, bottom: 0, background: 'var(--ember)' }}
           />
         );
       })()}
 
-      <div
-        className={`relative flex flex-col overflow-hidden ${embedded ? 'flex-1 min-h-0' : ''}`}
-        style={embedded ? undefined : { maxHeight: 'calc(100vh - 240px)' }}
-      >
+      <div className="relative flex flex-col overflow-hidden shrink-0" style={{ height: chartBodyH }}>
         <div
           ref={containerRef}
           className="gantt-main-scroll min-h-0 flex-1 overflow-x-hidden overflow-y-auto"
@@ -739,11 +716,12 @@ export default function Gantt({
                               className={`flex flex-col items-center justify-center h-full border-r border-white/30 ${isWknd ? 'opacity-40' : ''}`}
                             >
                               <span className="text-[9px] text-slate-400 uppercase">
-                                {format(d, 'EEE')[0]}
+                                {['日', '一', '二', '三', '四', '五', '六'][d.getDay()]}
                               </span>
                               <span
                                 className={`text-xs font-medium mt-0.5 w-5 h-5 flex items-center justify-center rounded-full
-                          ${isToday_ ? 'bg-indigo-500 text-white' : 'text-slate-500'}`}
+                          ${isToday_ ? 'text-white' : 'text-slate-500'}`}
+                                style={isToday_ ? { background: 'var(--ember)' } : undefined}
                               >
                                 {format(d, 'd')}
                               </span>
@@ -758,12 +736,12 @@ export default function Gantt({
             </div>
 
             {memberRows.map(({ member, allocations: memberAllocs, laneCount, rowH }, rowIdx) => {
-              const bg = member.avatar_color || 'var(--apple-blue)';
+              const bg = '#1c1b19';
               const ini = initials(member.name);
               // Solid (opaque) gradient so bars sit on top of the row's
               // alt-week / weekend tints without being color-shifted by them.
               const barBg = {
-                backgroundImage: 'linear-gradient(90deg, #1f2937, #374151)',
+                backgroundColor: 'transparent',
               };
 
               // 左：任一條繪製左緣碰上／越过視窗裁切線（與 scrollLeft、長條 +2 inset 對齊）；右：整條在可視右緣外
@@ -810,13 +788,6 @@ export default function Gantt({
                     }}
                     className={`sticky shrink-0 z-[15] flex items-center justify-center border-r border-slate-200/80 ${rowIdx % 2 === 0 ? 'bg-white' : 'bg-slate-50'}`}
                   >
-                    {showRowDotLeft && (
-                      <span
-                        aria-hidden
-                        className="pointer-events-none block"
-                        style={offscreenDotStyle}
-                      />
-                    )}
                   </div>
 
                   <div
@@ -843,21 +814,6 @@ export default function Gantt({
                       ) : null
                     )}
 
-                    {showRowDotRight && (
-                      <span
-                        aria-hidden
-                        className="pointer-events-none"
-                        style={{
-                          ...offscreenDotStyle,
-                          position: 'absolute',
-                          left: visT1 - 6,
-                          top: '50%',
-                          transform: 'translate(-50%, -50%)',
-                          zIndex: 25,
-                        }}
-                      />
-                    )}
-
                     {memberAllocs.map((alloc) => {
                       const rawX = dateToX(alloc.start_date);
                       const rawXEnd = dateToX(alloc.end_date) + dayW;
@@ -867,7 +823,6 @@ export default function Gantt({
                       if (w <= 0) return null;
                       const isDragging = dragging?.id === alloc.id;
                       const hasConflict = conflicts[alloc.id];
-                      const projColor = alloc.project_color || 'var(--apple-blue)';
                       const barTop = barTopForLane(rowH, laneCount, alloc._lane || 0);
 
                       return (
@@ -890,10 +845,8 @@ export default function Gantt({
                               height: '100%',
                               width: '100%',
                               opacity: isDragging ? 0.4 : 1,
-                              boxShadow: hasConflict
-                                ? '0 0 0 2px #FF3B30'
-                                : '0 1px 3px rgba(0,0,0,0.15)',
-                              cursor: 'grab',
+                              boxShadow: hasConflict ? 'inset 0 -2px 0 #1c1b19' : 'none',
+                              cursor: allowDrag ? 'grab' : 'default',
                               display: 'flex',
                               alignItems: 'center',
                               overflow: 'hidden',
@@ -908,15 +861,15 @@ export default function Gantt({
                             }
                             onMouseLeave={() => setTooltip(null)}
                           >
-                            {/* Project color stripe so different projects in the same row are distinguishable. */}
-                            <div
+                            <span
+                              aria-hidden
                               style={{
                                 position: 'absolute',
                                 left: 0,
-                                top: 0,
-                                bottom: 0,
-                                width: 3,
-                                background: projColor,
+                                right: 0,
+                                bottom: 2,
+                                height: 2,
+                                background: '#1c1b19',
                                 pointerEvents: 'none',
                               }}
                             />
@@ -937,7 +890,7 @@ export default function Gantt({
                             />
                             <span
                               style={{
-                                color: 'white',
+                                color: '#1c1b19',
                                 fontSize: 10,
                                 fontWeight: 600,
                                 lineHeight: 1,
@@ -967,17 +920,6 @@ export default function Gantt({
                               }}
                             />
                           </div>
-                          {showRowDelete && (
-                            <button
-                              type="button"
-                              title="刪除此分配"
-                              onMouseDown={(e) => e.stopPropagation()}
-                              onClick={(e) => handleDeleteRow(e, alloc)}
-                              className="absolute -top-2 -right-2 w-4 h-4 rounded-full bg-rose-500 text-white text-[10px] leading-none font-bold opacity-0 group-hover:opacity-100 transition-opacity shadow z-30 flex items-center justify-center"
-                            >
-                              ×
-                            </button>
-                          )}
                         </div>
                       );
                     })}
@@ -1053,8 +995,8 @@ export default function Gantt({
       {/* Bottom scrollbar：略過名稱欄，寬度 = 標示區 + 時間軸 */}
       <div
         ref={hScrollRef}
-        className="overflow-x-auto gantt-h-scroll"
-        style={{ marginLeft: LABEL_W }}
+        className="gantt-h-scroll"
+        style={{ marginLeft: PINNED_LEFT_W }}
         onScroll={() => {
           const el = containerRef.current;
           const sl = hScrollRef.current?.scrollLeft || 0;
@@ -1066,7 +1008,7 @@ export default function Gantt({
           syncingRef.current = false;
         }}
       >
-        <div style={{ width: INDICATOR_GUTTER_W + totalW, height: 10 }} />
+        <div style={{ width: totalW, height: 1 }} />
       </div>
 
       {tooltip &&

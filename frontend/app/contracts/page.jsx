@@ -71,8 +71,13 @@ export default function ContractsPage() {
 
   const del = async (c) => {
     if (!confirm(`刪除合約「${c.contract_number}」？`)) return;
-    await api.deleteContract(c.id);
-    load();
+    try {
+      await api.deleteContract(c.id);
+      setModal(null);
+      load();
+    } catch (e) {
+      alert(e.message || String(e));
+    }
   };
 
   const filtered = useMemo(() => {
@@ -125,7 +130,9 @@ export default function ContractsPage() {
         <div className="flex items-center justify-between mb-4">
           <div>
             <h1 className="text-xl md:text-3xl font-bold text-gray-900 tracking-tight">全部合約</h1>
-            <p className="text-gray-400 mt-1 text-xs md:text-sm">共 {contracts.length} 份</p>
+            <p className="text-gray-400 mt-1 text-xs md:text-sm">
+              共 {contracts.length} 份。合約請在客戶詳情處理；這頁只查全部。
+            </p>
           </div>
           {isAdmin ? (
             <button
@@ -239,7 +246,13 @@ export default function ContractsPage() {
                   return (
                     <tr key={c.id} className="hover:bg-gray-50 transition-colors group">
                       <td className="px-4 py-3.5 font-mono text-xs text-gray-700 font-medium">
-                        {c.contract_number}
+                        <button
+                          type="button"
+                          onClick={() => isAdmin && setModal(c)}
+                          className="hover:underline"
+                        >
+                          {c.contract_number}
+                        </button>
                       </td>
                       <td className="px-4 py-3.5 text-sm text-gray-700">
                         {c.project_id ? (
@@ -280,28 +293,14 @@ export default function ContractsPage() {
                         </span>
                       </td>
                       <td className="px-4 py-3.5">
-                        <div className="flex gap-3 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <div className="flex gap-3">
                           {isAdmin ? (
-                            <>
-                              <button
-                                onClick={() => setGenerator(c)}
-                                className="text-xs text-emerald-600 hover:text-emerald-700 font-semibold"
-                              >
-                                產生 PDF
-                              </button>
-                              <button
-                                onClick={() => setModal(c)}
-                                className="text-xs text-indigo-600 hover:text-indigo-700 font-medium"
-                              >
-                                編輯
-                              </button>
-                              <button
-                                onClick={() => del(c)}
-                                className="text-xs text-red-500 hover:text-red-600 font-medium"
-                              >
-                                刪除
-                              </button>
-                            </>
+                            <button
+                              onClick={() => setGenerator(c)}
+                              className="text-xs text-emerald-600 hover:text-emerald-700 font-semibold"
+                            >
+                              產生 PDF
+                            </button>
                           ) : null}
                           {c.file_path && (
                             <a
@@ -332,6 +331,7 @@ export default function ContractsPage() {
         clients={clients}
         onClose={() => setModal(null)}
         onSubmit={save}
+        onDelete={modal && modal !== 'create' ? () => del(modal) : undefined}
       />
 
       <ContractGeneratorModal

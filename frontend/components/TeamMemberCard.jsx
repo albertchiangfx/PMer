@@ -35,26 +35,28 @@ export default function TeamMemberCard({ member, onEdit }) {
             <div className="flex flex-col items-end gap-1 shrink-0">
               <span
                 className={`text-[10px] px-2 py-0.5 rounded-full font-medium
-                ${member.status === 'active' ? 'bg-emerald-500/15 text-emerald-700 ring-1 ring-emerald-200/60' : 'bg-slate-900/5 text-slate-600 ring-1 ring-white/60'}`}
+                $                ${member.status === 'active' ? 'bg-emerald-500/15 text-emerald-700 ring-1 ring-emerald-200/60' : 'bg-slate-900/5 text-slate-600 ring-1 ring-white/60'}`}
               >
-                {member.status}
+                {member.status === 'active' ? '活躍' : '暫停'}
               </span>
               <span
                 className={`text-[10px] px-2 py-0.5 rounded-full font-medium
                 ${isFreelance ? 'bg-amber-500/15 text-amber-700 ring-1 ring-amber-200/60' : 'bg-indigo-500/15 text-indigo-700 ring-1 ring-indigo-200/60'}`}
               >
-                {isFreelance ? 'Freelance' : '固定'}
+                {isFreelance ? '外聘' : '固定'}
               </span>
             </div>
           </div>
 
-          <div className="mt-3 grid grid-cols-2 gap-2">
-            <div className="rounded-2xl bg-white/35 ring-1 ring-white/60 p-2.5 inset-highlight">
-              <p className="text-[10px] text-slate-500">時薪</p>
-              <p className="text-sm font-semibold text-slate-900">
-                {fmtCurrency(member.hourly_rate)}/h
-              </p>
-            </div>
+          <div className={`mt-3 grid gap-2 ${member.hourly_rate != null ? 'grid-cols-2' : 'grid-cols-1'}`}>
+            {member.hourly_rate != null && (
+              <div className="rounded-2xl bg-white/35 ring-1 ring-white/60 p-2.5 inset-highlight">
+                <p className="text-[10px] text-slate-500">時薪</p>
+                <p className="text-sm font-semibold text-slate-900">
+                  {fmtCurrency(member.hourly_rate)}/h
+                </p>
+              </div>
+            )}
             <div className="rounded-2xl bg-white/35 ring-1 ring-white/60 p-2.5 inset-highlight">
               <p className="text-[10px] text-slate-500">進行中</p>
               <p className="text-sm font-semibold text-slate-900">

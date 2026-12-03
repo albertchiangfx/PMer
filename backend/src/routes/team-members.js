@@ -1,5 +1,6 @@
 const express = require('express');
 const router = express.Router();
+const { presentRows, omitPay } = require('../lib/omit-pay');
 
 router.get('/', async (req, res, next) => {
   try {
@@ -26,16 +27,10 @@ router.get('/', async (req, res, next) => {
       params.push(status);
     }
 
-    // Non-admins can only see themselves.
-    if (req.user?.role !== 'admin') {
-      wheres.push(`tm.user_id = $${params.length + 1}`);
-      params.push(req.user?.id || null);
-    }
-
     if (wheres.length) q += ` WHERE ${wheres.join(' AND ')}`;
     q += ' GROUP BY tm.id ORDER BY tm.name';
     const { rows } = await db.query(q, params);
-    res.json(rows);
+    res.json(presentRows(rows, req.user?.role === 'admin'));
   } catch (e) {
     next(e);
   }
@@ -47,7 +42,8 @@ router.get('/:id', async (req, res, next) => {
       req.params.id,
     ]);
     if (!rows.length) return res.status(404).json({ error: 'Team member not found' });
-    res.json(rows[0]);
+    const isAdmin = req.user?.role === 'admin';
+    res.json(isAdmin ? rows[0] : omitPay(rows[0]));
   } catch (e) {
     next(e);
   }
@@ -73,7 +69,8 @@ router.post('/', async (req, res, next) => {
       '#14b8a6',
     ];
     const color = avatar_color || colors[Math.floor(Math.random() * colors.length)];
-    const uid = req.user?.role === 'admin' ? user_id || null : null;
+    const isAdmin = req.user?.role === 'admin';
+    const uid = isAdmin ? user_id || null : null;
     const { rows } = await db.query(
       `
       INSERT INTO team_members (user_id, name, role, hourly_rate, status, email, phone, avatar_color, employment_type)
@@ -83,7 +80,7 @@ router.post('/', async (req, res, next) => {
         uid,
         name,
         role || 'Team Member',
-        hourly_rate || 0,
+        isAdmin ? hourly_rate || 0 : 0,
         status || 'active',
         email,
         phone,
@@ -91,7 +88,7 @@ router.post('/', async (req, res, next) => {
         normalizeEmploymentType(employment_type),
       ]
     );
-    res.status(201).json(rows[0]);
+    res.status(201).json(isAdmin ? rows[0] : omitPay(rows[0]));
   } catch (e) {
     next(e);
   }
@@ -104,6 +101,11 @@ router.put('/:id', async (req, res, next) => {
       req.body;
     const isAdmin = req.user?.role === 'admin';
     const uid = isAdmin ? (user_id === '' ? null : user_id || null) : null;
+    let rate = hourly_rate;
+    if (!isAdmin) {
+      const cur = await db.query('SELECT hourly_rate FROM team_members WHERE id = $1', [req.params.id]);
+      rate = cur.rows[0]?.hourly_rate ?? 0;
+    }
     const { rows } = await db.query(
       `
       UPDATE team_members
@@ -121,7 +123,7 @@ router.put('/:id', async (req, res, next) => {
       [
         name,
         role,
-        hourly_rate,
+        rate,
         status,
         email,
         phone,
@@ -133,7 +135,7 @@ router.put('/:id', async (req, res, next) => {
       ]
     );
     if (!rows.length) return res.status(404).json({ error: 'Team member not found' });
-    res.json(rows[0]);
+    res.json(isAdmin ? rows[0] : omitPay(rows[0]));
   } catch (e) {
     if (String(e?.code || '') === '23505') {
       return res.status(400).json({ error: '此使用者已被指派到其他成員' });

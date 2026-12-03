@@ -2,9 +2,17 @@ const express = require('express');
 const router = express.Router();
 const { fetchProjectBounds, clampProjectDescendantsToBounds } = require('../lib/projectDateBounds');
 const { ensureProjectFinancialPlaceholders } = require('../lib/ensure-project-financials');
+const { presentRows } = require('../lib/omit-pay');
 
 /** Postgres DATE rejects ''; JSON often sends "" when inputs are cleared. */
 function dateOrNull(v) {
+  if (v == null) return null;
+  const s = String(v).trim();
+  return s === '' ? null : s;
+}
+
+/** 空字串與純空白存 null，避免 goal 留下空白列。 */
+function textOrNull(v) {
   if (v == null) return null;
   const s = String(v).trim();
   return s === '' ? null : s;
@@ -68,22 +76,24 @@ router.get('/:id', async (req, res, next) => {
 router.post('/', async (req, res, next) => {
   try {
     const db = req.app.locals.db;
-    const { name, client_id, description, budget, status, start_date, end_date, color } = req.body;
+    const { name, client_id, description, goal, budget, status, start_date, end_date, color } =
+      req.body;
     if (!name) return res.status(400).json({ error: 'name is required' });
     const { rows } = await db.query(
       `
-      INSERT INTO projects (name, client_id, description, budget, status, start_date, end_date, color)
-      VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *
+      INSERT INTO projects (name, client_id, description, budget, status, start_date, end_date, color, goal)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *
     `,
       [
         name,
         client_id || null,
-        description,
+        textOrNull(description),
         budget === '' || budget === undefined ? null : budget,
         status || 'planning',
         dateOrNull(start_date),
         dateOrNull(end_date),
         color || '#6366f1',
+        textOrNull(goal),
       ]
     );
     await db.query(
@@ -103,25 +113,31 @@ router.post('/', async (req, res, next) => {
 
 router.put('/:id', async (req, res, next) => {
   const db = req.app.locals.db;
-  const { name, client_id, description, budget, status, start_date, end_date, color } = req.body;
+  const { name, client_id, description, goal, budget, status, start_date, end_date, color } =
+    req.body;
+  const hasGoal = Object.prototype.hasOwnProperty.call(req.body || {}, 'goal');
   const client = await db.connect();
   try {
     await client.query('BEGIN');
     const { rows } = await client.query(
       `
       UPDATE projects SET name=$1, client_id=$2, description=$3, budget=$4, status=$5,
-        start_date=$6, end_date=$7, color=$8 WHERE id=$9 RETURNING *
+        start_date=$6, end_date=$7, color=$8,
+        goal = CASE WHEN $11::boolean THEN $9 ELSE goal END
+      WHERE id=$10 RETURNING *
     `,
       [
         name,
         client_id || null,
-        description,
+        textOrNull(description),
         budget === '' || budget === undefined ? null : budget,
         status,
         dateOrNull(start_date),
         dateOrNull(end_date),
         color,
+        textOrNull(goal),
         req.params.id,
+        hasGoal,
       ]
     );
     if (!rows.length) {
@@ -185,7 +201,7 @@ router.get('/:id/allocations', async (req, res, next) => {
     }
     q += ' ORDER BY a.start_date, tm.name';
     const { rows } = await db.query(q, params);
-    res.json(rows);
+    res.json(presentRows(rows, req.user?.role === 'admin'));
   } catch (e) {
     next(e);
   }
@@ -193,6 +209,7 @@ router.get('/:id/allocations', async (req, res, next) => {
 
 // Get all clients (for project forms)
 router.get('/meta/clients', async (req, res, next) => {
+  if (req.user?.role !== 'admin') return res.status(403).json({ error: 'Forbidden' });
   try {
     const { rows } = await req.app.locals.db.query('SELECT * FROM clients ORDER BY name');
     res.json(rows);

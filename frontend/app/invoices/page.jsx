@@ -72,8 +72,13 @@ export default function InvoicesPage() {
 
   const del = async (inv) => {
     if (!confirm(`刪除發票「${inv.invoice_number}」？`)) return;
-    await api.deleteInvoice(inv.id);
-    load();
+    try {
+      await api.deleteInvoice(inv.id);
+      setModal(null);
+      load();
+    } catch (e) {
+      alert(e.message || String(e));
+    }
   };
 
   const filtered = useMemo(() => {
@@ -130,7 +135,9 @@ export default function InvoicesPage() {
         <div className="flex items-center justify-between mb-4">
           <div>
             <h1 className="text-xl md:text-3xl font-bold text-gray-900 tracking-tight">全部發票</h1>
-            <p className="text-gray-400 mt-1 text-xs md:text-sm">共 {invoices.length} 份</p>
+            <p className="text-gray-400 mt-1 text-xs md:text-sm">
+              共 {invoices.length} 份。發票請在客戶詳情處理；這頁只查全部。
+            </p>
           </div>
           {isAdmin ? (
             <button
@@ -244,7 +251,13 @@ export default function InvoicesPage() {
                   return (
                     <tr key={inv.id} className="hover:bg-gray-50 transition-colors group">
                       <td className="px-4 py-3.5 font-mono text-xs text-gray-700 font-medium">
-                        {inv.invoice_number}
+                        <button
+                          type="button"
+                          onClick={() => isAdmin && setModal(inv)}
+                          className="hover:underline"
+                        >
+                          {inv.invoice_number}
+                        </button>
                       </td>
                       <td className="px-4 py-3.5 text-sm text-gray-700">
                         {inv.project_id ? (
@@ -288,23 +301,7 @@ export default function InvoicesPage() {
                         </span>
                       </td>
                       <td className="px-4 py-3.5">
-                        <div className="flex gap-3 opacity-0 group-hover:opacity-100 transition-opacity">
-                          {isAdmin ? (
-                            <>
-                              <button
-                                onClick={() => setModal(inv)}
-                                className="text-xs text-indigo-600 hover:text-indigo-700 font-medium"
-                              >
-                                編輯
-                              </button>
-                              <button
-                                onClick={() => del(inv)}
-                                className="text-xs text-red-500 hover:text-red-600 font-medium"
-                              >
-                                刪除
-                              </button>
-                            </>
-                          ) : null}
+                        <div className="flex gap-3">
                           <a
                             href={api.downloadInvoicePDF(inv.id)}
                             target="_blank"
@@ -332,6 +329,7 @@ export default function InvoicesPage() {
         contracts={contracts}
         onClose={() => setModal(null)}
         onSubmit={save}
+        onDelete={modal && modal !== 'create' ? () => del(modal) : undefined}
       />
     </div>
   );

@@ -100,6 +100,16 @@ router.post('/', async (req, res, next) => {
   }
 });
 
+/** 空日期曾被存成 1970-01-01，時間軸會一路畫到那年。這種值改存 null。 */
+function timelineDateOrNull(value) {
+  if (value == null || value === '') return null;
+  const s = String(value).slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return null;
+  const year = Number(s.slice(0, 4));
+  if (year < 1990 || year > 2100) return null;
+  return s;
+}
+
 /** PATCH or PUT body: same fields. PUT avoids some proxies mishandling PATCH bodies. */
 async function updateMilestoneById(req, res, next) {
   try {
@@ -123,11 +133,11 @@ async function updateMilestoneById(req, res, next) {
     }
     if (timeline_start_date !== undefined) {
       fields.push(`timeline_start_date = $${i++}`);
-      params.push(timeline_start_date || null);
+      params.push(timelineDateOrNull(timeline_start_date));
     }
     if (timeline_end_date !== undefined) {
       fields.push(`timeline_end_date = $${i++}`);
-      params.push(timeline_end_date || null);
+      params.push(timelineDateOrNull(timeline_end_date));
     }
     if (timeline_detail_nodes !== undefined) {
       if (!Array.isArray(timeline_detail_nodes)) {

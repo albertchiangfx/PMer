@@ -102,6 +102,7 @@ export default function QuotationFormModal({
   lockClient = false,
   onClose,
   onSubmit,
+  onDelete,
 }) {
   const [form, setForm] = useState(() => buildDefaultForm(initial, defaults));
   const [items, setItems] = useState(() => itemsFromInitial(initial));
@@ -620,6 +621,16 @@ export default function QuotationFormModal({
         </form>
 
         <div className="sticky bottom-0 z-10 px-6 py-4 border-t border-slate-200/80 flex items-center gap-3 bg-white/95 backdrop-blur-md rounded-b-apple-xl">
+          {mode === 'edit' && onDelete ? (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={onDelete}
+              className="text-xs font-semibold text-rose-600 hover:text-rose-700"
+            >
+              刪除這張報價單
+            </button>
+          ) : null}
           <button
             type="button"
             onClick={onClose}

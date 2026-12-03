@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { api } from '../lib/api';
 import { fmtCurrency } from '../lib/utils';
 import { useDragScroll } from '../lib/use-drag-scroll';
+import QuotationFormModal from './QuotationFormModal';
 
 function hubUrl(token) {
   if (typeof window === 'undefined') return `/c/${token}`;
@@ -25,6 +26,7 @@ export default function ClientHubPanel({
   projectName,
   projectColor,
   clientName,
+  clientId,
 }) {
   const [resolvedColor, setResolvedColor] = useState(projectColor || null);
   const accent = resolvedColor || projectColor || '#6366f1';
@@ -35,18 +37,24 @@ export default function ClientHubPanel({
   const [welcome, setWelcome] = useState('');
   const [linkForm, setLinkForm] = useState({ label: '', url: '' });
   const [copied, setCopied] = useState(false);
+  const [quoteOpen, setQuoteOpen] = useState(false);
+  const [quoteEditing, setQuoteEditing] = useState(null);
+  const [quoteBusy, setQuoteBusy] = useState(false);
+  const [feedback, setFeedback] = useState([]);
 
   const load = useCallback(async () => {
     if (!projectId) return;
     setLoading(true);
     try {
-      const [h, qs] = await Promise.all([
+      const [h, qs, fb] = await Promise.all([
         api.getClientHubByProject(projectId),
         api.getQuotations({ project_id: projectId }),
+        api.adminListProjectFeedback(projectId).catch(() => []),
       ]);
       setHub(h);
       setWelcome(h?.welcome_message || '');
       setQuotations(Array.isArray(qs) ? qs : []);
+      setFeedback(Array.isArray(fb) ? fb : []);
     } catch (e) {
       console.error(e);
     } finally {
@@ -192,9 +200,9 @@ export default function ClientHubPanel({
     <section className="w-full">
       <div className="flex flex-wrap items-start justify-between gap-3 mb-3">
         <div>
-          <h2 className="text-base font-semibold text-gray-900">客戶協作設定</h2>
+          <h2 className="text-base font-semibold text-gray-900">客戶頁面與報價</h2>
           <p className="text-xs text-gray-500 mt-0.5 max-w-xl">
-            複製連結給客戶 PM 查看進度、比較報價（與 PDF 同款）、審稿外連。亦可從左側「客戶協作」總覽管理。
+            複製連結給客戶查看進度與報價；下方可快速建立並公開報價。
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -262,10 +270,23 @@ export default function ClientHubPanel({
             </span>
           )}
         </div>
+        <div className="mb-2">
+          <button
+            type="button"
+            disabled={busy || !clientId}
+            onClick={() => setQuoteOpen(true)}
+            className="text-xs font-semibold px-3 py-1.5 rounded-lg text-white disabled:opacity-40"
+            style={{ backgroundColor: accent }}
+            title={!clientId ? '請先為專案綁定客戶' : '快速建立報價'}
+          >
+            + 快速報價
+          </button>
+          {!clientId && (
+            <p className="text-[11px] text-amber-700 mt-1">專案尚未綁定客戶，無法建立報價。</p>
+          )}
+        </div>
         {quotations.length === 0 ? (
-          <p className="text-xs text-gray-400">
-            此專案尚無報價單。請在專案內建立報價後，再回到此處公開給客戶。
-          </p>
+          <p className="text-xs text-gray-400">尚無報價。點「快速報價」從服務項目庫勾選即可。</p>
         ) : (
           <div
             ref={quoteScrollerRef}
@@ -281,7 +302,20 @@ export default function ClientHubPanel({
                   style={{ borderLeftWidth: 3, borderLeftColor: accent }}
                 >
                   <div className="min-w-0 flex-1">
-                    <p className="font-medium text-gray-900 truncate min-h-[1.25rem]">{title}</p>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        try {
+                          const full = await api.getQuotation(q.id);
+                          setQuoteEditing(full);
+                        } catch (e) {
+                          alert(e?.message || '無法開啟報價');
+                        }
+                      }}
+                      className="font-medium text-gray-900 truncate min-h-[1.25rem] text-left w-full hover:underline"
+                    >
+                      {title}
+                    </button>
                     <p className="text-[11px] font-mono text-gray-500 mt-0.5 truncate">
                       {q.quote_number}
                     </p>
@@ -313,13 +347,92 @@ export default function ClientHubPanel({
             })}
           </div>
         )}
-        <Link
-          href={`/quotations?project_id=${projectId}`}
-          className="inline-block mt-2 text-[11px] font-medium hover:opacity-80"
-          style={{ color: accent }}
-        >
-          在報價單管理此專案 →
-        </Link>
+        {clientId ? (
+          <Link
+            href={`/clients/${clientId}`}
+            className="inline-block mt-2 text-[11px] font-medium hover:opacity-80"
+            style={{ color: accent }}
+          >
+            合約與發票在客戶詳情 →
+          </Link>
+        ) : null}
+      </div>
+
+      {(quoteOpen || quoteEditing) && clientId && (
+        <QuotationFormModal
+          open={quoteOpen || !!quoteEditing}
+          mode={quoteEditing ? 'edit' : 'create'}
+          initial={quoteEditing}
+          defaults={{
+            project_id: projectId,
+            client_id: clientId,
+            currency: 'TWD',
+            title: projectName ? `${projectName} 報價` : '報價',
+          }}
+          projects={[{ id: projectId, name: projectName || '專案' }]}
+          clients={[{ id: clientId, name: clientName || '客戶' }]}
+          lockProject
+          lockClient
+          onClose={() => {
+            setQuoteOpen(false);
+            setQuoteEditing(null);
+          }}
+          onSubmit={async (payload) => {
+            setQuoteBusy(true);
+            try {
+              if (quoteEditing?.id) {
+                await api.updateQuotation(quoteEditing.id, payload);
+              } else {
+                const created = await api.createQuotation(payload);
+                await ensureHub();
+                if (created?.id) {
+                  try {
+                    await api.publishQuotation(created.id);
+                  } catch {
+                    // publish optional
+                  }
+                }
+              }
+              setQuoteOpen(false);
+              setQuoteEditing(null);
+              await load();
+            } catch (e) {
+              alert(e?.message || '儲存報價失敗');
+              throw e;
+            } finally {
+              setQuoteBusy(false);
+            }
+          }}
+          onDelete={
+            quoteEditing
+              ? async () => {
+                  if (!confirm(`刪除報價單「${quoteEditing.quote_number}」？`)) return;
+                  await api.deleteQuotation(quoteEditing.id);
+                  setQuoteEditing(null);
+                  await load();
+                }
+              : undefined
+          }
+        />
+      )}
+
+      <div className="border-t border-gray-100 pt-3 mb-3">
+        <h3 className="text-xs font-semibold text-gray-700 mb-2">客戶 Feedback</h3>
+        {feedback.length === 0 ? (
+          <p className="text-xs text-gray-400">尚無留言（客戶登入入口可於／client/login 留下意見）。</p>
+        ) : (
+          <ul className="space-y-2 max-h-48 overflow-y-auto">
+            {feedback.map((f) => (
+              <li key={f.id} className="text-xs bg-white border border-gray-100 rounded-lg px-2.5 py-2">
+                <p className="text-gray-800 whitespace-pre-wrap">{f.body}</p>
+                <p className="text-[10px] text-gray-400 mt-1">
+                  {f.author_label || f.client_email || '客戶'} ·{' '}
+                  {String(f.created_at || '').slice(0, 16).replace('T', ' ')}
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
 
       <div className="border-t border-gray-100 pt-3">

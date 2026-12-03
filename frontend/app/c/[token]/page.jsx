@@ -50,37 +50,23 @@ export default function ClientHubPage() {
     if (!data) return null;
     const { links, coming_soon } = data;
     const hasLinks = (links?.length || 0) > 0;
-    const hasSoon = !isMobile && (coming_soon?.contract || coming_soon?.invoice);
+    const hasSoon = Boolean(coming_soon?.contract || coming_soon?.invoice);
     if (!hasLinks && !hasSoon) return null;
     return (
-      <section className="client-public__extras-card">
-        {hasLinks && (
-          <>
-            <p className="client-public__section-label">審稿與檔案</p>
-            {links.map((lnk, i) => (
-              <a
-                key={i}
-                href={lnk.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="client-public__link-row"
-              >
-                {lnk.label}
-                <span aria-hidden>→</span>
-              </a>
-            ))}
-          </>
-        )}
+      <section className="cp-extra">
+        {hasLinks &&
+          links.map((lnk, i) => (
+            <a key={i} href={lnk.url} target="_blank" rel="noopener noreferrer" className="cp-link">
+              {lnk.label}
+            </a>
+          ))}
         {hasSoon && (
-          <>
-            <p className="client-public__section-label" style={{ marginTop: hasLinks ? '1rem' : 0 }}>
-              即將提供
-            </p>
-            <ul className="client-public__coming">
-              {coming_soon.contract && <li>合約確認</li>}
-              {coming_soon.invoice && <li>發票與付款狀態</li>}
-            </ul>
-          </>
+          <p className="cp-soon">
+            {[coming_soon.contract ? '合約確認' : null, coming_soon.invoice ? '發票與付款狀態' : null]
+              .filter(Boolean)
+              .join('、')}
+            還沒放上來
+          </p>
         )}
       </section>
     );
@@ -116,50 +102,25 @@ export default function ClientHubPage() {
   const { studio, hub, project, client, progress } = data;
 
   return (
-    <div
-      className={`client-public client-public__page ${isMobile ? 'client-public--mobile' : 'client-public--desktop'}`}
-    >
-      <div className="client-public__inner">
-        <header className="client-public__hdr">
-          <div className="client-public__brand-block">
-            <div className="client-public__brand-mark">
-              <CompanyLogo size={28} />
-              <h1 className="client-public__brand-name">{studio?.name || 'multi.design studio'}</h1>
+    <div className="client-public client-public__page client-public--studio">
+      <div className="cp-sheet">
+        <header className="cp-top">
+          <div className="cp-brand">
+            <CompanyLogo size={22} />
+            <div>
+              <p className="cp-brand-name">{studio?.name || 'multi.design studio'}</p>
+              {(studio?.contact_email || STUDIO_EMAIL) && (
+                <p className="cp-brand-mail">{studio?.contact_email || STUDIO_EMAIL}</p>
+              )}
             </div>
-            {(studio?.contact_email || STUDIO_EMAIL) && (
-              <div className="client-public__brand-meta">
-                <div>E {studio?.contact_email || STUDIO_EMAIL}</div>
-              </div>
-            )}
           </div>
-          <div>
-            <p className="client-public__doc-title">客戶</p>
-            <p className="client-public__doc-sub">{project.name}</p>
-          </div>
+          <p className="cp-client">{client?.name || '客戶'}</p>
         </header>
 
-        {hub?.welcome_message && (
-          <p className="client-public__welcome">{hub.welcome_message}</p>
-        )}
+        <h1 className="cp-title">{project.name}</h1>
+        {hub?.welcome_message && <p className="cp-welcome">{hub.welcome_message}</p>}
 
-        <div className="client-public__overview">
-          {!isMobile && (
-            <section className="client-public__panel">
-              <p className="client-public__section-label">專案</p>
-              <p className="client-public__project-name">{project.name}</p>
-              {client?.name && <p className="client-public__meta-line">{client.name}</p>}
-            </section>
-          )}
-
-          <section className="client-public__panel client-public__panel--progress">
-            {isMobile && client?.name && (
-              <p className="client-public__meta-line" style={{ marginBottom: '0.65rem' }}>
-                {client.name}
-              </p>
-            )}
-            <ClientHubProgress project={project} progress={progress} compact={isMobile} />
-          </section>
-        </div>
+        <ClientHubProgress project={project} progress={progress} />
 
         {extras}
 
@@ -170,13 +131,13 @@ export default function ClientHubPage() {
             isMobile={isMobile}
           />
         ) : (
-          <section className="client-public__quotes-panel client-public__empty-main">
-            <p className="client-public__section-label">報價單</p>
-            <p className="client-public__meta-line">目前尚無公開報價，請聯繫專案窗口。</p>
-          </section>
+          <p className="cp-empty">這份還沒有公開的報價。</p>
         )}
 
-        <p className="client-public__footer">如有問題請直接聯繫您的專案窗口</p>
+        <p className="cp-foot">
+          有問題直接找專案窗口
+          <a href="/client/login">登入看進度</a>
+        </p>
       </div>
     </div>
   );

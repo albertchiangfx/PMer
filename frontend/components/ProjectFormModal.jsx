@@ -22,6 +22,7 @@ export function defaultProjectForm() {
     name: '',
     client_id: '',
     description: '',
+    goal: '',
     budget: '',
     status: 'planning',
     start_date: '',
@@ -35,6 +36,7 @@ export function projectToForm(p) {
   return {
     ...defaultProjectForm(),
     ...p,
+    goal: p.goal || '',
     budget: p.budget || '',
     client_id: p.client_id || '',
     start_date: p.start_date ? String(p.start_date).slice(0, 10) : '',
@@ -43,11 +45,19 @@ export function projectToForm(p) {
   };
 }
 
+function blankToNull(v) {
+  if (v == null) return null;
+  const s = String(v).trim();
+  return s === '' ? null : s;
+}
+
 export function projectFormToPayload(form) {
   return {
     ...form,
     budget: form.budget || null,
     client_id: form.client_id || null,
+    goal: blankToNull(form.goal),
+    description: blankToNull(form.description),
   };
 }
 
@@ -60,6 +70,7 @@ export default function ProjectFormModal({
   saveBusy,
   onClose,
   onSubmit,
+  onDelete,
 }) {
   useModalEscape(onClose, { disabled: !!saveBusy });
   return (
@@ -104,6 +115,9 @@ export default function ProjectFormModal({
                   className="flex-1 min-w-0 bg-gray-50 border border-gray-200 rounded-apple px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 >
                   <option value="">無客戶</option>
+                  {form.client_id && !clients.some((c) => String(c.id) === String(form.client_id)) && (
+                    <option value={form.client_id}>目前的客戶</option>
+                  )}
                   {clients.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.name}
@@ -214,6 +228,18 @@ export default function ProjectFormModal({
               取消
             </button>
           </div>
+          {mode === 'edit' && onDelete ? (
+            <div className="pt-3 mt-1 border-t border-slate-100">
+              <button
+                type="button"
+                disabled={saveBusy}
+                onClick={onDelete}
+                className="text-xs font-semibold text-rose-600 hover:text-rose-700"
+              >
+                刪除這個專案
+              </button>
+            </div>
+          ) : null}
         </form>
       </div>
     </div>

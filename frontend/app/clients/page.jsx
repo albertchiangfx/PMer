@@ -35,12 +35,21 @@ export default function ClientsPage() {
   const load = useCallback(async ({ soft = false } = {}) => {
     if (!soft) setLoading(true);
     try {
-      const [cl, p, ct, inv, me] = await Promise.all([
+      const me = await api.me().catch(() => null);
+      const admin = me?.role === 'admin';
+      setIsAdmin(admin);
+      if (!admin) {
+        setClients([]);
+        setProjects([]);
+        setContracts([]);
+        setInvoices([]);
+        return;
+      }
+      const [cl, p, ct, inv] = await Promise.all([
         api.getClients(),
         api.getProjects(),
         api.getContracts(),
         api.getInvoices(),
-        api.me().catch(() => null),
       ]);
       setClients(Array.isArray(cl) ? cl : []);
       setProjects(Array.isArray(p) ? p : []);
@@ -129,6 +138,18 @@ export default function ClientsPage() {
     setForm(defaultForm());
     setModal('create');
   };
+
+  if (!loading && !isAdmin) {
+    return (
+      <div className={pageFrameClass}>
+        <div className={pageFrameHeaderClass}>
+          <BackToDashboard className="mb-2 md:mb-4" />
+          <h1 className="text-xl md:text-3xl font-bold text-gray-900 tracking-tight">客戶</h1>
+          <p className="mt-3 text-sm text-[var(--ink-soft)]">這頁只有管理員看得到。</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className={pageFrameClass}>

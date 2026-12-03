@@ -31,6 +31,8 @@ const HEADER_H_COMPACT = 40;
 const LABEL_W = 260;
 const INDICATOR_GUTTER_W = 14;
 const PINNED_LEFT_W = LABEL_W + INDICATOR_GUTTER_W;
+const H_SCROLL_H = 18;
+const MAX_VISIBLE_ROWS = 12;
 
 /** Prefer project.start/end; otherwise min–max hull of allocations for that project. */
 function getProjectTimelineSpan(project, projectAllocations) {
@@ -347,7 +349,7 @@ export default function StudioProjectsGantt({
         startDate: newStart,
         endDate: newEnd,
         title: dragging.origProject.name,
-        color: dragging.origProject.color || 'var(--apple-blue)',
+        color: '#1c1b19',
       };
       scheduleGhostPaint();
     };
@@ -509,43 +511,22 @@ export default function StudioProjectsGantt({
     syncingRef.current = false;
   }, [dateToX, today]);
 
-  const handleTimelineModeChange = useCallback(
-    (e) => {
-      const next = e.target.value;
-      if (timelineControlled) onTimelineModeChange(next);
-      else setFallbackTimelineMode(next);
-    },
-    [timelineControlled, onTimelineModeChange]
-  );
-
   const tw = timelineViewportW;
   const visT1 = Math.min(totalW, scrollLeft + Math.max(0, tw));
+  const fitRows = Math.min(Math.max(rows.length, 1), MAX_VISIBLE_ROWS);
+  const chartBodyH = headerH + fitRows * ROW_H;
+  const rowsScroll = rows.length > MAX_VISIBLE_ROWS;
 
   return (
     <div
-      className={`surface overflow-hidden select-none relative ${embedded ? 'h-full min-h-0 flex flex-col' : ''}`}
-      style={{ fontFamily: 'inherit' }}
+      className="surface overflow-hidden select-none relative flex flex-col min-w-0 w-full max-w-full"
+      style={{ fontFamily: 'inherit', height: chartBodyH + H_SCROLL_H }}
     >
-      {!timelineControlled && (
-        <label className="absolute z-40 top-2 right-3 flex items-center gap-1.5 text-[10px] text-slate-500">
-          <span className="sr-only">時間列顯示</span>
-          <select
-            value={timelineMode}
-            onChange={handleTimelineModeChange}
-            className="rounded-lg border border-slate-200 bg-white/90 px-2 py-1 text-xs font-medium text-slate-700 shadow-sm hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
-            title="時間列顯示方式（Ctrl+滾輪仍可依模式縮放）"
-          >
-            <option value="auto">自動（縮小後僅月份）</option>
-            <option value="dayWeek">日與週</option>
-            <option value="monthOnly">僅月份</option>
-          </select>
-        </label>
-      )}
       {/* Pinned today pill at timeline gutter edge (aligned with vertical divider). */}
       <button
         type="button"
         onClick={scrollToToday}
-        className="absolute z-40 top-[8px] -translate-x-full text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 px-2 py-0.5 rounded-lg shadow"
+        className="absolute z-40 top-[8px] -translate-x-full text-[11px] font-medium text-[var(--ink)] bg-white border border-[var(--line)] px-1.5 py-0.5"
         style={{ left: PINNED_LEFT_W - 8 }}
         title="回到今天"
       >
@@ -557,15 +538,15 @@ export default function StudioProjectsGantt({
         if (screenX < PINNED_LEFT_W) return null;
         return (
           <div
-            className="absolute z-30 bg-indigo-400/60 pointer-events-none"
-            style={{ left: screenX, top: headerH, width: 1.5, bottom: 10 }}
+            className="absolute z-30 pointer-events-none"
+            style={{ left: screenX, top: headerH, width: 1.5, bottom: 0, background: 'var(--ember)' }}
           />
         );
       })()}
 
       <div
-        className={`relative flex flex-col overflow-hidden ${embedded ? 'flex-1 min-h-0' : ''}`}
-        style={embedded ? undefined : { maxHeight: 'calc(100vh - 280px)' }}
+        className="relative flex flex-col overflow-hidden shrink-0"
+        style={{ height: chartBodyH }}
       >
         <div
           ref={containerRef}
@@ -651,11 +632,12 @@ export default function StudioProjectsGantt({
                               className={`flex flex-col items-center justify-center h-full border-r border-white/30 ${isWknd ? 'opacity-40' : ''}`}
                             >
                               <span className="text-[9px] text-slate-400 uppercase">
-                                {format(d, 'EEE')[0]}
+                                {['日', '一', '二', '三', '四', '五', '六'][d.getDay()]}
                               </span>
                               <span
                                 className={`text-xs font-medium mt-0.5 w-5 h-5 flex items-center justify-center rounded-full
-                          ${isToday_ ? 'bg-indigo-500 text-white' : 'text-slate-500'}`}
+                          ${isToday_ ? 'text-white' : 'text-slate-500'}`}
+                                style={isToday_ ? { background: 'var(--ember)' } : undefined}
                               >
                                 {format(d, 'd')}
                               </span>
@@ -670,7 +652,6 @@ export default function StudioProjectsGantt({
             </div>
 
             {rows.map(({ project, span }, rowIdx) => {
-              const color = project.color || 'var(--apple-blue)';
               const hasBar = span.start && span.end;
               const rawX = hasBar ? dateToX(span.start) : 0;
               const rawXEnd = hasBar ? dateToX(span.end) + dayW : 0;
@@ -683,7 +664,7 @@ export default function StudioProjectsGantt({
               // Solid (opaque) gradient so bars sit on top of the row's
               // alt-week / weekend tints without being color-shifted by them.
               const barBg = {
-                backgroundImage: 'linear-gradient(90deg, #1f2937, #374151)',
+                backgroundColor: '#1c1b19',
               };
 
               const rowMinX = hasBar ? dateToX(span.start) : null;
@@ -730,13 +711,6 @@ export default function StudioProjectsGantt({
                     }}
                     className={`sticky shrink-0 z-[15] flex items-center justify-center border-r border-slate-200/80 ${rowIdx % 2 === 0 ? 'bg-white' : 'bg-slate-50'}`}
                   >
-                    {showRowDotLeft && (
-                      <span
-                        aria-hidden
-                        className="pointer-events-none block"
-                        style={offscreenDotStyle}
-                      />
-                    )}
                   </div>
 
                   <div
@@ -763,45 +737,24 @@ export default function StudioProjectsGantt({
                       ) : null
                     )}
 
-                    {showRowDotRight && (
-                      <span
-                        aria-hidden
-                        className="pointer-events-none"
-                        style={{
-                          ...offscreenDotStyle,
-                          position: 'absolute',
-                          left: visT1 - 6,
-                          top: '50%',
-                          transform: 'translate(-50%, -50%)',
-                          zIndex: 25,
-                        }}
-                      />
-                    )}
-
                     {hasBar && w > 0 && (
                       <div
                         style={{
                           position: 'absolute',
                           left: x + 2,
-                          top: 14,
-                          width: w - 4,
-                          height: 28,
+                          top: 27,
+                          width: Math.max(w - 4, 2),
+                          height: 2,
                           zIndex: isDragging ? 20 : 5,
                         }}
-                        title={
-                          enableProjectBarDrag
-                            ? undefined
-                            : '此檢視暫停拖曳調整專案日期（僅供檢視）'
-                        }
+                        title={project.name}
                       >
                         <div
                           style={{
                             ...barBg,
-                            borderRadius: 6,
                             height: '100%',
                             width: '100%',
                             opacity: isDragging ? 0.4 : 1,
-                            boxShadow: '0 1px 3px rgba(0,0,0,0.15)',
                             cursor: enableProjectBarDrag ? 'grab' : 'default',
                             display: 'flex',
                             alignItems: 'center',
@@ -901,7 +854,8 @@ export default function StudioProjectsGantt({
                             <div
                               style={{
                                 ...barBg,
-                                borderRadius: 6,
+                                borderRadius: 'var(--curve-1)',
+                                cornerShape: 'superellipse(2)',
                                 height: '100%',
                                 boxShadow: '0 4px 12px rgba(0,0,0,0.2)',
                                 opacity: 0.85,
@@ -940,8 +894,8 @@ export default function StudioProjectsGantt({
 
       <div
         ref={hScrollRef}
-        className="overflow-x-auto gantt-h-scroll"
-        style={{ marginLeft: LABEL_W }}
+        className="gantt-h-scroll"
+        style={{ marginLeft: PINNED_LEFT_W, marginRight: rowsScroll ? 12 : 0 }}
         onScroll={() => {
           const el = containerRef.current;
           const sl = hScrollRef.current?.scrollLeft || 0;
@@ -953,7 +907,7 @@ export default function StudioProjectsGantt({
           syncingRef.current = false;
         }}
       >
-        <div style={{ width: INDICATOR_GUTTER_W + totalW, height: 10 }} />
+        <div style={{ width: totalW, height: 1 }} />
       </div>
 
       {tooltip &&

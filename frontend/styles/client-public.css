@@ -860,3 +860,213 @@
   margin-top: 2rem;
   letter-spacing: 0.06em;
 }
+
+/* 客戶協作：白卡、大字、一條階段。不要三格報表。 */
+.client-public--studio.client-public__page {
+  background: #e7dfd2;
+  color: #1c1b19;
+}
+
+.cp-sheet {
+  max-width: 920px;
+  margin: 0 auto;
+  min-height: 100vh;
+  background: #fbf7f2;
+  padding: 2.25rem 1.5rem 3rem;
+}
+
+@media (min-width: 768px) {
+  .client-public--studio.client-public__page {
+    padding: 2.5rem 1.5rem;
+  }
+
+  .cp-sheet {
+    min-height: calc(100vh - 5rem);
+    padding: 2.75rem 3.25rem 3.5rem;
+    border-radius: 18px;
+    box-shadow: 0 28px 50px -34px rgba(55, 36, 16, 0.55);
+  }
+}
+
+.cp-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid #1c1b19;
+}
+
+.cp-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.cp-brand-name {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.cp-brand-mail {
+  margin: 0.1rem 0 0;
+  font-size: 0.75rem;
+  color: #7a756c;
+}
+
+.cp-client {
+  margin: 0;
+  font-size: 0.95rem;
+  text-align: right;
+}
+
+.cp-title {
+  margin: 1.75rem 0 0;
+  max-width: 16ch;
+  font-size: clamp(2.4rem, 6vw, 4.5rem);
+  font-weight: 560;
+  letter-spacing: -0.04em;
+  line-height: 0.95;
+}
+
+.cp-welcome {
+  max-width: 38rem;
+  margin: 1rem 0 0;
+  color: #4a463f;
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+.cp-hero {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1.5rem;
+  margin-top: 2.5rem;
+}
+
+.cp-kicker {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.cp-due {
+  margin: 0.35rem 0 0;
+  color: #7a756c;
+  font-size: 0.85rem;
+}
+
+.cp-due span {
+  margin-left: 0.5rem;
+  color: #1c1b19;
+}
+
+.cp-figure {
+  display: flex;
+  align-items: flex-start;
+  margin: 0;
+  line-height: 0.8;
+}
+
+.cp-figure-num {
+  font-size: clamp(4.5rem, 12vw, 7.5rem);
+  font-weight: 500;
+  letter-spacing: -0.06em;
+  font-variant-numeric: tabular-nums;
+}
+
+.cp-figure-unit {
+  margin-top: 0.45rem;
+  font-size: 1.25rem;
+}
+
+.cp-phases {
+  list-style: none;
+  margin: 2.25rem 0 0;
+  padding: 0;
+  border-top: 1px solid #e3d9cc;
+}
+
+.cp-phases li {
+  display: grid;
+  grid-template-columns: 2.5rem 1fr auto;
+  gap: 0.75rem;
+  align-items: baseline;
+  padding: 0.9rem 0;
+  border-bottom: 1px solid #e3d9cc;
+}
+
+.cp-phase-no {
+  font-variant-numeric: tabular-nums;
+  color: #7a756c;
+  font-size: 0.85rem;
+}
+
+.cp-phase-name {
+  font-size: 1.05rem;
+}
+
+.cp-phases li.is-done .cp-phase-name {
+  color: #7a756c;
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+
+.cp-phase-date {
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  color: #7a756c;
+}
+
+.cp-extra {
+  margin-top: 2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.cp-link {
+  color: #1c1b19;
+  text-decoration: none;
+  border-bottom: 1px solid #1c1b19;
+  width: fit-content;
+}
+
+.cp-soon,
+.cp-empty,
+.cp-foot {
+  margin-top: 2rem;
+  color: #7a756c;
+  font-size: 0.9rem;
+}
+
+.cp-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid #e3d9cc;
+}
+
+.cp-foot a {
+  color: #1c1b19;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cp-figure-num {
+    animation: cp-rise 640ms ease both;
+  }
+}
+
+@keyframes cp-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

@@ -37,6 +37,7 @@ import {
   saveEnabledHolidayCountries,
 } from '../lib/public-holidays';
 import { GANTT_OFFSCREEN_DOT, barTouchesTimelineViewportLeft } from './ganttOffscreenDots';
+import { MAX_TIMELINE_DAYS, asUsableDate, cloneUsableDate, usableYmd } from '../lib/usable-date';
 
 const DEFAULT_DAY_W = 16;
 const MIN_DAY_W = 12;
@@ -53,13 +54,14 @@ const PINNED_Z = 100;
 const WEEKDAYS_ZH = ['日', '一', '二', '三', '四', '五', '六'];
 
 const MILESTONE_COLORS = [
-  '#c7d2fe',
-  '#bae6fd',
-  '#a7f3d0',
-  '#fde68a',
-  '#fbcfe8',
-  '#ddd6fe',
-  '#fed7aa',
+  '#e07a2f',
+  '#3d6bba',
+  '#2f8f6b',
+  '#c43d5a',
+  '#7a5cc4',
+  '#1f7a8c',
+  '#b85c38',
+  '#3f6f4a',
 ];
 
 function buildMonthBands(days) {
@@ -116,13 +118,13 @@ function barBorderRadius(roundLeft, roundRight, r = MS_BAR_RADIUS) {
 
 /** API DATE / ISO → YYYY-MM-DD */
 function ymdFromApi(v) {
-  if (v == null || v === '') return null;
-  if (v instanceof Date && isValid(v)) return format(v, 'yyyy-MM-dd');
-  return String(v).slice(0, 10);
+  const ymd = usableYmd(v);
+  return ymd || null;
 }
 
 function sortMilestones(ms) {
-  return [...(ms || [])].sort((a, b) => {
+  const list = Array.isArray(ms) ? ms : [];
+  return [...list].sort((a, b) => {
     const ao = a.sort_order ?? 0;
     const bo = b.sort_order ?? 0;
     if (ao !== bo) return ao - bo;
@@ -130,42 +132,7 @@ function sortMilestones(ms) {
   });
 }
 
-function partitionEqual(pStart, pEnd, n) {
-  if (n <= 0) return [];
-  const total = differenceInCalendarDays(pEnd, pStart) + 1;
-  if (total < 1) return [];
-  if (n >= total) {
-    const out = [];
-    for (let i = 0; i < n; i++) {
-      if (i < total) {
-        const d = addDays(pStart, i);
-        out.push({ start: d, end: d });
-      } else {
-        out.push({ start: pEnd, end: pEnd });
-      }
-    }
-    return out;
-  }
-  const base = Math.floor(total / n);
-  let rem = total % n;
-  const out = [];
-  let cur = pStart;
-  for (let i = 0; i < n; i++) {
-    const len = base + (rem > 0 ? 1 : 0);
-    if (rem > 0) rem--;
-    const s = cur;
-    const e = addDays(s, len - 1);
-    out.push({ start: s, end: e });
-    cur = addDays(e, 1);
-  }
-  if (out.length) out[out.length - 1].end = pEnd;
-  return out;
-}
-
-/**
- * 合併 DB 與預設：任一段 milestone 有 timeline_* 就用 DB；沒有的列仍用均等切分那一格。
- * 避免「只存到部分列」或新里程碑尚無日期時，整表被均等切分洗掉 → 拖曳後彈回。
- */
+/** 只畫已經存下的開始與結束。沒排期的階段留在列上，不另估一段日子。 */
 function buildSegments(project, milestones) {
   const ms = sortMilestones(milestones);
   if (!project?.start_date || !project?.end_date || !ms.length) return [];
@@ -173,34 +140,26 @@ function buildSegments(project, milestones) {
   const pEnd = parseISO(String(project.end_date).slice(0, 10));
   if (!isValid(pStart) || !isValid(pEnd) || pEnd < pStart) return [];
 
-  const parts = partitionEqual(pStart, pEnd, ms.length);
-  return ms.map((m, i) => {
+  return ms.map((m) => {
     const detailNodes = parseTimelineDetailNodes(m.timeline_detail_nodes);
     const ts = ymdFromApi(m.timeline_start_date);
     const te = ymdFromApi(m.timeline_end_date);
-    if (ts && te) {
-      return {
-        id: m.id,
-        label: m.label,
-        completed: !!m.completed,
-        detailNodes,
-        start: parseISO(ts),
-        end: parseISO(te),
-      };
-    }
+    const start = ts ? parseISO(ts) : null;
+    const end = te ? parseISO(te) : null;
+    const scheduled = Boolean(start && end && isValid(start) && isValid(end) && asUsableDate(start) && asUsableDate(end));
     return {
       id: m.id,
       label: m.label,
       completed: !!m.completed,
       detailNodes,
-      start: parts[i]?.start ?? pStart,
-      end: parts[i]?.end ?? pEnd,
+      start: scheduled ? start : null,
+      end: scheduled ? end : null,
     };
   });
 }
 
 function fmtYmd(d) {
-  return format(d, 'yyyy-MM-dd');
+  return usableYmd(d);
 }
 
 function clampDate(d, lo, hi) {
@@ -406,20 +365,32 @@ export default function ProjectMilestoneTimeline({
     let start = rangeStart;
     let end = fallbackEnd;
 
-    if (pStart && pEnd && isValid(pStart) && isValid(pEnd) && pEnd >= pStart) {
-      start = startOfMonth(addDays(pStart, -pastWeeks * 7));
-      end = endOfMonth(addDays(pEnd, rangeWeeks * 7));
+    const projectOk = asUsableDate(pStart) && asUsableDate(pEnd) && pEnd >= pStart;
+    if (projectOk) {
+      const windowStart = startOfMonth(addDays(pStart, -pastWeeks * 7));
+      const windowEnd = endOfMonth(addDays(pEnd, rangeWeeks * 7));
+      start = windowStart;
+      end = windowEnd;
 
       for (const s of canonical) {
-        if (s.start && isValid(s.start)) {
+        if (asUsableDate(s.start)) {
           const segPad = startOfMonth(addDays(s.start, -pastWeeks * 7));
           if (segPad < start) start = segPad;
         }
-        if (s.end && isValid(s.end)) {
+        if (asUsableDate(s.end)) {
           const segPad = endOfMonth(addDays(s.end, rangeWeeks * 7));
           if (segPad > end) end = segPad;
         }
       }
+
+      if (differenceInCalendarDays(end, start) > MAX_TIMELINE_DAYS) {
+        start = windowStart;
+        end = windowEnd;
+      }
+    }
+
+    if (differenceInCalendarDays(end, start) > MAX_TIMELINE_DAYS) {
+      end = addDays(start, MAX_TIMELINE_DAYS);
     }
 
     return eachDayOfInterval({ start, end });
@@ -522,7 +493,11 @@ export default function ProjectMilestoneTimeline({
         });
       }
     }
-    items.sort((a, b) => a.date.localeCompare(b.date) || a.milestoneLabel.localeCompare(b.milestoneLabel));
+    items.sort(
+      (a, b) =>
+        String(a.date || '').localeCompare(String(b.date || '')) ||
+        String(a.milestoneLabel || '').localeCompare(String(b.milestoneLabel || ''))
+    );
     return items;
   }, [displaySegs]);
 
@@ -705,7 +680,7 @@ export default function ProjectMilestoneTimeline({
     }
     const m = new Map();
     for (const s of displaySegs) {
-      m.set(s.id, countWorkingDaysInclusive(s.start, s.end, holidayYmdSet));
+      m.set(s.id, s.start && s.end ? countWorkingDaysInclusive(s.start, s.end, holidayYmdSet) : null);
     }
     return m;
   }, [displaySegs, holidayYmdSet, dragActive]);
@@ -727,8 +702,8 @@ export default function ProjectMilestoneTimeline({
   const initDraftFromCanonical = useCallback(() => {
     const init = canonical.map((s) => ({
       ...s,
-      start: new Date(s.start),
-      end: new Date(s.end),
+      start: cloneUsableDate(s.start),
+      end: cloneUsableDate(s.end),
       detailNodes: Array.isArray(s.detailNodes)
         ? s.detailNodes.map((n) => ({ id: n.id, date: n.date, label: n.label, kind: n.kind }))
         : [],
@@ -752,8 +727,8 @@ export default function ProjectMilestoneTimeline({
       initDraftFromCanonical();
       const snap = (draftRef.current || []).map((s) => ({
         ...s,
-        start: new Date(s.start),
-        end: new Date(s.end),
+        start: cloneUsableDate(s.start),
+        end: cloneUsableDate(s.end),
         detailNodes: Array.isArray(s.detailNodes)
           ? s.detailNodes.map((n) => ({ ...n }))
           : [],
@@ -793,8 +768,8 @@ export default function ProjectMilestoneTimeline({
       initDraftFromCanonical();
       const snap = (draftRef.current || []).map((s) => ({
         ...s,
-        start: new Date(s.start),
-        end: new Date(s.end),
+        start: cloneUsableDate(s.start),
+        end: cloneUsableDate(s.end),
         detailNodes: Array.isArray(s.detailNodes)
           ? s.detailNodes.map((n) => ({ ...n }))
           : [],
@@ -837,10 +812,9 @@ export default function ProjectMilestoneTimeline({
     [mutate]
   );
 
-  const openNodeCreateModal = useCallback((milestoneId, dateYmd) => {
-    if (readOnly) return;
-    setActiveSegId(milestoneId);
-    setNodeCreateModal({ milestoneId, dateYmd, kind: 'delivery', label: '' });
+  const openNodeCreateModal = useCallback(() => {
+    // 階段在「階段」取名。點日子不再打開新增時程節點。
+    return;
   }, []);
 
   const nodeDateOutsideProject = useMemo(() => {
@@ -961,8 +935,8 @@ export default function ProjectMilestoneTimeline({
       const snappedPx = Math.round(totalDx / dayW) * dayW;
       const base = snap0.map((s) => ({
         ...s,
-        start: new Date(s.start),
-        end: new Date(s.end),
+        start: cloneUsableDate(s.start),
+        end: cloneUsableDate(s.end),
       }));
       const i = d.index;
 
@@ -971,11 +945,17 @@ export default function ProjectMilestoneTimeline({
         const deltaDays = Math.round(snappedPx / dayW);
         let ns = addDays(snap0[i].start, deltaDays);
         let ne = addDays(ns, len);
-        ns = clampDate(ns, pStart, pEnd);
-        ne = clampDate(ne, pStart, pEnd);
-        if (differenceInCalendarDays(ne, ns) < 0) {
-          ne = new Date(ns);
+        if (ns < pStart) {
+          ns = new Date(pStart);
+          ne = addDays(ns, len);
         }
+        if (ne > pEnd) {
+          ne = new Date(pEnd);
+          ns = addDays(ne, -len);
+        }
+        if (ns < pStart) ns = new Date(pStart);
+        if (ne > pEnd) ne = new Date(pEnd);
+        if (differenceInCalendarDays(ne, ns) < 0) ne = new Date(ns);
         const oldS = snap0[i].start;
         const oldE = snap0[i].end;
         base[i] = {
@@ -1021,8 +1001,8 @@ export default function ProjectMilestoneTimeline({
         if (list?.length) {
           const copy = list.map((s) => ({
             ...s,
-            start: new Date(s.start),
-            end: new Date(s.end),
+            start: cloneUsableDate(s.start),
+            end: cloneUsableDate(s.end),
             detailNodes: Array.isArray(s.detailNodes)
               ? s.detailNodes.map((n) => ({ ...n }))
               : [],
@@ -1036,8 +1016,8 @@ export default function ProjectMilestoneTimeline({
         if (list?.length) {
           const copy = list.map((s) => ({
             ...s,
-            start: new Date(s.start),
-            end: new Date(s.end),
+            start: cloneUsableDate(s.start),
+            end: cloneUsableDate(s.end),
             detailNodes: Array.isArray(s.detailNodes)
               ? s.detailNodes.map((n) => ({ ...n }))
               : [],
@@ -1096,6 +1076,7 @@ export default function ProjectMilestoneTimeline({
               const priorTe = ymdFromApi(row?.timeline_end_date);
               const nextTs = fmtYmd(s.start);
               const nextTe = fmtYmd(s.end);
+              if (!nextTs || !nextTe) continue;
               const nextNodes = Array.isArray(s.detailNodes)
                 ? s.detailNodes.map((n) => ({ id: n.id, date: n.date, label: n.label, kind: n.kind }))
                 : [];
@@ -1144,6 +1125,7 @@ export default function ProjectMilestoneTimeline({
           for (const s of list) {
             const ns = fmtYmd(s.start);
             const ne = fmtYmd(s.end);
+            if (!ns || !ne) continue;
             const row = milestonesRef.current.find((m) => m.id === s.id);
             const priorTs = ymdFromApi(row?.timeline_start_date);
             const priorTe = ymdFromApi(row?.timeline_end_date);
@@ -1321,7 +1303,7 @@ export default function ProjectMilestoneTimeline({
   if (!project?.start_date || !project?.end_date) {
     return (
       <div className="rounded-xl border border-amber-200 bg-amber-50/80 px-4 py-3 text-sm text-amber-900">
-        請先在專案資料中設定「開始／結束日期」，項目時程才能對齊甘特橫軸。
+        請先在專案資料中設定「開始／結束日期」，階段時間軸才能對齊日期。
       </div>
     );
   }
@@ -1330,7 +1312,7 @@ export default function ProjectMilestoneTimeline({
     return (
       <div className="flex items-center justify-center gap-3 py-16">
         <div className="w-7 h-7 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin" />
-        <p className="text-sm text-slate-500">載入項目時程…</p>
+        <p className="text-sm text-slate-500">載入階段時程…</p>
       </div>
     );
   }
@@ -1338,7 +1320,7 @@ export default function ProjectMilestoneTimeline({
   if (!milestones.length) {
     return (
       <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600">
-        尚未建立項目。請至「項目」分頁套用公版或新增後，再於此檢視分段時程。
+        尚未建立階段。請到「階段」取名。
       </div>
     );
   }
@@ -1453,7 +1435,7 @@ export default function ProjectMilestoneTimeline({
 
   const legendControls = (
     <div className="flex items-center gap-2.5 flex-nowrap rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[10px] text-slate-600">
-      <span className="font-semibold text-slate-500 shrink-0">節點圖例</span>
+      <span className="font-semibold text-slate-500 shrink-0">階段上的記號</span>
       <ul className="flex items-center gap-x-2.5 flex-nowrap">
         {NODE_KINDS.map((k) => (
           <li key={k.id} className="flex items-center gap-1 shrink-0">
@@ -1500,20 +1482,12 @@ export default function ProjectMilestoneTimeline({
           : 'surface overflow-hidden rounded-[18px] border border-white/60 h-full min-h-0 flex flex-col'
       }
     >
-      {readOnly ? (
-        <div className="shrink-0 px-4 py-2.5 border-b border-amber-100 bg-amber-50/90 text-[12px] text-amber-950">
-          僅供預覽，無法拖曳或編輯。請使用電腦版調整時程。
-        </div>
-      ) : null}
       <div
         className={`shrink-0 flex flex-wrap items-center justify-between border-b border-slate-200/80 ${
           compactChrome ? 'gap-2 px-2.5 py-1.5' : 'gap-3 px-4 pt-3 pb-2'
         }`}
       >
-        <p className="text-[10px] text-slate-500 shrink-0">
-          滾輪左右 · Alt+滾輪上下 · Ctrl+滾輪縮放
-        </p>
-        <div className={`flex flex-wrap items-center shrink-0 ${compactChrome ? 'gap-1.5' : 'gap-3'}`}>
+      <div className={`flex flex-wrap items-center shrink-0 ${compactChrome ? 'gap-1.5' : 'gap-3'}`}>
           {compactChrome ? (
             <details className="relative group/display-opts">
               <summary className="cursor-pointer list-none inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-50 [&::-webkit-details-marker]:hidden">
@@ -1524,13 +1498,13 @@ export default function ProjectMilestoneTimeline({
               </summary>
               <div className="absolute right-0 top-full mt-1 z-[300] flex flex-col gap-2 rounded-xl border border-slate-200 bg-white p-2 shadow-lg min-w-[16rem] max-w-[min(100vw-2rem,28rem)]">
                 {holidayControls}
-                {legendControls}
+                {allDetailNodesFlat.length > 0 ? legendControls : null}
               </div>
             </details>
           ) : (
             <>
               {holidayControls}
-              {legendControls}
+              {allDetailNodesFlat.length > 0 ? legendControls : null}
             </>
           )}
           {exportButton}
@@ -1571,7 +1545,6 @@ export default function ProjectMilestoneTimeline({
       <div
         ref={containerRef}
         className="gantt-scroll flex-1 min-h-0 overflow-x-auto overflow-y-auto select-none"
-        title="滾輪左右 · Alt+滾輪上下 · Ctrl+滾輪縮放"
         onScroll={(e) => {
           const left = e.target.scrollLeft;
           scrollLeftRef.current = left;
@@ -1617,7 +1590,7 @@ export default function ProjectMilestoneTimeline({
                     disabled={readOnly}
                     onClick={() => void toggleMilestoneCompleted(seg.id)}
                     className={`${rowLabelCls} ${readOnly ? 'cursor-default' : 'cursor-pointer hover:bg-slate-100'} ${
-                      seg.completed ? 'text-emerald-800 bg-emerald-50/80' : ''
+                      seg.completed ? 'line-through' : ''
                     } ${activeSegId === seg.id ? 'ring-1 ring-inset ring-indigo-400' : ''} ${
                       gridHover.row === seg.id ? rowLabelHlCls : ''
                     }`}
@@ -1631,9 +1604,7 @@ export default function ProjectMilestoneTimeline({
                     <span
                       className="w-2 h-2 rounded-sm shrink-0 border border-slate-300"
                       style={{
-                        backgroundColor: seg.completed
-                          ? '#10b981'
-                          : MILESTONE_COLORS[i % MILESTONE_COLORS.length],
+                        backgroundColor: MILESTONE_COLORS[i % MILESTONE_COLORS.length],
                       }}
                     />
                     <span className="leading-tight line-clamp-2 break-words min-w-0 flex-1 text-left">
@@ -1830,16 +1801,10 @@ export default function ProjectMilestoneTimeline({
                         key={`proj-cell-${i}`}
                         type="button"
                         disabled={readOnly}
-                        title={
-                          holTitle
-                            ? `${ymdCell} ${holTitle}`
-                            : readOnly
-                              ? ymdCell
-                              : `${ymdCell} 新增節點（歸於目前選取的項目）`
-                        }
-                        className={`shrink-0 border-r border-slate-200/50 bg-transparent ${
-                          readOnly ? '' : 'hover:bg-white/20'
-                        } ${gridHover.col === i && gridHover.row === 'project' ? 'bg-indigo-100/50' : ''}`}
+                        title={holTitle ? `${ymdCell} ${holTitle}` : undefined}
+                        className={`shrink-0 border-r border-slate-200/50 bg-transparent cursor-default ${
+                          gridHover.col === i && gridHover.row === 'project' ? 'bg-indigo-100/50' : ''
+                        }`}
                         style={{ width: dayW, minWidth: dayW, height: '100%' }}
                         onMouseEnter={() => setGridHover({ col: i, row: 'project' })}
                         onMouseDown={(e) => e.stopPropagation()}
@@ -1847,10 +1812,7 @@ export default function ProjectMilestoneTimeline({
                           e.stopPropagation();
                           if (readOnly) return;
                           const sid = activeSegId || displaySegs[0]?.id;
-                          if (!sid) {
-                            alert('請先點選項目列或上方標籤');
-                            return;
-                          }
+                          if (!sid) return;
                           openNodeCreateModal(sid, ymdCell);
                         }}
                       />
@@ -1867,11 +1829,7 @@ export default function ProjectMilestoneTimeline({
                     borderRadius: projBarRadius,
                     background: `linear-gradient(90deg, ${projectColor}, ${projectColor}dd)`,
                   }}
-                  title={
-                    readOnly
-                      ? project?.name || '專案整體區間'
-                      : '專案整體區間（拖曳平移；左右緣調整起訖，項目連動）'
-                  }
+                  title={project?.name || '專案整體區間'}
                 >
                   <button
                     type="button"
@@ -1918,8 +1876,19 @@ export default function ProjectMilestoneTimeline({
               {/* 里程碑：一列一個，節點疊在色條日格上 */}
               {displaySegs.map((seg, rowIdx) => {
                 const rowTop = ROW_MONTH_H + ROW_DATE_H + ROW_PROJECT_H + rowIdx * ROW_MS_ROW_H;
-                const bar = barLayoutInChart(seg.start, seg.end, dateToX, dayW, chartMinW);
-                if (!bar) return null;
+                const bar =
+                  seg.start && seg.end
+                    ? barLayoutInChart(seg.start, seg.end, dateToX, dayW, chartMinW)
+                    : null;
+                if (!bar) {
+                  return (
+                    <div
+                      key={seg.id}
+                      className="absolute left-0 right-0 border-b border-slate-200 bg-slate-50/30"
+                      style={{ top: rowTop, height: ROW_MS_ROW_H }}
+                    />
+                  );
+                }
                 const { left, width, rawLeft, roundLeft, roundRight } = bar;
                 const barRadius = barBorderRadius(roundLeft, roundRight);
                 const showDotL = barTouchesTimelineViewportLeft(rawLeft, scrollLeft, PINNED_LEFT_W);
@@ -1941,15 +1910,14 @@ export default function ProjectMilestoneTimeline({
                         left,
                         width,
                         borderRadius: barRadius,
-                        background: seg.completed ? '#86efac' : bg,
+                        background: bg,
                         zIndex: 5,
                       }}
                     />
                     <button
                       type="button"
-                      aria-label="平移項目"
-                      title="拖曳色條頂端細線以平移"
-                      className="absolute z-[25] cursor-grab active:cursor-grabbing opacity-0 hover:opacity-100 bg-white/50"
+                      aria-label="平移階段"
+                      className="absolute z-[60] cursor-grab active:cursor-grabbing opacity-0 hover:opacity-100 bg-white/50"
                       style={{ left, width, top: 0, height: 5 }}
                       onMouseDown={(e) => {
                         e.stopPropagation();
@@ -1976,12 +1944,12 @@ export default function ProjectMilestoneTimeline({
                                 ? `${ymdCell} ${nodeMeta.label}：${nodesOnDay[0].label}（點擊移除）`
                                 : holTitle
                                   ? `${ymdCell} ${holTitle}`
-                                  : `${ymdCell} 新增節點`
+                                  : undefined
                             }
                             className={`relative shrink-0 border-r border-slate-300/80 p-0 min-h-0 ${
                               hasNode
-                                ? 'hover:brightness-95 ring-1 ring-inset ring-white/40'
-                                : 'bg-transparent hover:bg-indigo-100/50'
+                                ? 'hover:brightness-95 ring-1 ring-inset ring-white/40 cursor-pointer'
+                                : 'bg-transparent cursor-default'
                             } ${
                               gridHover.col === i && gridHover.row === seg.id
                                 ? 'bg-indigo-100/40'
@@ -2093,8 +2061,8 @@ export default function ProjectMilestoneTimeline({
         >
           {compactChrome ? (
             <details>
-              <summary className="cursor-pointer list-none text-[10px] font-semibold uppercase tracking-wide text-slate-500 [&::-webkit-details-marker]:hidden">
-                時程節點一覽（共 {allDetailNodesFlat.length}）
+              <summary className="cursor-pointer list-none text-xs font-medium text-slate-500 [&::-webkit-details-marker]:hidden">
+                階段上已標的日子（共 {allDetailNodesFlat.length}）
                 <span className="ml-1 text-slate-400 font-normal normal-case" aria-hidden>
                   ▾
                 </span>
@@ -2110,11 +2078,7 @@ export default function ProjectMilestoneTimeline({
                           ? 'border-indigo-500 bg-indigo-50 text-indigo-900'
                           : 'border-indigo-200 bg-white text-slate-700'
                       } ${readOnly ? '' : 'hover:bg-indigo-50'}`}
-                      title={
-                        readOnly
-                          ? `${n.milestoneLabel}`
-                          : `${n.milestoneLabel} — 點選後在專案／項目列新增節點`
-                      }
+                      title={n.milestoneLabel}
                       onClick={() => !readOnly && setActiveSegId(n.segId)}
                     >
                       <span
@@ -2132,8 +2096,8 @@ export default function ProjectMilestoneTimeline({
             </details>
           ) : (
             <>
-              <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500 mb-2">
-                時程節點一覽（共 {allDetailNodesFlat.length}）
+              <p className="text-xs font-medium text-slate-500 mb-2">
+                階段上已標的日子（共 {allDetailNodesFlat.length}）
               </p>
               <ul className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto">
                 {allDetailNodesFlat.map((n) => (
@@ -2146,11 +2110,7 @@ export default function ProjectMilestoneTimeline({
                           ? 'border-indigo-500 bg-indigo-50 text-indigo-900'
                           : 'border-indigo-200 bg-white text-slate-700'
                       } ${readOnly ? '' : 'hover:bg-indigo-50'}`}
-                      title={
-                        readOnly
-                          ? `${n.milestoneLabel}`
-                          : `${n.milestoneLabel} — 點選後在專案／項目列新增節點`
-                      }
+                      title={n.milestoneLabel}
                       onClick={() => !readOnly && setActiveSegId(n.segId)}
                     >
                       <span

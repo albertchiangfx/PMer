@@ -113,7 +113,6 @@ export default function StudioVerticalSchedule({
   allocations = [],
   members = [],
   title = '工作時程',
-  showDesktopLink = true,
 }) {
   const scrollRef = useRef(null);
   const todayRowRef = useRef(null);
@@ -150,7 +149,7 @@ export default function StudioVerticalSchedule({
       .map((p) => {
         const idLc = String(p.id).toLowerCase();
         const span = getProjectSpan(p, allocsByProject.get(idLc) || []);
-        return { id: p.id, label: p.name, color: p.color || '#6366f1', span, href: `/projects/${p.id}` };
+        return { id: p.id, label: p.name, color: p.color || '#6366f1', span, href: `/projects/${p.id}?tab=plan` };
       })
       .filter((c) => c.span.start && c.span.end)
       .sort((a, b) => String(a.label).localeCompare(String(b.label)));
@@ -195,7 +194,7 @@ export default function StudioVerticalSchedule({
           projectId: meta.id,
           projectName: meta.name,
           projectColor: meta.color,
-          href: `/projects/${meta.id}`,
+          href: `/projects/${meta.id}?tab=plan`,
           allocs,
         }))
         .sort((a, b) => String(a.projectName).localeCompare(String(b.projectName)));
@@ -355,11 +354,6 @@ export default function StudioVerticalSchedule({
     <section className="mt-3 space-y-2">
       <div className="flex items-center justify-between gap-2 px-0.5">
         <h2 className="text-sm font-bold text-slate-900">{title}</h2>
-        {showDesktopLink ? (
-          <Link href="/schedule" className="text-xs font-semibold text-indigo-600 shrink-0 md:hidden">
-            電腦版甘特 →
-          </Link>
-        ) : null}
       </div>
 
       <div className="flex items-center gap-1.5">

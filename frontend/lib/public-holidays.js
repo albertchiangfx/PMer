@@ -137,7 +137,9 @@ function yearsInRange(start, end) {
   if (!s || !e) return [getYear(new Date())];
   let y = getYear(s);
   const yEnd = getYear(e);
-  while (y <= yEnd) {
+  if (y < 1990) y = 1990;
+  const last = Math.min(yEnd, y + 5, 2100);
+  while (y <= last) {
     ys.add(y);
     y += 1;
   }

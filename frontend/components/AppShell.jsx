@@ -23,29 +23,25 @@ function viewerInitials(name) {
   return initials || trimmed.slice(0, 2).toUpperCase();
 }
 
-/** Desktop primary rail. `adminOnly` items are commercial (admin write / admin nav). */
+/**
+ * Desktop primary rail — redesigned IA:
+ * 總覽(提醒+時程)／專案／我的工作／客戶／成員
+ * 報價／合約／發票／協作降為頁內入口，不再佔一級導覽。
+ */
 const NAV = [
   { href: '/', label: '總覽', mobileLabel: '今日', icon: IconGrid },
   { href: '/projects', label: '專案', icon: IconFolder },
-  { href: '/schedule', label: '時程', icon: IconCalendar },
-  { href: '/tasks', label: '任務', icon: IconStack },
+  { href: '/tasks', label: '我的工作', mobileLabel: '工作', icon: IconStack },
   { href: '/clients', label: '客戶', mobileLabel: '客戶', icon: IconBriefcase },
-  { href: '/quotations', label: '報價單', icon: IconQuote, adminOnly: true },
-  { href: '/contracts', label: '合約', icon: IconContract, adminOnly: true },
-  { href: '/invoices', label: '發票', icon: IconReceipt, adminOnly: true },
-  { href: '/collaboration', label: '客戶協作', icon: IconCollaboration },
   { href: '/team', label: '成員', icon: IconUsers },
 ];
 
-/**
- * Mobile bottom nav: keep high-value only (今日／專案／時程／客戶／設定).
- * 任務／合約／發票／報價／協作 stay desktop-rail to avoid 5+ clutter.
- */
-const MOBILE_NAV_HREFS = new Set(['/', '/projects', '/schedule', '/clients']);
+/** Mobile: 總覽／專案／客戶／我的工作／設定（時程在總覽內） */
+const MOBILE_NAV_HREFS = new Set(['/', '/projects', '/clients', '/tasks']);
 
 function navForRole(role) {
-  const isAdmin = role === 'admin';
-  return NAV.filter((n) => !n.adminOnly || isAdmin);
+  if (role === 'admin') return NAV;
+  return NAV.filter((item) => item.href !== '/clients');
 }
 
 function mobileNavForRole(role) {
@@ -56,65 +52,19 @@ function mobileNavForRole(role) {
 }
 
 function navItemActive(path, href) {
-  return href === '/' ? path === '/' : path.startsWith(href);
+  if (href === '/') return path === '/' || path.startsWith('/schedule');
+  return path.startsWith(href);
 }
 
-/**
- * Knobs for the floating left nav. All values are Tailwind class strings
- * (literals so the JIT scanner can find them). Edit a value here and the
- * dev server (http://localhost:3000) will hot-reload.
- *
- * Both NavRail (collapsed, icon-only) and NavSidebar (expanded, with labels)
- * read the same constants so the two states always stay in sync.
- */
+/** Light glass sidebar (Fieldnote-style) — no dark pill. */
 const NAV_STYLE = {
-  // ── Widths ───────────────────────────────────────────────
-  /** Collapsed icon-rail width. */
-  railWidth: 'w-[74px]',
-  /** Expanded sidebar width (hover or pinned). */
-  sidebarWidth: 'w-[242px]',
-
-  // ── Outer plaster (light) cards ──────────────────────────
-  /** Top plaster card corner radius. */
-  topCardRadius: 'rounded-[12px]',
-  /** Bottom (settings) plaster card corner radius. */
-  bottomCardRadius: 'rounded-[12px]',
-  /** Padding between plaster outer and dark inner pill (per side). */
-  cardPadding: 'p-2',
-  /** Vertical gap between the top and bottom plaster cards. */
-  cardGap: 'gap-2',
-  /** Top : Bottom plaster height ratio. Tailwind arbitrary flex syntax:
-   *  [flex:GROW_SHRINK_BASIS]. Default 7:3. */
-  topFlex: '[flex:6.18_0_0]',
-  bottomFlex: '[flex:3.82_0_0]',
-
-  // ── Inner dark pills ─────────────────────────────────────
-  /** Top dark pill (icons / nav rows) corner radius. */
-  topPillRadius: 'rounded-[8px]',
-  /** Bottom dark pod (settings) corner radius. */
-  bottomPillRadius: 'rounded-[8px]',
-  /** How far the top pill visibly extends past the last item.
-   *  Used as bottom-padding on the top dark pill.
-   *  Any Tailwind padding works:
-   *    - preset scale (every 4px): pb-12 (48px), pb-20 (80px), pb-40 (160px)…
-   *    - arbitrary value: pb-[33px], pb-[100px], pb-[5rem]
-   *  Same for cardPadding / cardGap / radii / widths above. */
-  pillTailPad: 'pb-28',
-
-  // ── Colors（深色 pill 內：白字 + 選取高光）────────────────
-  brandBg: 'bg-gradient-to-br from-indigo-500 to-purple-600',
-  brandShadow: 'shadow-[0_2px_6px_rgba(79,70,229,0.45)]',
-  activeAccent: 'bg-indigo-400/90',
-  activeBg: 'bg-white/10 ring-1 ring-white/15',
-  itemTextDim: 'text-white/55',
-  itemTextActive: 'text-white',
-  itemBgHover: 'hover:bg-white/[0.06]',
-  itemTextHover: 'hover:text-white/90',
+  railWidth: 'w-[76px]',
+  sidebarWidth: 'w-[248px]',
 };
 
-/** 客戶公開頁：不顯示內部導覽 */
+/** 客戶公開頁／客戶登入入口：不顯示內部導覽 */
 function isPublicClientRoute(path) {
-  return path?.startsWith('/c/');
+  return path?.startsWith('/c/') || path?.startsWith('/client');
 }
 
 function isAuthRoute(path) {
@@ -206,38 +156,30 @@ export default function AppShell({ children }) {
   }
 
   return (
-    <div className="app-bg app-blobs min-h-screen text-slate-900 max-sm:flex max-sm:flex-col max-sm:min-h-[100dvh]">
-      <div className="relative z-[1] mx-auto w-full max-w-[min(1600px,calc(100vw-8px))] md:max-w-[min(1600px,calc(100vw-24px))] px-1.5 py-3 sm:px-6 sm:py-6 pb-[calc(5.625rem+env(safe-area-inset-bottom,0px))] sm:pb-0 max-sm:flex-1 max-sm:flex max-sm:flex-col max-sm:min-h-0">
+    <div className="app-bg min-h-screen text-[var(--ink)] max-sm:flex max-sm:flex-col max-sm:min-h-[100dvh]">
+      <div className={`flex w-full items-stretch max-sm:flex-1 max-sm:min-h-0 ${shellRowHeightClass}`}>
         <div
-          className={`flex w-full gap-4 sm:gap-5 items-stretch max-sm:flex-1 max-sm:min-h-0 ${shellRowHeightClass}`}
+          className="studio-rail hidden sm:flex shrink-0 flex-col sticky top-0 self-start h-screen z-30"
+          onMouseEnter={() => setNavHover(true)}
+          onMouseLeave={() => setNavHover(false)}
         >
-          {/* 左側 nav：與 shell 同列、同高（app-shell-row） */}
-          <div
-            className="hidden sm:flex shrink-0 flex-col h-full min-h-0 self-stretch relative z-30"
-            onMouseEnter={() => setNavHover(true)}
-            onMouseLeave={() => setNavHover(false)}
-          >
-            {showRail ? (
-              <NavRail path={path} onExpand={toggleCollapsed} navItems={desktopNav} />
-            ) : (
-              <NavSidebar
-                path={path}
-                onCollapse={toggleCollapsed}
-                viewerTitle={viewerTitle}
-                viewerRole={viewerRole}
-                viewerInitials={initials}
-                navItems={desktopNav}
-              />
-            )}
-          </div>
-
-          {/* Content shell — 桌面固定列高；內容在 main 內捲動 */}
-          <div className="shell relative flex flex-1 min-w-0 h-full min-h-0 self-stretch flex-col overflow-hidden rounded-[20px] md:rounded-[28px] max-sm:h-auto">
-            <main className="relative flex flex-1 flex-col min-h-0 min-w-0 px-2.5 py-3 md:px-8 md:py-6 overflow-hidden overflow-x-hidden overscroll-contain pb-1 sm:pb-0 max-sm:overflow-y-auto">
-              {children}
-            </main>
-          </div>
+          {showRail ? (
+            <NavRail path={path} onExpand={toggleCollapsed} navItems={desktopNav} />
+          ) : (
+            <NavSidebar
+              path={path}
+              onCollapse={toggleCollapsed}
+              viewerTitle={viewerTitle}
+              viewerRole={viewerRole}
+              viewerInitials={initials}
+              navItems={desktopNav}
+            />
+          )}
         </div>
+
+        <main className="relative flex flex-1 min-w-0 max-w-full flex-col overflow-x-clip px-4 py-5 md:px-8 md:py-6 pb-[calc(5.625rem+env(safe-area-inset-bottom,0px))] sm:pb-8">
+          {children}
+        </main>
       </div>
 
       <MobileBottomNav path={path} navItems={mobileNav} />
@@ -249,7 +191,7 @@ export default function AppShell({ children }) {
 function MobileBottomNav({ path, navItems }) {
   return (
     <nav
-      className="fixed bottom-0 left-0 right-0 z-50 sm:hidden border-t border-white/60 bg-white/70 backdrop-blur-xl shadow-[0_-6px_24px_rgba(15,23,42,0.08)]"
+      className="studio-rail fixed bottom-0 left-0 right-0 z-50 sm:hidden"
       style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
       aria-label="主要導覽"
     >
@@ -264,19 +206,21 @@ function MobileBottomNav({ path, navItems }) {
               href={n.href}
               className={[
                 'relative flex flex-1 flex-col items-center justify-center gap-1 min-w-0 min-h-[5.625rem] py-3 px-1 transition-colors',
-                active ? 'text-indigo-600' : 'text-slate-500 active:text-slate-700',
+                active ? 'text-slate-900' : 'text-slate-500 active:text-slate-700',
               ].join(' ')}
               aria-current={active ? 'page' : undefined}
             >
               {active ? (
-                <span className="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-0.5 rounded-full bg-indigo-500" />
+                <span className="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-0.5 rounded-full bg-slate-800" />
               ) : null}
-              <span className="h-5 w-5 shrink-0 [&_svg]:h-5 [&_svg]:w-5">
+              <span
+                className="h-9 w-9 shrink-0 grid place-items-center [&_svg]:h-5 [&_svg]:w-5"
+              >
                 <Icon />
               </span>
               <span
                 className={`text-[10px] font-semibold leading-none truncate max-w-full ${
-                  active ? 'text-indigo-600' : 'text-slate-600'
+                  active ? 'text-slate-900' : 'text-slate-600'
                 }`}
               >
                 {label}
@@ -289,144 +233,109 @@ function MobileBottomNav({ path, navItems }) {
   );
 }
 
-/** Collapsed icon rail. Two SEPARATE plaster cards, each with its own dark
- *  pill inside. Top plaster card height : Bottom plaster card height ≈ 7:3
- *  (enforced via flex grow ratios; min-h-fit lets the top card grow beyond
- *  70% if the icon pill needs more room on short pages). */
+/** Collapsed: light glass icon rail */
 function NavRail({ path, onExpand, navItems }) {
   return (
-    <div className={`flex h-full min-h-full flex-col ${NAV_STYLE.railWidth} ${NAV_STYLE.cardGap}`}>
-      {/* TOP plaster: dark pill stays content-sized; overflow clipped so it never spills past the glass card. */}
-      <div
-        className={`nav-plaster flex flex-col min-h-0 overflow-hidden ${NAV_STYLE.topCardRadius} ${NAV_STYLE.cardPadding} ${NAV_STYLE.topFlex}`}
+    <aside
+      className={`nav-light flex h-full min-h-full flex-col items-center ${NAV_STYLE.railWidth} px-2 py-3`}
+    >
+      <button
+        type="button"
+        onClick={onExpand}
+        className="glass-well h-11 w-11 rounded-full grid place-items-center text-[var(--ink)] transition-apple shrink-0"
+        aria-label="展開導覽"
+        title="展開導覽"
       >
-        <div
-          className={`nav-pill flex w-full max-h-full shrink-0 flex-col items-center gap-1 overflow-y-auto overscroll-contain pt-3 ${NAV_STYLE.topPillRadius} ${NAV_STYLE.pillTailPad}`}
-        >
-          <button
-            type="button"
-            onClick={onExpand}
-            className="h-10 w-10 rounded-[12px] grid place-items-center bg-[var(--nav-pill-bg)] ring-1 ring-white/10 hover:bg-white/[0.05] transition-apple shrink-0"
-            aria-label="展開導覽"
-            title="展開導覽"
-          >
-            <CompanyLogo size={26} />
-          </button>
-          <div className="nav-divider w-[44px] my-2 shrink-0" />
-          {navItems.map((n) => {
-            const Icon = n.icon;
-            return (
-              <RailItem
-                key={n.href}
-                active={navItemActive(path, n.href)}
-                href={n.href}
-                label={n.label}
-              >
-                <Icon />
-              </RailItem>
-            );
-          })}
-        </div>
+        <CompanyLogo size={22} />
+      </button>
+      <div className="my-3 h-px w-8 bg-[rgba(90,100,120,0.18)] shrink-0" />
+      <nav className="flex flex-1 flex-col items-center gap-1.5 overflow-y-auto overscroll-contain w-full">
+        {navItems.map((n) => {
+          const Icon = n.icon;
+          return (
+            <RailItem
+              key={n.href}
+              active={navItemActive(path, n.href)}
+              href={n.href}
+              label={n.label}
+            >
+              <Icon />
+            </RailItem>
+          );
+        })}
+      </nav>
+      <div className="mt-auto pt-2">
+        <RailItem href="/settings" active={path.startsWith('/settings')} label="設定">
+          <IconGear />
+        </RailItem>
       </div>
-
-      {/* BOTTOM plaster card. Dark pod anchored to bottom edge. */}
-      <div
-        className={`nav-plaster flex flex-col min-h-0 ${NAV_STYLE.bottomCardRadius} ${NAV_STYLE.cardPadding} ${NAV_STYLE.bottomFlex}`}
-      >
-        <div
-          className={`nav-pill grid place-items-center py-1.5 mt-auto ${NAV_STYLE.bottomPillRadius}`}
-        >
-          <RailItem href="/settings" active={path.startsWith('/settings')} label="設定">
-            <IconGear />
-          </RailItem>
-        </div>
-      </div>
-    </div>
+    </aside>
   );
 }
 
-/** Expanded sidebar with labels. Same two-card / 7:3 split as NavRail. */
+/** Expanded: light glass workspace sidebar */
 function NavSidebar({ path, onCollapse, viewerTitle, viewerRole, viewerInitials, navItems }) {
   return (
-    <div className={`flex h-full min-h-full flex-col ${NAV_STYLE.sidebarWidth} ${NAV_STYLE.cardGap}`}>
-      {/* TOP plaster: content-sized dark pill; clip if it would spill past the glass card. */}
-      <div
-        className={`nav-plaster flex flex-col min-h-0 overflow-hidden ${NAV_STYLE.topCardRadius} ${NAV_STYLE.cardPadding} ${NAV_STYLE.topFlex}`}
-      >
-        <div
-          className={`nav-pill flex w-full max-h-full shrink-0 flex-col overflow-y-auto overscroll-contain px-3 pt-4 text-white/85 ${NAV_STYLE.topPillRadius} ${NAV_STYLE.pillTailPad}`}
-        >
-          <div className="flex items-center gap-2.5 mb-4 pb-3 border-b border-white/10 shrink-0">
-            <CompanyLogo size={22} className="text-white" />
-            <p className="text-[12px] font-semibold text-white/95 leading-snug">{STUDIO_NAME}</p>
-          </div>
-
-          <div className="flex items-center gap-3 shrink-0">
-            <div
-              className={`h-10 w-10 rounded-[12px] grid place-items-center text-white text-[12px] font-bold tracking-wide shrink-0 ${NAV_STYLE.brandBg} ${NAV_STYLE.brandShadow}`}
-              aria-label="使用者頭像"
-              title={viewerTitle || ''}
-            >
-              {viewerInitials || '—'}
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-[13px] font-semibold text-white/95">
-                {viewerTitle || '成員'}
-              </p>
-              <p className="truncate text-[11px] text-white/55">{viewerRole || '工作室'}</p>
-            </div>
-            <button
-              type="button"
-              onClick={onCollapse}
-              className="h-8 w-8 rounded-[10px] bg-white/[0.08] ring-1 ring-white/10 grid place-items-center text-white/75 hover:bg-white/[0.12] hover:text-white transition-apple shrink-0"
-              aria-label="收合導覽"
-              title="收合導覽"
-            >
-              <span className="h-4 w-4">
-                <IconCollapse />
-              </span>
-            </button>
-          </div>
-
-          <p className="mt-5 text-[10px] font-semibold tracking-[0.14em] text-white/40 shrink-0">
-            導覽
+    <aside
+      className={`nav-light flex h-full min-h-full flex-col ${NAV_STYLE.sidebarWidth} px-3 py-4`}
+    >
+      <div className="flex items-center gap-2.5 shrink-0 px-1 mb-5">
+        <span className="h-8 w-8 grid place-items-center shrink-0">
+          <CompanyLogo size={20} />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-[13px] font-semibold text-[var(--ink)] leading-tight">
+            {STUDIO_NAME}
           </p>
-          <div className="mt-2 flex flex-col gap-1">
-            {navItems.map((n) => {
-              const active = navItemActive(path, n.href);
-              const Icon = n.icon;
-              return (
-                <SidebarLink
-                  key={n.href}
-                  href={n.href}
-                  label={n.label}
-                  active={active}
-                  icon={<Icon />}
-                />
-              );
-            })}
-          </div>
+          <p className="truncate text-[11px] text-[var(--mist)]">
+            {viewerTitle || '工作室'}
+          </p>
         </div>
+        <button
+          type="button"
+          onClick={onCollapse}
+          className="h-8 w-8 grid place-items-center text-[var(--mist)] hover:text-[var(--ink)] shrink-0"
+          aria-label="收合導覽"
+          title="收合導覽"
+        >
+          <span className="h-4 w-4">
+            <IconCollapse />
+          </span>
+        </button>
       </div>
 
-      {/* BOTTOM plaster card. Dark pod anchored to bottom edge. */}
-      <div
-        className={`nav-plaster flex flex-col min-h-0 ${NAV_STYLE.bottomCardRadius} ${NAV_STYLE.cardPadding} ${NAV_STYLE.bottomFlex}`}
-      >
-        <div className={`nav-pill px-2 py-1.5 mt-auto ${NAV_STYLE.bottomPillRadius}`}>
-          <SidebarLink
-            href="/settings"
-            label="設定"
-            active={path.startsWith('/settings')}
-            icon={<IconGear />}
-          />
-        </div>
+      <nav className="flex flex-col gap-0.5 flex-1 min-h-0 overflow-y-auto overscroll-contain">
+        {navItems.map((n) => {
+          const active = navItemActive(path, n.href);
+          const Icon = n.icon;
+          return (
+            <SidebarLink
+              key={n.href}
+              href={n.href}
+              label={n.label}
+              active={active}
+              icon={<Icon />}
+            />
+          );
+        })}
+      </nav>
+
+      <div className="mt-auto pt-3 border-t border-[var(--line)]">
+        <p className="px-2 pb-2 text-[12px] text-[var(--mist)] truncate">
+          {viewerInitials ? `${viewerInitials} · ` : ''}
+          {viewerRole || '工作室'}
+        </p>
+        <SidebarLink
+          href="/settings"
+          label="設定"
+          active={path.startsWith('/settings')}
+          icon={<IconGear />}
+        />
       </div>
-    </div>
+    </aside>
   );
 }
 
-/** Single icon button used inside the dark pill (collapsed rail). */
 function RailItem({ children, href, active, label }) {
   return (
     <Link
@@ -434,17 +343,12 @@ function RailItem({ children, href, active, label }) {
       aria-label={label}
       title={label}
       className={[
-        'relative h-10 w-10 rounded-[12px] grid place-items-center transition-apple',
+        'relative h-9 w-9 rounded-md grid place-items-center',
         active
-          ? `${NAV_STYLE.activeBg} ${NAV_STYLE.itemTextActive} shadow-[inset_0_1px_0_rgba(255,255,255,0.10)]`
-          : `${NAV_STYLE.itemTextDim} ${NAV_STYLE.itemBgHover} ${NAV_STYLE.itemTextHover}`,
+          ? 'bg-[var(--paper-2)] text-[var(--ink)]'
+          : 'text-[var(--mist)] hover:bg-[var(--paper-2)] hover:text-[var(--ink)]',
       ].join(' ')}
     >
-      {active && (
-        <span
-          className={`absolute left-[3px] top-1/2 -translate-y-1/2 h-4 w-[2px] rounded-full ${NAV_STYLE.activeAccent}`}
-        />
-      )}
       <span className="h-[18px] w-[18px]">{children}</span>
     </Link>
   );
@@ -455,18 +359,13 @@ function SidebarLink({ href, label, icon, active }) {
     <Link
       href={href}
       className={[
-        'relative flex items-center gap-2.5 min-h-10 rounded-[12px] px-3 py-2 text-[13px] transition-apple',
+        'relative flex items-center gap-2 min-h-8 rounded-md px-2 py-1.5 text-[13px] font-medium',
         active
-          ? `${NAV_STYLE.activeBg} ${NAV_STYLE.itemTextActive} shadow-[inset_0_1px_0_rgba(255,255,255,0.10)]`
-          : `${NAV_STYLE.itemTextDim} ${NAV_STYLE.itemBgHover} ${NAV_STYLE.itemTextHover}`,
+          ? 'bg-[var(--paper-2)] text-[var(--ink)]'
+          : 'text-[var(--ink-soft)] hover:bg-[var(--paper-2)]',
       ].join(' ')}
     >
-      {active && (
-        <span
-          className={`absolute left-[5px] top-1/2 -translate-y-1/2 h-4 w-[2px] rounded-full ${NAV_STYLE.activeAccent}`}
-        />
-      )}
-      <span className={active ? NAV_STYLE.itemTextActive : NAV_STYLE.itemTextDim}>{icon}</span>
+      <span className="h-4 w-4 grid place-items-center shrink-0">{icon}</span>
       <span className="truncate">{label}</span>
     </Link>
   );

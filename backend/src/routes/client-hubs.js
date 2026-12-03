@@ -10,8 +10,11 @@
  */
 const express = require('express');
 const router = express.Router();
+const { requireRole } = require('../middleware/auth');
 const { newPublicToken } = require('../lib/public-token');
 const studio = require('../contract-generator/studio-config');
+
+router.use(requireRole('admin'));
 
 async function loadHub(db, id) {
   const { rows } = await db.query(

@@ -7,6 +7,7 @@ const { Pool } = require('pg');
 const path = require('path');
 const { authMiddleware } = require('./middleware/auth');
 const { requireAuth } = require('./middleware/auth');
+const { clientAuthMiddleware } = require('./middleware/client-auth');
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -42,16 +43,26 @@ app.use(cookieParser());
 app.use(morgan('combined'));
 app.use('/uploads', express.static(process.env.UPLOAD_DIR || path.join(__dirname, '../uploads')));
 
-// Attach req.user if session cookie present
+// Attach req.user / req.clientUser if session cookies present
 app.use(authMiddleware());
+app.use(clientAuthMiddleware());
 
 // Auth routes (login, me, activate)
 app.use('/api/auth', require('./routes/auth'));
+// Client portal (own session; skip studio requireAuth)
+app.use('/api/client-portal', require('./routes/client-portal'));
 
 // Require auth for all internal APIs below (public routes are separate)
 app.use('/api', (req, res, next) => {
-  // allow auth + public + health
-  if (req.path.startsWith('/auth') || req.path.startsWith('/public') || req.path === '/health') return next();
+  // allow auth + public + client-portal + health
+  if (
+    req.path.startsWith('/auth') ||
+    req.path.startsWith('/public') ||
+    req.path.startsWith('/client-portal') ||
+    req.path === '/health'
+  ) {
+    return next();
+  }
   return requireAuth()(req, res, next);
 });
 

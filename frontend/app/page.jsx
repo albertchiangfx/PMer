@@ -10,11 +10,10 @@ import {
   parseISO,
 } from 'date-fns';
 import { api } from '../lib/api';
-import SchedulePanel from '../components/SchedulePanel';
 import DashboardProjectWidget from '../components/DashboardProjectWidget';
+import SchedulePanel from '../components/SchedulePanel';
 import { SCHEDULE_DATA_CHANGED_EVENT } from '../lib/dashboard-sync';
 import { useIsMobileLayout } from '../lib/use-mobile-layout';
-import StudioVerticalSchedule from '../components/StudioVerticalSchedule';
 import { pageFrameClass, pageFrameHeaderClass } from '../lib/page-layout';
 import { isClosedProjectStatus } from '../lib/utils';
 
@@ -128,8 +127,8 @@ export default function Dashboard() {
       api.getAllocations(),
       api.getProjects(),
     ]);
-    setMe(meRow);
-    setMembers(m);
+    setMe(meRow && typeof meRow === 'object' ? meRow : null);
+    setMembers(Array.isArray(m) ? m : []);
     setAllocations(Array.isArray(a) ? a : []);
     setProjects(Array.isArray(p) ? p : []);
   }, []);
@@ -204,16 +203,7 @@ export default function Dashboard() {
     }
   }, [viewerId, members]);
 
-  const { data: taskAllocations = [], mutate: mutateTaskAlloc, isLoading: taskAllocLoading } = useSWR(
-    viewerId ? ['time-allocations', viewerId] : null,
-    ([, id]) =>
-      api.getTimeAllocations({ team_member_id: id }).then((rows) => {
-        const list = Array.isArray(rows) ? rows : [];
-        return list.filter((r) => memberIdEquals(r.team_member_id, id));
-      }),
-    { revalidateOnFocus: false }
-  );
-
+  /** Prefer project allocations (single source of truth); legacy time_allocations no longer drive今日. */
   const { data: viewerTasks = [], mutate: mutateViewerTasks, isLoading: viewerTasksLoading } = useSWR(
     viewerId ? ['viewer-tasks', viewerId] : null,
     ([, id]) =>
@@ -230,32 +220,25 @@ export default function Dashboard() {
   useEffect(() => {
     const onScheduleSync = () => {
       setDataTick((t) => t + 1);
-      mutateTaskAlloc();
       mutateViewerTasks();
       mutatePersonalTasks();
     };
     window.addEventListener(SCHEDULE_DATA_CHANGED_EVENT, onScheduleSync);
     return () => window.removeEventListener(SCHEDULE_DATA_CHANGED_EVENT, onScheduleSync);
-  }, [mutateTaskAlloc, mutateViewerTasks, mutatePersonalTasks]);
+  }, [mutateViewerTasks, mutatePersonalTasks]);
 
   const todayYmd = localCalendarYmd();
-  const nowLabel = new Date().toLocaleDateString('zh-TW', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-    weekday: 'long',
-  });
+  const now = new Date();
+  const weekdayLabel = now.toLocaleDateString('zh-TW', { weekday: 'long' });
+  const monthLabel = now.toLocaleDateString('zh-TW', { year: 'numeric', month: 'long' });
+  const dayNum = now.getDate();
 
   const mergedForViewer = useMemo(() => {
     if (!viewerId) return [];
-    const projectRows = allocations
+    return allocations
       .filter((a) => memberIdEquals(a.member_id, viewerId))
       .map((a) => ({ raw: a, kind: 'project' }));
-    const taskRows = taskAllocations
-      .filter((a) => memberIdEquals(a.team_member_id, viewerId))
-      .map((a) => ({ raw: a, kind: 'task' }));
-    return [...taskRows, ...projectRows];
-  }, [viewerId, allocations, taskAllocations]);
+  }, [viewerId, allocations]);
 
   const todayTaskRows = useMemo(() => {
     const today = todayYmd;
@@ -300,17 +283,11 @@ export default function Dashboard() {
       const subtitle =
         kind === 'task'
           ? `${raw.project_name || '—'} · ${String(raw.start_date || '').slice(0, 10)} → ${String(raw.end_date || '').slice(0, 10)}${raw.notes ? ` · ${raw.notes}` : ''}`
-          : `${notesTrim ? `${raw.project_name || '—'} · ` : ''}專案甘特排程 · ${String(
-              raw.start_date || ''
-            ).slice(0, 10)} → ${String(raw.end_date || '').slice(0, 10)}${
+          : `${notesTrim ? `${raw.project_name || '—'} · ` : ''}${String(raw.start_date || '').slice(0, 10)} → ${String(raw.end_date || '').slice(0, 10)}${
               raw.project_client_name ? ` · ${raw.project_client_name}` : ''
             }${!notesTrim && raw.notes ? ` · ${raw.notes}` : ''}`;
-      const badge = kind === 'task' ? raw.task_status || '—' : '排程';
-      const href = raw.project_id
-        ? kind === 'task'
-          ? `/projects/${raw.project_id}#tasks`
-          : `/projects/${raw.project_id}`
-        : '/schedule';
+      const badge = kind === 'task' ? raw.task_status || '—' : '這案';
+      const href = raw.project_id ? `/projects/${raw.project_id}` : '/tasks';
       const s0 = toYmd(raw.start_date) || toYmd(raw.task_start_date);
       const e0 = toYmd(raw.end_date) || toYmd(raw.task_end_date);
       const progressPct = allocationProgressPct(s0, e0, today);
@@ -372,7 +349,7 @@ export default function Dashboard() {
         key: `task-fallback-${t.id}`,
         kind: 'task',
         projectId: t.project_id || null,
-        href: t.project_id ? `/projects/${t.project_id}#tasks` : '/tasks',
+        href: t.project_id ? `/projects/${t.project_id}` : '/tasks',
         title: t.name || '（未命名任務）',
         subtitle: '',
         accentColor: t.project_color || '#6366f1',
@@ -406,11 +383,11 @@ export default function Dashboard() {
     });
   }, [mergedForViewer, viewerTasks, todayYmd, viewerId]);
 
-  /** 僅「目前檢視成員」今日任務列＋個人任務所屬專案（不含純專案甘特排程／其他人專案） */
+  /** 今日提醒列＋個人待辦所屬專案 */
   const viewerProjectSummaries = useMemo(() => {
     if (!viewerId) return [];
     const ids = new Set();
-    const taskRowsToday = todayTaskRows.filter((r) => r.kind === 'task' && r.projectId);
+    const taskRowsToday = todayTaskRows.filter((r) => r.projectId);
     for (const row of taskRowsToday) {
       ids.add(String(row.projectId));
     }
@@ -459,10 +436,19 @@ export default function Dashboard() {
     return list;
   }, [viewerId, todayTaskRows, personalTasks, projects]);
 
-  const todayTaskCount = todayTaskRows.filter((r) => r.kind === 'task').length;
+  const todayTaskCount = todayTaskRows.length;
   const projectCount = viewerProjectSummaries.length;
-  const todayCountsLoading =
-    !!viewerId && (taskAllocLoading || viewerTasksLoading || personalTasksLoading);
+  const todayCountsLoading = !!viewerId && (viewerTasksLoading || personalTasksLoading);
+
+  useEffect(() => {
+    if (loading || typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('focus') === 'schedule' || window.location.hash === '#schedule') {
+      requestAnimationFrame(() => {
+        document.getElementById('schedule')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    }
+  }, [loading]);
 
   if (loading) return <LoadingScreen />;
 
@@ -471,13 +457,11 @@ export default function Dashboard() {
       <div className={pageFrameHeaderClass}>
         <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-start md:justify-between md:gap-4">
           <div className="min-w-0">
-            {!isMobileLayout ? (
-              <span className="v2-eyebrow">multi.design studio · 每日總覽</span>
-            ) : null}
-            <h1 className="text-xl md:text-3xl font-semibold tracking-tight">
-              {isMobileLayout ? '今日' : '總覽'}
-            </h1>
-            <p className="mt-0.5 md:mt-1 text-xs md:text-sm v2-meta">{nowLabel}</p>
+            <p className="text-sm text-[var(--mist)]">{weekdayLabel}</p>
+            <p className="mt-1 text-6xl font-semibold leading-none tracking-[-0.04em] text-[var(--ink)] md:text-7xl">
+              {dayNum}
+            </p>
+            <p className="mt-2 text-sm text-[var(--mist)]">{monthLabel}</p>
           </div>
           {isAdmin && members.length > 0 && (
             <label className="flex flex-col gap-1 text-xs text-slate-500 w-full md:w-auto md:shrink-0">
@@ -511,48 +495,21 @@ export default function Dashboard() {
           </div>
         ) : null}
 
-        {!isMobileLayout ? <div className="v2-divider" /> : null}
       </div>
 
-      {isMobileLayout ? (
-        <>
-          <DashboardProjectWidget
-            key={viewerId || 'none'}
-            viewerId={viewerId}
-            projects={viewerProjectSummaries}
-            todayAssignments={todayTaskRows.filter((r) => r.kind === 'task')}
-            personalTasks={personalTasks}
-            compact
-          />
-          <StudioVerticalSchedule
-            projects={projects.filter((p) => !isClosedProjectStatus(p?.status))}
-            allocations={allocations}
-            members={members}
-          />
-        </>
-      ) : (
-        <>
-          <div
-            className={`dashboard-tasks-region pt-3 min-h-0${
-              todayTaskCount === 0 && projectCount === 0 ? ' dashboard-tasks-region--empty' : ''
-            }`}
-          >
-            <DashboardProjectWidget
-              key={viewerId || 'none'}
-              viewerId={viewerId}
-              projects={viewerProjectSummaries}
-              todayAssignments={todayTaskRows.filter((r) => r.kind === 'task')}
-              personalTasks={personalTasks}
-              inFrame
-            />
-          </div>
-          <div className="dashboard-schedule-region pt-3">
-            <section className="surface rounded-[22px] px-4 md:px-6 pt-4 pb-4 flex flex-col h-full min-h-0 overflow-hidden">
-              <SchedulePanel title="工作時程" embedded />
-            </section>
-          </div>
-        </>
-      )}
+      <div className="pt-6 md:pt-8">
+        <DashboardProjectWidget
+          key={viewerId || 'none'}
+          viewerId={viewerId}
+          projects={viewerProjectSummaries}
+          todayAssignments={todayTaskRows}
+          personalTasks={personalTasks}
+          compact={isMobileLayout}
+        />
+      </div>
+      <div id="schedule" className="scroll-mt-6 mt-8">
+        <SchedulePanel title="工作室時程" embedded lookOnly />
+      </div>
     </div>
   );
 }

@@ -33,9 +33,6 @@ export default function TeamPage() {
   const [loading, setLoading] = useState(true);
   const [modal, setModal] = useState(null);
   const [form, setForm] = useState(defaultForm());
-  // Edit-lock: edit modal opens read-only; user must flip the "啟用編輯" toggle
-  // before name/role/etc inputs accept input and the delete button appears.
-  const [editUnlocked, setEditUnlocked] = useState(false);
   const isAdmin = me?.role === 'admin';
 
   function defaultForm() {
@@ -77,7 +74,6 @@ export default function TeamPage() {
     if (modal === 'create') await api.createTeamMember(data);
     else await api.updateTeamMember(modal.id, data);
     setModal(null);
-    setEditUnlocked(false);
     load();
   };
 
@@ -85,7 +81,6 @@ export default function TeamPage() {
     if (!confirm(`刪除「${m.name}」？`)) return;
     await api.deleteTeamMember(m.id);
     setModal(null);
-    setEditUnlocked(false);
     load();
   };
 
@@ -98,7 +93,6 @@ export default function TeamPage() {
 
   const openCreate = () => {
     setForm(defaultForm());
-    setEditUnlocked(true); // create modal: always editable
     setModal('create');
   };
 
@@ -114,13 +108,11 @@ export default function TeamPage() {
       avatar_color: m.avatar_color || '',
       employment_type: m.employment_type || 'permanent',
     });
-    setEditUnlocked(false); // edit modal: locked by default
     setModal(m);
   };
 
   useModalEscape(() => {
     setModal(null);
-    setEditUnlocked(false);
   }, { disabled: !modal });
 
   return (
@@ -198,29 +190,8 @@ export default function TeamPage() {
               </button>
             </div>
 
-            {/* Edit-lock toggle. Hidden in create mode (always unlocked). */}
-            {modal !== 'create' && (
-              <div className="px-6 pt-5 -mb-1">
-                <label className="flex items-center gap-3 select-none cursor-pointer">
-                  <span className="text-xs font-medium text-gray-500 flex-1">
-                    啟用編輯（鎖定中以避免誤改）
-                  </span>
-                  <span
-                    onClick={() => setEditUnlocked((v) => !v)}
-                    className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${editUnlocked ? 'bg-indigo-600' : 'bg-gray-300'}`}
-                    role="switch"
-                    aria-checked={editUnlocked}
-                  >
-                    <span
-                      className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${editUnlocked ? 'translate-x-[18px]' : 'translate-x-0.5'}`}
-                    />
-                  </span>
-                </label>
-              </div>
-            )}
-
             <form onSubmit={save} className="p-6 space-y-4">
-              <fieldset disabled={!editUnlocked} className="space-y-4 disabled:opacity-60">
+              <fieldset className="space-y-4">
                 <div>
                   <label className="block text-xs font-medium text-gray-500 mb-1.5">
                     綁定使用者（選填）
@@ -344,8 +315,7 @@ export default function TeamPage() {
               <div className="flex gap-3 pt-2">
                 <button
                   type="submit"
-                  disabled={!editUnlocked}
-                  className="flex-1 bg-indigo-600 hover:bg-indigo-700 disabled:bg-gray-300 disabled:cursor-not-allowed text-white text-sm font-medium py-2.5 rounded-apple"
+                  className="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium py-2.5 rounded-apple"
                 >
                   {modal === 'create' ? '新增' : '儲存'}
                 </button>
@@ -360,7 +330,7 @@ export default function TeamPage() {
 
               {/* Delete only appears in edit mode AND when unlocked. Hidden by default
                   to prevent accidental clicks. */}
-              {modal !== 'create' && editUnlocked && (
+              {modal !== 'create' && (
                 <div className="pt-3 border-t border-gray-100">
                   <button
                     type="button"

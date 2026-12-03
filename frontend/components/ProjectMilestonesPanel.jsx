@@ -5,6 +5,22 @@ import useSWR from 'swr';
 import { api } from '../lib/api';
 import { MILESTONE_TEMPLATE_OPTIONS } from '../lib/milestone-templates';
 import { notifyMilestoneDataChanged } from '../lib/dashboard-sync';
+import { usableYmd } from '../lib/usable-date';
+
+function dateInputValue(value) {
+  return usableYmd(value);
+}
+
+const PHASE_COLORS = [
+  '#e07a2f',
+  '#3d6bba',
+  '#2f8f6b',
+  '#c43d5a',
+  '#7a5cc4',
+  '#1f7a8c',
+  '#b85c38',
+  '#3f6f4a',
+];
 
 function normalizePid(raw) {
   if (raw == null) return '';
@@ -127,7 +143,7 @@ export default function ProjectMilestonesPanel({ projectId, projectName }) {
     } catch (e) {
       const msg =
         e.status === 409
-          ? '此專案已有項目紀錄，無法再次套用公版。若要重來請先刪除既有項目。'
+          ? '此專案已有階段，無法再次套用公版。若要重來請先刪除既有階段。'
           : e.message || String(e);
       alert(msg);
     }
@@ -175,11 +191,38 @@ export default function ProjectMilestonesPanel({ projectId, projectName }) {
   };
 
   const onDeleteMilestone = async (mid) => {
-    if (!confirm('刪除此項目？')) return;
+    if (!confirm('刪除這個階段？')) return;
     try {
       await api.deleteProjectMilestone(mid);
       await refresh();
     } catch (e) {
+      alert(e.message || String(e));
+    }
+  };
+
+  const onPatchDates = async (m, patch) => {
+    const start = String(
+      (patch.timeline_start_date !== undefined ? patch.timeline_start_date : m.timeline_start_date) || ''
+    ).slice(0, 10);
+    const end = String(
+      (patch.timeline_end_date !== undefined ? patch.timeline_end_date : m.timeline_end_date) || ''
+    ).slice(0, 10);
+    if (start && end && end < start) {
+      alert('結束日不能早於開始日。');
+      return;
+    }
+    const prev = milestones;
+    const nextRow = { ...m, ...patch };
+    try {
+      await mutateList(
+        milestones.map((row) => (row.id === m.id ? nextRow : row)),
+        { revalidate: false }
+      );
+      await api.updateProjectMilestone(m.id, patch);
+      notifyMilestoneDataChanged();
+      void mutateList();
+    } catch (e) {
+      await mutateList(prev, { revalidate: false });
       alert(e.message || String(e));
     }
   };
@@ -193,7 +236,7 @@ export default function ProjectMilestonesPanel({ projectId, projectName }) {
     <div className="flex flex-col flex-1 min-h-0 gap-4 relative pointer-events-auto">
       {fetchErr && (
         <p className="shrink-0 text-sm text-rose-600 rounded-lg bg-rose-50 border border-rose-100 px-3 py-2">
-          無法載入項目（請確認 API 網址與後端已啟動）：{fetchErr}
+          無法載入階段（請確認 API 網址與後端已啟動）：{fetchErr}
         </p>
       )}
 
@@ -201,7 +244,7 @@ export default function ProjectMilestonesPanel({ projectId, projectName }) {
         <select
           value={templateChoice}
           onChange={(e) => setTemplateChoice(e.target.value)}
-          className="text-sm rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-gray-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          className="text-sm rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-gray-800 focus:outline-none focus:ring-2 focus:ring-slate-400"
         >
           {MILESTONE_TEMPLATE_OPTIONS.map((o) => (
             <option key={o.key} value={o.key}>
@@ -212,9 +255,9 @@ export default function ProjectMilestonesPanel({ projectId, projectName }) {
         <button
           type="button"
           onClick={onBootstrap}
-          className="text-sm font-semibold px-4 py-2 rounded-lg bg-gray-900 text-white hover:bg-black transition-colors"
+          className="text-sm font-semibold px-4 py-2 rounded-lg bg-slate-900 text-white hover:bg-black transition-colors"
         >
-          套用（僅空專案）
+          套用公版（僅空專案）
         </button>
         {hasFinalDelivery && (
           <button
@@ -227,13 +270,6 @@ export default function ProjectMilestonesPanel({ projectId, projectName }) {
           </button>
         )}
       </div>
-
-      <p className="shrink-0 text-xs text-gray-500">
-        按住左側「⠿」拖曳排序，或使用「上移／下移」（會同步存進資料庫）
-        {projectName ? ` · ${projectName}` : ''}
-        {' · '}
-        列表內滾輪上下 · Alt+滾輪也可捲動
-      </p>
 
       <div
         ref={listScrollRef}
@@ -288,27 +324,57 @@ export default function ProjectMilestonesPanel({ projectId, projectName }) {
                   </button>
                 </div>
               </div>
-              <div className="flex items-start gap-2 flex-1 min-w-0">
-                <input
-                  id={`ms-done-${m.id}`}
-                  type="checkbox"
-                  checked={!!m.completed}
-                  disabled={reordering}
-                  onChange={() => onToggleMilestone(m)}
-                  className="mt-1 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 shrink-0"
-                />
-                <label
-                  htmlFor={`ms-done-${m.id}`}
-                  className={`text-sm cursor-pointer flex-1 min-w-0 ${m.completed ? 'text-gray-400 line-through' : 'text-gray-900'}`}
-                >
-                  {m.label}
-                </label>
+              <div className="flex flex-col sm:flex-row sm:items-start gap-2 flex-1 min-w-0">
+                <div className="flex items-start gap-2 flex-1 min-w-0">
+                  <input
+                    id={`ms-done-${m.id}`}
+                    type="checkbox"
+                    checked={!!m.completed}
+                    disabled={reordering}
+                    onChange={() => onToggleMilestone(m)}
+                    className="mt-1 rounded border-gray-300 text-slate-800 focus:ring-slate-500 shrink-0"
+                  />
+                  <label
+                    htmlFor={`ms-done-${m.id}`}
+                    className={`text-sm cursor-pointer flex-1 min-w-0 ${m.completed ? 'line-through' : ''}`}
+                    style={{ color: PHASE_COLORS[idx % PHASE_COLORS.length] }}
+                  >
+                    {m.label}
+                  </label>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5 shrink-0 pl-6 sm:pl-0">
+                  <input
+                    type="date"
+                    disabled={reordering}
+                    value={dateInputValue(m.timeline_start_date)}
+                    onChange={(e) =>
+                      onPatchDates(m, {
+                        timeline_start_date: e.target.value || null,
+                      })
+                    }
+                    className="text-[11px] rounded border border-gray-200 bg-gray-50 px-1.5 py-1 text-gray-700"
+                    title="開始日"
+                  />
+                  <span className="text-[10px] text-gray-400">→</span>
+                  <input
+                    type="date"
+                    disabled={reordering}
+                    value={dateInputValue(m.timeline_end_date)}
+                    onChange={(e) =>
+                      onPatchDates(m, {
+                        timeline_end_date: e.target.value || null,
+                      })
+                    }
+                    className="text-[11px] rounded border border-gray-200 bg-gray-50 px-1.5 py-1 text-gray-700"
+                    title="結束日"
+                  />
+                </div>
               </div>
               <button
                 type="button"
                 disabled={reordering}
                 onClick={() => onDeleteMilestone(m.id)}
-                className="text-xs text-rose-600 hover:underline shrink-0 sm:opacity-100 opacity-0 group-hover:opacity-100"
+                className="text-xs text-rose-600 hover:underline shrink-0"
               >
                 刪除
               </button>
@@ -318,7 +384,7 @@ export default function ProjectMilestonesPanel({ projectId, projectName }) {
 
         {sortedMilestones.length === 0 && !fetchErr && (
           <p className="text-sm text-gray-400 py-2">
-            尚無項目 · 可選公版後按「套用」，或下方手動新增。
+            還沒有階段。可以套用公版，或在下面取一個名字。
           </p>
         )}
       </div>
@@ -327,12 +393,12 @@ export default function ProjectMilestonesPanel({ projectId, projectName }) {
         <input
           value={newMilestoneLabel}
           onChange={(e) => setNewMilestoneLabel(e.target.value)}
-          placeholder="新增項目…"
-          className="flex-1 min-w-[200px] rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          placeholder="為這個階段取名"
+          className="flex-1 min-w-[200px] rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-400"
         />
         <button
           type="submit"
-          className="rounded-lg bg-indigo-600 text-white text-sm font-semibold px-5 py-2 hover:bg-indigo-700"
+          className="rounded-lg bg-slate-900 text-white text-sm font-semibold px-5 py-2 hover:bg-black"
         >
           新增
         </button>

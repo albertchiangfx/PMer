@@ -124,6 +124,7 @@ function QuotationsPageContent() {
     if (!confirm(`刪除報價單「${q.quote_number}」？`)) return;
     try {
       await api.deleteQuotation(q.id);
+      setModal(null);
       load();
     } catch (e) {
       alert(e.message || String(e));
@@ -213,7 +214,9 @@ function QuotationsPageContent() {
             <h1 className="text-xl md:text-3xl font-bold text-gray-900 tracking-tight">
               全部報價單
             </h1>
-            <p className="text-gray-400 mt-1 text-xs md:text-sm">共 {quotations.length} 份</p>
+            <p className="text-gray-400 mt-1 text-xs md:text-sm">
+              共 {quotations.length} 份。平常請從客戶詳情或專案「客戶」出報價；這頁只查全部。
+            </p>
           </div>
           {isAdmin ? (
             <button
@@ -339,7 +342,6 @@ function QuotationsPageContent() {
                 onPreview={() => setPreview(q)}
                 onEdit={isAdmin ? () => openEdit(q) : null}
                 onClone={isAdmin ? () => cloneOne(q) : null}
-                onDelete={isAdmin ? () => del(q) : null}
               />
             ))}
           </div>
@@ -354,6 +356,7 @@ function QuotationsPageContent() {
         clients={clients}
         onClose={() => setModal(null)}
         onSubmit={save}
+        onDelete={modal && modal !== 'create' ? () => del(modal) : undefined}
       />
 
       <QuotationPreviewModal
@@ -383,7 +386,7 @@ function Spinner() {
   );
 }
 
-function QuotationRow({ quotation: q, accentColor = '#6366f1', canWrite, onPreview, onEdit, onClone, onDelete }) {
+function QuotationRow({ quotation: q, accentColor = '#6366f1', canWrite, onPreview, onEdit, onClone }) {
   const s = QUOTE_BADGE[q.status] || QUOTE_BADGE.draft;
   const label = QUOTE_STATUS_LABEL[q.status] || q.status;
   const titleText = q.title || q.project_name || q.quote_number;
@@ -401,7 +404,7 @@ function QuotationRow({ quotation: q, accentColor = '#6366f1', canWrite, onPrevi
           <div className="min-w-0 flex-1">
             <button
               type="button"
-              onClick={onPreview}
+              onClick={onEdit || onPreview}
               className="text-left text-base font-semibold text-gray-900 leading-tight truncate block max-w-full hover:opacity-80"
               style={{ color: 'inherit' }}
               title={titleText}
@@ -468,7 +471,7 @@ function QuotationRow({ quotation: q, accentColor = '#6366f1', canWrite, onPrevi
               {label}
             </span>
           </div>
-          <div className="flex gap-2 justify-end shrink-0 opacity-0 group-hover:opacity-100 min-w-[8.5rem]">
+          <div className="flex gap-3 justify-end shrink-0">
             <button
               type="button"
               onClick={onPreview}
@@ -477,29 +480,13 @@ function QuotationRow({ quotation: q, accentColor = '#6366f1', canWrite, onPrevi
               PDF
             </button>
             {canWrite ? (
-              <>
-                <button
-                  type="button"
-                  onClick={onEdit}
-                  className="text-xs text-indigo-600 hover:text-indigo-700 font-medium"
-                >
-                  編輯
-                </button>
-                <button
-                  type="button"
-                  onClick={onClone}
-                  className="text-xs text-slate-600 hover:text-slate-800 font-medium"
-                >
-                  複製
-                </button>
-                <button
-                  type="button"
-                  onClick={onDelete}
-                  className="text-xs text-red-500 hover:text-red-600 font-medium"
-                >
-                  刪除
-                </button>
-              </>
+              <button
+                type="button"
+                onClick={onClone}
+                className="text-xs text-slate-600 hover:text-slate-800 font-medium"
+              >
+                複製
+              </button>
             ) : null}
           </div>
         </div>
@@ -523,17 +510,9 @@ function QuotationRow({ quotation: q, accentColor = '#6366f1', canWrite, onPrevi
           PDF
         </button>
         {canWrite ? (
-          <>
-            <button type="button" onClick={onEdit} className="text-indigo-600 font-medium">
-              編輯
-            </button>
-            <button type="button" onClick={onClone} className="text-slate-600 font-medium">
-              複製
-            </button>
-            <button type="button" onClick={onDelete} className="text-red-500 font-medium">
-              刪除
-            </button>
-          </>
+          <button type="button" onClick={onClone} className="text-slate-600 font-medium">
+            複製
+          </button>
         ) : null}
         {q.pdf_path ? (
           <a

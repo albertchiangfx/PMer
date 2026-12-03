@@ -1,7 +1,7 @@
 'use client';
 import { fmt, statusStyle, initials } from '../lib/utils';
 
-export default function TaskCard({ task, onEdit, onDelete }) {
+export default function TaskCard({ task, onEdit }) {
   const s = statusStyle(task.status);
   const priorityColors = {
     high: 'text-red-500',
@@ -24,7 +24,13 @@ export default function TaskCard({ task, onEdit, onDelete }) {
               {task.task_type}
             </span>
           </div>
-          <h3 className="text-sm font-semibold text-gray-900 truncate">{task.name}</h3>
+          <button
+            type="button"
+            onClick={() => onEdit?.(task)}
+            className="text-sm font-semibold text-gray-900 truncate text-left hover:underline block max-w-full"
+          >
+            {task.name}
+          </button>
           {task.description && (
             <p className="text-xs text-gray-400 mt-1 line-clamp-2">{task.description}</p>
           )}
@@ -83,22 +89,6 @@ export default function TaskCard({ task, onEdit, onDelete }) {
         </div>
       )}
 
-      {/* Actions */}
-      <div className="flex items-center gap-2 mt-3 pt-3 border-t border-gray-50 opacity-0 group-hover:opacity-100 transition-opacity">
-        <button
-          onClick={() => onEdit?.(task)}
-          className="text-[11px] text-indigo-600 hover:text-indigo-700 font-medium"
-        >
-          編輯
-        </button>
-        <span className="text-gray-200">·</span>
-        <button
-          onClick={() => onDelete?.(task)}
-          className="text-[11px] text-red-500 hover:text-red-600 font-medium"
-        >
-          刪除
-        </button>
-      </div>
     </div>
   );
 }

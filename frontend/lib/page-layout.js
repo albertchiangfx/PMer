@@ -5,10 +5,9 @@
 const pageShellPad = 'px-1 py-2 md:p-0 max-w-7xl mx-auto w-full animate-fade-in';
 
 /**
- * 固定高度 shell 內的頁面外框：不整頁捲動。
- * 標題／控制列放 pageFrameHeaderClass，字卡列表放 pageFrameScrollClass。
+ * 內容寬度固定，頁面跟著內容長，不鎖在視窗高度裡。
  */
-export const pageFrameClass = `${pageShellPad} flex flex-col flex-1 min-h-0 min-w-0 overflow-hidden max-sm:overflow-y-auto`;
+export const pageFrameClass = `${pageShellPad} flex flex-col min-w-0 max-sm:overflow-y-auto`;
 
 export const pageFrameHeaderClass = 'shrink-0';
 

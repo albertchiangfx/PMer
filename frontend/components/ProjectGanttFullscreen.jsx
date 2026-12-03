@@ -34,6 +34,7 @@ export default function ProjectGanttFullscreen({
   project,
   projectName,
   ganttMode,
+  allocationOnly = false,
   onGanttModeChange,
   members,
   allocations,
@@ -43,6 +44,7 @@ export default function ProjectGanttFullscreen({
   rangeWeeks = 12,
   pastWeeks = 4,
   emptyHint = '尚無時間分配，請關閉後在專案頁按『新增分配』。',
+  onBarClick,
 }) {
   const dialogRef = useRef(null);
   const closeBtnRef = useRef(null);
@@ -126,6 +128,9 @@ export default function ProjectGanttFullscreen({
           </h2>
 
           <div className="flex flex-wrap items-center gap-2">
+            {allocationOnly ? (
+              <span className="text-xs font-medium text-slate-600">成員分配</span>
+            ) : (
             <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5">
               <button
                 type="button"
@@ -136,7 +141,7 @@ export default function ProjectGanttFullscreen({
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                項目時程
+                里程碑時程
               </button>
               <button
                 type="button"
@@ -150,6 +155,7 @@ export default function ProjectGanttFullscreen({
                 成員分配
               </button>
             </div>
+            )}
 
             <button
               ref={closeBtnRef}
@@ -182,7 +188,7 @@ export default function ProjectGanttFullscreen({
               allocations={allocations}
               onUpdate={onAllocationsUpdate}
               rangeWeeks={rangeWeeks}
-              showRowDelete
+              onBarClick={onBarClick}
               lockMemberRowOnMove
               labelColumnTitle="成員"
               scheduleBoundaryForAllocation={scheduleBoundaryForAllocation}
@@ -196,6 +202,7 @@ export default function ProjectGanttFullscreen({
               pastWeeks={pastWeeks}
               onProjectDatesSaved={onProjectDatesSaved}
               compactChrome
+              readOnly
             />
           )}
         </div>

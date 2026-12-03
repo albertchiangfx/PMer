@@ -3,24 +3,47 @@
 @tailwind utilities;
 
 :root {
-  --apple-blue: #007aff;
-  --apple-green: #34c759;
-  --apple-orange: #ff9500;
-  --apple-red: #ff3b30;
+  /* 剪接室：白紙、髮線、墨色。飽和色只出現在案子與階段上。 */
+  --ink: #1c1b19;
+  --ink-soft: #4a463f;
+  --mist: #7a756c;
+  --line: #e3d9cc;
+  --paper: #e7dfd2;
+  --paper-2: #efe8dc;
+  --sheet: #fbf7f2;
+  --ember: #e25c1a;
+  --accent-mist: #1c1b19;
+  --panel-edge: var(--line);
+  --panel-fill: #fff;
+  --substrate-hi: var(--paper);
+  --substrate-mid: var(--paper);
+  --substrate-lo: var(--paper);
 
-  /* ----- Nav：外層 .nav-plaster = 全局 .shell 玻璃；內層 .nav-pill = 深色原版 ----- */
-  --nav-pill-bg: #1b1f26;
-  --nav-divider: rgba(255, 255, 255, 0.06);
-  --nav-pill-shadow-x: -6px;
-  --nav-pill-shadow-y: 20px;
-  --nav-pill-shadow-blur: 16px;
-  --nav-pill-shadow-spread: -4px;
-  --nav-pill-shadow-color: rgba(15, 23, 42, 0.527);
+  --apple-blue: #1c1b19;
+  --apple-green: #2f6f4e;
+  --apple-orange: #9a5b24;
+  --apple-red: #8f3d3d;
 
-  /* Gantt timeline: weekend column tint (translucent overlay on row base bg). */
-  --gantt-weekend-tint: rgba(255, 187, 187, 0.315);
-  /* Gantt timeline: public holiday column tint (low opacity) */
-  --gantt-holiday-tint: rgba(251, 191, 36, 0.16);
+  --nav-pill-bg: #e8e6e0;
+  --nav-divider: var(--line);
+  --nav-pill-shadow-x: 0px;
+  --nav-pill-shadow-y: 0px;
+  --nav-pill-shadow-blur: 0px;
+  --nav-pill-shadow-spread: 0px;
+  --nav-pill-shadow-color: transparent;
+
+  --gantt-weekend-tint: rgba(28, 27, 25, 0.045);
+  --gantt-holiday-tint: rgba(154, 91, 36, 0.1);
+
+  --shadow-raised: none;
+  --shadow-sunken: none;
+  --radius-panel: 0px;
+  --radius-card: 8px;
+  --radius-pill: 6px;
+
+  /* curve 1 是圓弧該有的視覺大小。curve 2 是超橢圓，轉角從直線緩緩落下。 */
+  --curve-1: 8px;
+  --curve-2: 18px;
 }
 
 * {
@@ -32,17 +55,18 @@ html {
   -moz-osx-font-smoothing: grayscale;
 }
 
+html,
 body {
-  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', 'Noto Sans TC',
-    'Segoe UI', sans-serif;
-  /* 主 substrate：冷灰玻璃漸層，整頁一致，沒有色差接縫 */
-  background:
-    radial-gradient(140% 90% at 0% 0%, rgba(255, 255, 255, 0.45), transparent 55%),
-    radial-gradient(120% 70% at 100% 100%, rgba(80, 96, 124, 0.2), transparent 60%),
-    linear-gradient(160deg, #cdd3de 0%, #bdc3cf 50%, #b0b6c4 100%);
-  background-attachment: fixed;
-  color: #0f172a;
-  font-feature-settings: 'tnum' 1, 'lnum' 1, 'ss01' 1, 'cv11' 1;
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+body {
+  font-family: 'Noto Sans TC', 'Helvetica Neue', sans-serif;
+  background: var(--paper);
+  color: var(--ink);
+  font-feature-settings: 'tnum' 1, 'lnum' 1;
+  letter-spacing: -0.011em;
 }
 
 /* 漸層已搬到 body；.app-bg 維持空殼以保相容 */
@@ -52,17 +76,7 @@ body {
 
 /* substrate 細微玻璃斑紋（替代原本的 blob） */
 .app-blobs::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-  background-image:
-    radial-gradient(circle at 18% 22%, rgba(255, 255, 255, 0.45) 0%, transparent 18%),
-    radial-gradient(circle at 82% 70%, rgba(255, 255, 255, 0.25) 0%, transparent 26%),
-    radial-gradient(circle at 50% 95%, rgba(15, 23, 42, 0.06) 0%, transparent 35%);
-  mix-blend-mode: overlay;
-  opacity: 0.7;
+  content: none;
 }
 .app-blobs::after {
   display: none;
@@ -76,8 +90,12 @@ body {
 ::-webkit-scrollbar-track {
   background: transparent;
 }
+::selection {
+  background: #f0c2a4;
+  color: #1c1b19;
+}
 ::-webkit-scrollbar-thumb {
-  background: #d1d1d6;
+  background: #c9bfb0;
   border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
@@ -113,14 +131,17 @@ body {
   background: rgba(17, 24, 39, 0.78);
 }
 
-/* Gantt 底部：唯一可見的左右捲軸 */
+/* Gantt 底部：唯一可見的左右捲軸。高度固定，避免被卡片下緣裁掉。 */
 .gantt-h-scroll {
   flex-shrink: 0;
+  height: 18px;
+  overflow-x: scroll;
+  overflow-y: hidden;
   scrollbar-width: auto;
   scrollbar-color: rgba(17, 24, 39, 0.65) rgba(15, 23, 42, 0.06);
 }
 .gantt-h-scroll::-webkit-scrollbar {
-  height: 12px;
+  height: 14px;
 }
 .gantt-h-scroll::-webkit-scrollbar:vertical {
   width: 0;
@@ -140,10 +161,37 @@ body {
 
 /* Glass card */
 .glass {
-  background: rgba(255, 255, 255, 0.72);
-  backdrop-filter: blur(20px) saturate(180%);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  border: 1px solid rgba(255, 255, 255, 0.5);
+  background: #fff;
+  border: 1px solid var(--line);
+  box-shadow: none;
+}
+
+/* 凸起主按鈕／凹陷圖示井（對齊參考圖） */
+.glass-raised,
+.glass-well {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+.btn-ink {
+  background: var(--ink);
+  color: #fff;
+  border-radius: 6px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  box-shadow: none;
+}
+.btn-ink:hover {
+  filter: brightness(1.08);
+}
+.btn-glass {
+  background: rgba(255, 255, 255, 0.45);
+  color: var(--ink);
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  border-radius: var(--radius-pill);
+  font-weight: 600;
+  box-shadow: var(--shadow-raised);
+  backdrop-filter: blur(12px);
 }
 
 /* 桌面 shell 固定高度（Dashboard 任務區至少可見約 3 筆） */
@@ -165,18 +213,19 @@ body {
 
 @media (min-width: 640px) {
   .app-shell-row {
-    height: var(--app-shell-height);
     min-height: var(--app-shell-height);
-    max-height: var(--app-shell-height);
+    height: auto;
+    max-height: none;
+    align-items: flex-start;
   }
 
   .dashboard-tasks-region {
-    flex: 1 1 0;
-    min-height: var(--dashboard-tasks-min-height);
+    flex: 0 0 auto;
+    min-height: 0;
     min-width: 0;
     display: flex;
     flex-direction: column;
-    overflow: hidden;
+    overflow: visible;
   }
 
   .dashboard-tasks-region--empty {
@@ -185,14 +234,13 @@ body {
   }
 
   .dashboard-schedule-region {
-    /* 允許 shrink，避免螢幕較矮時被切掉底部時程列 */
-    flex: 0 1 var(--dashboard-schedule-height);
-    min-height: 220px;
-    max-height: var(--dashboard-schedule-height);
+    flex: none;
+    min-height: 0;
+    max-height: none;
     min-width: 0;
     display: flex;
     flex-direction: column;
-    overflow: hidden;
+    overflow: visible;
   }
 }
 
@@ -201,63 +249,83 @@ body {
    ========================================================================= */
 
 .shell {
-  /* 不再有自己的色塊：透明讓 body substrate 透過來、僅靠玻璃 blur + 細邊框
-     把「面板」這個層級從外圍區分出來。 */
-  background: rgba(255, 255, 255, 0.18);
-  border: 1px solid rgba(255, 255, 255, 0.55);
-  backdrop-filter: blur(26px) saturate(160%);
-  -webkit-backdrop-filter: blur(26px) saturate(160%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.8),
-    inset 0 -1px 0 rgba(15, 23, 42, 0.05),
-    0 30px 70px -28px rgba(15, 23, 42, 0.25);
+  background: transparent;
+  border: 0;
+  box-shadow: none;
 }
 
-/* 卡片：玻璃磚嵌入 .shell 裡。亮一階＋上緣強凹陷 inset shadow＋下緣亮邊。 */
 .surface {
-  background: rgba(255, 255, 255, 0.62);
-  border: 1px solid rgba(255, 255, 255, 0.85);
-  backdrop-filter: blur(28px) saturate(180%);
-  -webkit-backdrop-filter: blur(28px) saturate(180%);
-  box-shadow:
-    inset 0 3px 6px rgba(15, 23, 42, 0.09),
-    inset 0 1px 0 rgba(255, 255, 255, 0.95),
-    inset 0 -2px 2px rgba(255, 255, 255, 0.7),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.6),
-    0 0 0 1px rgba(15, 23, 42, 0.06),
-    0 6px 14px -10px rgba(15, 23, 42, 0.2);
+  background: var(--sheet);
+  border: 0;
+  border-radius: var(--curve-2);
+  corner-shape: superellipse(2);
+  box-shadow: 0 28px 50px -34px rgba(55, 36, 16, 0.55);
+}
+
+/* 超橢圓比同半徑的圓更往角裡探。把半徑放大，視覺大小才對得上 curve 1。 */
+@supports (corner-shape: superellipse(2)) {
+  :root {
+    --curve-1: calc(8px * (1 - pow(2, -0.5)) / (1 - pow(2, -0.25)));
+    --curve-2: calc(18px * (1 - pow(2, -0.5)) / (1 - pow(2, -0.25)));
+  }
+}
+
+button,
+select,
+input,
+textarea,
+.studio-rail a,
+.gantt-bar,
+.rounded-md,
+.rounded-lg,
+.rounded-xl,
+.rounded-2xl,
+.rounded-apple,
+.rounded-apple-lg,
+.rounded-apple-xl {
+  corner-shape: superellipse(2);
+}
+
+button,
+select,
+input,
+textarea {
+  border-radius: var(--curve-1);
+}
+
+.rounded-full,
+.v2-chip {
+  corner-shape: round;
+}
+
+.studio-rail {
+  background: #161513;
+  color: #f4efe8;
+  --ink: #f4efe8;
+  --ink-soft: #d8d2c7;
+  --mist: #a8a194;
+  --line: rgba(244, 239, 232, 0.14);
+  --paper: #161513;
+  --paper-2: #2a2724;
 }
 .surface-hover:hover {
-  background: rgba(255, 255, 255, 0.78);
-  box-shadow:
-    inset 0 3px 6px rgba(15, 23, 42, 0.08),
-    inset 0 1px 0 rgba(255, 255, 255, 1),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.75),
-    0 0 0 1px rgba(15, 23, 42, 0.08),
-    0 6px 14px -10px rgba(15, 23, 42, 0.18);
+  background: #fff;
+  border-color: #d4d0c6;
 }
 .inset-highlight {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
-/* ----- Nav：外層與 .shell 同款霧玻璃；內層深色 pill 不動 ----- */
-.nav-plaster {
-  background: rgba(255, 255, 255, 0.18);
-  border: 1px solid rgba(255, 255, 255, 0.55);
-  backdrop-filter: blur(26px) saturate(160%);
-  -webkit-backdrop-filter: blur(26px) saturate(160%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.8),
-    inset 0 -1px 0 rgba(15, 23, 42, 0.05),
-    0 18px 38px -16px rgba(15, 23, 42, 0.18);
+/* ----- Nav：外層與 .shell 同款霧玻璃；內層深色 pill ----- */
+.nav-plaster,
+.nav-light {
+  background: var(--paper);
+  border: 0;
+  box-shadow: none;
 }
 .nav-pill {
   background: var(--nav-pill-bg);
-  box-shadow:
-    var(--nav-pill-shadow-x) var(--nav-pill-shadow-y) var(--nav-pill-shadow-blur)
-      var(--nav-pill-shadow-spread) var(--nav-pill-shadow-color),
-    inset 0 1px 0 rgba(255, 255, 255, 0.06),
-    inset 0 -16px 28px rgba(0, 0, 0, 0.28);
+  box-shadow: none;
 }
 .nav-divider {
   height: 1px;
@@ -284,10 +352,15 @@ body {
 }
 
 /* Gantt styles */
+.studio-rail a {
+  border-radius: var(--curve-1);
+}
+
 .gantt-bar {
   cursor: grab;
   user-select: none;
-  border-radius: 6px;
+  border-radius: var(--curve-1);
+  corner-shape: superellipse(2);
   position: absolute;
   height: 28px;
   top: 50%;
@@ -312,9 +385,15 @@ body {
 input:focus,
 select:focus,
 textarea:focus {
-  outline: 2px solid var(--apple-blue);
+  outline: 2px solid var(--ink);
   outline-offset: 0;
   border-color: transparent !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .transition-apple {
+    transition: none !important;
+  }
 }
 
 /* Modal backdrop */
@@ -328,13 +407,13 @@ textarea:focus {
    全 App 玻璃語言（不再 dashboard scoped）
    ========================================================================= */
 
-/* Editorial 眉題（小 caps、寬字距）— 各頁面標題上方都可用 */
+/* Editorial 眉題（小 caps、寬字距） */
 .v2-eyebrow {
   display: block;
   font-size: 10px;
-  letter-spacing: 0.22em;
+  letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: #94a3b8;
+  color: var(--mist);
   font-weight: 600;
   margin-bottom: 6px;
 }
@@ -342,22 +421,22 @@ textarea:focus {
 h1,
 h2,
 h3 {
-  letter-spacing: -0.015em;
-  color: #0b1220;
+  letter-spacing: -0.03em;
+  color: var(--ink);
 }
 
 .v2-meta {
   font-variant-numeric: tabular-nums;
-  color: #64748b;
+  color: var(--mist);
 }
 
 .v2-divider {
   height: 1px;
   background: linear-gradient(
     to right,
-    rgba(15, 23, 42, 0.04) 0%,
-    rgba(15, 23, 42, 0.14) 50%,
-    rgba(15, 23, 42, 0.04) 100%
+    transparent 0%,
+    rgba(90, 100, 120, 0.18) 50%,
+    transparent 100%
   );
   margin: 10px 0 8px;
 }
@@ -422,8 +501,12 @@ h3 {
   border-radius: 9999px;
   background: #0f172a;
 }
+.v2-chip.accent {
+  background: rgba(143, 164, 212, 0.22);
+  border-color: rgba(143, 164, 212, 0.4);
+}
 .v2-chip.accent .v2-chip-dot {
-  background: #6366f1;
+  background: var(--accent-mist);
 }
 
 /* select / input / textarea：玻璃霧面 */

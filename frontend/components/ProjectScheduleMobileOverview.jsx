@@ -15,13 +15,14 @@ import { exportClientTimeline } from '../lib/client-timeline-export';
 import { fmtCurrency } from '../lib/utils';
 
 const MILESTONE_COLORS = [
-  '#c7d2fe',
-  '#bae6fd',
-  '#a7f3d0',
-  '#fde68a',
-  '#fbcfe8',
-  '#ddd6fe',
-  '#fed7aa',
+  '#e07a2f',
+  '#3d6bba',
+  '#2f8f6b',
+  '#c43d5a',
+  '#7a5cc4',
+  '#1f7a8c',
+  '#b85c38',
+  '#3f6f4a',
 ];
 
 function fmtYmd(d) {
@@ -181,20 +182,17 @@ export default function ProjectScheduleMobileOverview({ projectId, project }) {
               return (
                 <li
                   key={seg.id}
-                  className={`rounded-lg border p-2.5 ${
-                    seg.completed ? 'border-emerald-200 bg-emerald-50/50' : 'border-slate-200 bg-white'
-                  }`}
+                  className="rounded-lg border border-slate-200 bg-white p-2.5"
                 >
                   <div className="flex items-start gap-2">
                     <span
                       className="w-3 h-3 rounded-sm shrink-0 mt-0.5 border border-slate-200"
-                      style={{ backgroundColor: seg.completed ? '#10b981' : color }}
+                      style={{ backgroundColor: color }}
                     />
                     <div className="min-w-0 flex-1">
                       <p
-                        className={`font-semibold text-slate-900 leading-snug ${
-                          seg.completed ? 'line-through text-emerald-900/80' : ''
-                        }`}
+                        className={`font-semibold leading-snug ${seg.completed ? 'line-through' : ''}`}
+                        style={{ color }}
                       >
                         {seg.label}
                       </p>

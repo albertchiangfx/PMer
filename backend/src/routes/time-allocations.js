@@ -1,4 +1,5 @@
 const express = require('express');
+const { presentRows } = require('../lib/omit-pay');
 const router = express.Router();
 const { fetchProjectBounds, assertIntervalWithinBounds } = require('../lib/projectDateBounds');
 
@@ -55,7 +56,7 @@ router.get('/', async (req, res, next) => {
     }
     q += ' ORDER BY ta.start_date, tm.name';
     const { rows } = await db.query(q, params);
-    res.json(rows);
+    res.json(presentRows(rows, req.user?.role === 'admin'));
   } catch (e) {
     next(e);
   }

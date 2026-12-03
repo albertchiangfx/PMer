@@ -57,6 +57,7 @@ export default function InvoiceFormModal({
   lockProject = false,
   onClose,
   onSubmit,
+  onDelete,
 }) {
   const [form, setForm] = useState(() => defaultForm(initial, defaults));
   const [busy, setBusy] = useState(false);
@@ -255,6 +256,18 @@ export default function InvoiceFormModal({
               取消
             </button>
           </div>
+          {mode === 'edit' && onDelete ? (
+            <div className="pt-3 mt-1 border-t border-slate-100">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={onDelete}
+                className="text-xs font-semibold text-rose-600 hover:text-rose-700"
+              >
+                刪除這張發票
+              </button>
+            </div>
+          ) : null}
         </form>
       </div>
     </div>

@@ -19,6 +19,7 @@ import InvoiceFormModal from '../../../components/InvoiceFormModal';
 import ContractGeneratorModal from '../../../components/ContractGeneratorModal';
 import QuotationFormModal from '../../../components/QuotationFormModal';
 import QuotationPreviewModal from '../../../components/QuotationPreviewModal';
+import ClientPortalUsersCard from '../../../components/ClientPortalUsersCard';
 import ModalPortal from '../../../components/ModalPortal';
 import { useModalEscape } from '../../../lib/use-modal-escape';
 import {
@@ -601,7 +602,17 @@ export default function ClientDetailPage() {
           <>
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <h1 className="text-xl md:text-2xl font-bold text-slate-900">{client.name}</h1>
+                {isAdmin ? (
+                  <button
+                    type="button"
+                    onClick={() => setEditing(true)}
+                    className="text-xl md:text-2xl font-bold text-slate-900 text-left hover:underline"
+                  >
+                    {client.name}
+                  </button>
+                ) : (
+                  <h1 className="text-xl md:text-2xl font-bold text-slate-900">{client.name}</h1>
+                )}
                 {client.contact_email ? <p className="text-sm text-slate-600 mt-1">{client.contact_email}</p> : null}
                 {client.contact_phone ? <p className="text-sm text-slate-500">{client.contact_phone}</p> : null}
                 {client.address ? <p className="text-xs text-slate-500 mt-1 whitespace-pre-wrap">{client.address}</p> : null}
@@ -612,20 +623,13 @@ export default function ClientDetailPage() {
                     已封存
                   </span>
                 ) : null}
-                {isAdmin ? (
-                  <button
-                    type="button"
-                    onClick={() => setEditing(true)}
-                    className="text-xs font-semibold text-indigo-600"
-                  >
-                    編輯
-                  </button>
-                ) : null}
               </div>
             </div>
           </>
         )}
       </div>
+
+      <ClientPortalUsersCard clientId={id} enabled={isAdmin} />
       </div>
 
       <div className="flex flex-col md:flex-row flex-1 min-h-0 overflow-hidden pt-3 md:pt-4 gap-3 md:gap-4">
@@ -815,9 +819,26 @@ export default function ClientDetailPage() {
                                   : '草稿'}
                         </span>
                         <div className="min-w-0 flex-1">
-                          <div className="text-sm text-slate-800 truncate">
-                            {q.title || q.quote_number}
-                          </div>
+                          {isAdmin ? (
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                try {
+                                  const full = await api.getQuotation(q.id);
+                                  setQuotationModal(full);
+                                } catch (e) {
+                                  alert(e.message || String(e));
+                                }
+                              }}
+                              className="text-sm text-slate-800 truncate text-left hover:underline block max-w-full"
+                            >
+                              {q.title || q.quote_number}
+                            </button>
+                          ) : (
+                            <div className="text-sm text-slate-800 truncate">
+                              {q.title || q.quote_number}
+                            </div>
+                          )}
                           <div className="text-[10px] text-slate-500">
                             {q.quote_number} · 開立 {fmt(q.issued_date)}
                             {q.valid_until ? ` · 有效至 ${fmt(q.valid_until)}` : ''}
@@ -826,55 +847,20 @@ export default function ClientDetailPage() {
                         <div className="text-sm font-semibold tabular-nums text-slate-900 shrink-0">
                           {fmtCurrency(q.total, q.currency)}
                         </div>
-                        <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              try {
-                                const full = await api.getQuotation(q.id);
-                                setQuotationPreview(full);
-                              } catch (e) {
-                                alert(e.message || String(e));
-                              }
-                            }}
-                            className="text-[11px] text-emerald-600 hover:text-emerald-700 font-semibold"
-                          >
-                            PDF
-                          </button>
-                          {isAdmin ? (
-                            <>
-                              <button
-                                type="button"
-                                onClick={async () => {
-                                  try {
-                                    const full = await api.getQuotation(q.id);
-                                    setQuotationModal(full);
-                                  } catch (e) {
-                                    alert(e.message || String(e));
-                                  }
-                                }}
-                                className="text-[11px] text-indigo-600 hover:text-indigo-700"
-                              >
-                                編輯
-                              </button>
-                              <button
-                                type="button"
-                                onClick={async () => {
-                                  if (!confirm(`刪除報價單 ${q.quote_number}？`)) return;
-                                  try {
-                                    await api.deleteQuotation(q.id);
-                                    await load();
-                                  } catch (e) {
-                                    alert(e.message || String(e));
-                                  }
-                                }}
-                                className="text-[11px] text-red-500 hover:text-red-600"
-                              >
-                                刪除
-                              </button>
-                            </>
-                          ) : null}
-                        </div>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            try {
+                              const full = await api.getQuotation(q.id);
+                              setQuotationPreview(full);
+                            } catch (e) {
+                              alert(e.message || String(e));
+                            }
+                          }}
+                          className="text-[11px] text-emerald-600 hover:text-emerald-700 font-semibold shrink-0"
+                        >
+                          PDF
+                        </button>
                       </li>
                     ))}
                   </ul>
@@ -918,9 +904,23 @@ export default function ClientDetailPage() {
                       >
                         {row.kind === 'invoice' ? '收款' : row.kind === 'contract' ? '合約' : '待簽'}
                       </span>
-                      <span className="text-sm font-medium text-slate-900 break-words">
-                        {row.label}
-                      </span>
+                      {editable && isAdmin && original ? (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            row.kind === 'contract'
+                              ? setContractModal(original)
+                              : setInvoiceModal(original)
+                          }
+                          className="text-sm font-medium text-slate-900 break-words text-left hover:underline"
+                        >
+                          {row.label}
+                        </button>
+                      ) : (
+                        <span className="text-sm font-medium text-slate-900 break-words">
+                          {row.label}
+                        </span>
+                      )}
                       <span className="text-xs text-slate-500 tabular-nums w-full sm:w-auto">
                         {row.date ? String(row.date).slice(0, 10) : '—'}
                       </span>
@@ -932,7 +932,7 @@ export default function ClientDetailPage() {
                         </p>
                       ) : null}
                       <div className="flex items-center justify-end gap-3">
-                        <div className="flex items-center gap-2 text-xs opacity-0 group-hover:opacity-100 transition-opacity">
+                        <div className="flex items-center gap-2 text-xs">
                           {row.kind === 'missing_contract' && isAdmin ? (
                             <button
                               type="button"
@@ -942,47 +942,14 @@ export default function ClientDetailPage() {
                               建立合約
                             </button>
                           ) : null}
-                          {editable && original && isAdmin ? (
-                            <>
-                              {row.kind === 'contract' ? (
-                                <button
-                                  type="button"
-                                  onClick={() => setGeneratorContract(original)}
-                                  className="text-emerald-600 hover:text-emerald-800 font-semibold"
-                                >
-                                  PDF
-                                </button>
-                              ) : null}
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  row.kind === 'contract'
-                                    ? setContractModal(original)
-                                    : setInvoiceModal(original)
-                                }
-                                className="text-indigo-600 hover:text-indigo-800 font-semibold"
-                              >
-                                編輯
-                              </button>
-                              <button
-                                type="button"
-                                onClick={async () => {
-                                  const label = row.kind === 'contract' ? '合約' : '發票';
-                                  if (!confirm(`刪除${label}「${row.label}」？`)) return;
-                                  try {
-                                    if (row.kind === 'contract')
-                                      await api.deleteContract(row.id);
-                                    else await api.deleteInvoice(row.id);
-                                    await load();
-                                  } catch (e) {
-                                    alert(e.message || String(e));
-                                  }
-                                }}
-                                className="text-rose-600 hover:text-rose-800 font-semibold"
-                              >
-                                刪除
-                              </button>
-                            </>
+                          {row.kind === 'contract' && original && isAdmin ? (
+                            <button
+                              type="button"
+                              onClick={() => setGeneratorContract(original)}
+                              className="text-emerald-600 hover:text-emerald-800 font-semibold"
+                            >
+                              PDF
+                            </button>
                           ) : null}
                         </div>
                         <div className="flex items-center gap-1.5 min-w-[5.5rem] justify-end">
@@ -1002,17 +969,6 @@ export default function ClientDetailPage() {
               })}
             </ul>
           )}
-        </div>
-        <div className="mt-3 pt-3 border-t border-slate-100 flex flex-wrap gap-4 text-sm shrink-0">
-          <Link href="/quotations" className="text-indigo-600 font-semibold hover:text-indigo-800">
-            全部報價單 →
-          </Link>
-          <Link href="/contracts" className="text-indigo-600 font-semibold hover:text-indigo-800">
-            全部合約 →
-          </Link>
-          <Link href="/invoices" className="text-indigo-600 font-semibold hover:text-indigo-800">
-            全部發票 →
-          </Link>
         </div>
       </section>
       </div>
@@ -1036,6 +992,16 @@ export default function ClientDetailPage() {
           else await api.updateQuotation(quotationModal.id, payload);
           await load();
         }}
+        onDelete={
+          quotationModal && quotationModal !== 'create'
+            ? async () => {
+                if (!confirm(`刪除報價單「${quotationModal.quote_number}」？`)) return;
+                await api.deleteQuotation(quotationModal.id);
+                setQuotationModal(null);
+                await load();
+              }
+            : undefined
+        }
       />
 
       <QuotationPreviewModal
@@ -1065,6 +1031,16 @@ export default function ClientDetailPage() {
           else await api.updateContract(contractModal.id, payload);
           await load();
         }}
+        onDelete={
+          contractModal && contractModal !== 'create'
+            ? async () => {
+                if (!confirm(`刪除合約「${contractModal.contract_number}」？`)) return;
+                await api.deleteContract(contractModal.id);
+                setContractModal(null);
+                await load();
+              }
+            : undefined
+        }
       />
 
       <InvoiceFormModal
@@ -1080,6 +1056,16 @@ export default function ClientDetailPage() {
           else await api.updateInvoice(invoiceModal.id, payload);
           await load();
         }}
+        onDelete={
+          invoiceModal && invoiceModal !== 'create'
+            ? async () => {
+                if (!confirm(`刪除發票「${invoiceModal.invoice_number}」？`)) return;
+                await api.deleteInvoice(invoiceModal.id);
+                setInvoiceModal(null);
+                await load();
+              }
+            : undefined
+        }
       />
 
       <ContractGeneratorModal

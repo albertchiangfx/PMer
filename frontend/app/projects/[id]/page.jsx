@@ -5,14 +5,13 @@ import Link from 'next/link';
 import { api } from '../../../lib/api';
 import { notifyScheduleDataChanged } from '../../../lib/dashboard-sync';
 import { validateIntervalWithinProject } from '../../../lib/projectScheduleBounds';
-import { fmtCurrency, statusStyle, statusLabel, fmt, initials } from '../../../lib/utils';
+import { statusLabel } from '../../../lib/utils';
 import TaskCard from '../../../components/TaskCard';
 import Gantt from '../../../components/Gantt';
-import ProjectMilestoneTimeline from '../../../components/ProjectMilestoneTimeline';
 import ProjectGanttFullscreen from '../../../components/ProjectGanttFullscreen';
 import ProjectMilestonesPanel from '../../../components/ProjectMilestonesPanel';
-import ProjectScheduleMobileOverview from '../../../components/ProjectScheduleMobileOverview';
-import ProjectScheduleVerticalTimeline from '../../../components/ProjectScheduleVerticalTimeline';
+import ProjectMilestoneTimeline from '../../../components/ProjectMilestoneTimeline';
+import ProjectPhaseCalendar from '../../../components/ProjectPhaseCalendar';
 import { useIsMobileLayout } from '../../../lib/use-mobile-layout';
 import { useModalEscape } from '../../../lib/use-modal-escape';
 import ModalPortal from '../../../components/ModalPortal';
@@ -22,7 +21,10 @@ import ProjectFormModal, {
   projectToForm,
 } from '../../../components/ProjectFormModal';
 import ClientHubPanel from '../../../components/ClientHubPanel';
+import ClientSchedulePanel from '../../../components/ClientSchedulePanel';
+import ProjectBriefRoom from '../../../components/rooms/ProjectBriefRoom';
 import {
+  pageFrameClass,
   pageFrameHeaderClass,
   pageFrameScrollClass,
 } from '../../../lib/page-layout';
@@ -43,6 +45,14 @@ const TASK_STATUSES = ['todo', 'in-progress', 'review', 'done'];
 /** Embedded Gantt and「展開編輯」share the same visible window so expand does not jump. */
 const PROJECT_GANTT_RANGE_WEEKS = 12;
 const PROJECT_GANTT_PAST_WEEKS = 4;
+
+/** 進專案後的閱讀順序。工作不編號，視覺上比前四個小。 */
+const PROJECT_ROOMS = [
+  { id: 'overview', n: '1', label: '這案' },
+  { id: 'schedule', n: '2', label: '時程' },
+  { id: 'plan', n: '3', label: '階段' },
+  { id: 'client', n: '4', label: '客戶' },
+];
 
 function routeParamId(raw) {
   if (raw == null) return '';
@@ -69,45 +79,63 @@ export default function ProjectDetailPage() {
   const [loading, setLoading] = useState(true);
   const [taskModal, setTaskModal] = useState(null);
   const [allocModalOpen, setAllocModalOpen] = useState(false);
+  const [editingAllocation, setEditingAllocation] = useState(null);
   const [taskForm, setTaskForm] = useState(defaultTaskForm());
   const [allocForm, setAllocForm] = useState(defaultAllocForm());
   const isMobileLayout = useIsMobileLayout();
-  const [tab, setTab] = useState('gantt');
-  const [ganttMode, setGanttMode] = useState('milestones');
+  /** IA: overview | schedule | plan | client | work（舊 gantt/milestones/tasks/team 會對應過來） */
+  const [tab, setTab] = useState('overview');
+  const [briefBusy, setBriefBusy] = useState(false);
+  /** phases = 階段時間軸；month = 月曆；members = 成員分配 */
+  const [scheduleLens, setScheduleLens] = useState('phases');
   const [ganttExpanded, setGanttExpanded] = useState(false);
   const expandGanttBtnRef = useRef(null);
   const [projDropdownOpen, setProjDropdownOpen] = useState(false);
   const projDropdownRef = useRef(null);
   const [clients, setClients] = useState([]);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [editForm, setEditForm] = useState(defaultProjectForm());
   const [editBusy, setEditBusy] = useState(false);
 
+  function selectTab(next) {
+    setTab(next);
+    if (!id) return;
+    const params = new URLSearchParams(searchParams?.toString() || '');
+    params.set('tab', next);
+    router.replace(`/projects/${encodeURIComponent(id)}?${params.toString()}`, { scroll: false });
+  }
+
+  function normalizeProjectTab(raw) {
+    const map = {
+      overview: 'overview',
+      plan: 'plan',
+      milestones: 'plan',
+      schedule: 'schedule',
+      gantt: 'schedule',
+      team: 'schedule',
+      client: 'client',
+      work: 'work',
+      tasks: 'work',
+    };
+    return map[raw] || null;
+  }
+
   useEffect(() => {
     const qTab = searchParams?.get('tab');
-    const allowed = new Set(['gantt', 'milestones', 'client', 'team', 'tasks', 'schedule']);
-    if (qTab && allowed.has(qTab)) {
-      if (qTab === 'schedule' && !isMobileLayout) {
-        setTab('gantt');
-        return;
-      }
-      if (qTab === 'gantt' && isMobileLayout) {
-        setTab('schedule');
-        return;
-      }
-      setTab(qTab);
+    const normalized = normalizeProjectTab(qTab);
+    if (normalized) {
+      setTab(normalized);
       return;
     }
-    setTab(isMobileLayout ? 'schedule' : 'gantt');
-  }, [id, isMobileLayout, searchParams]);
+    setTab('overview');
+  }, [id, searchParams]);
+
+  const visibleTab = tab === 'client' && !isAdmin ? 'overview' : tab;
 
   useEffect(() => {
-    if (!isMobileLayout && tab === 'schedule') setTab('gantt');
-  }, [isMobileLayout, tab]);
-
-  useEffect(() => {
-    if (tab !== 'gantt' || isMobileLayout) setGanttExpanded(false);
-  }, [tab, isMobileLayout]);
+    if (visibleTab !== 'schedule' || isMobileLayout) setGanttExpanded(false);
+  }, [visibleTab, isMobileLayout]);
 
   function defaultTaskForm() {
     return {
@@ -142,13 +170,14 @@ export default function ProjectDetailPage() {
 
   const load = useCallback(async () => {
     if (!id) return;
-    const [proj, taskList, memberList, allocs, projList, clientList] = await Promise.all([
+    const [proj, taskList, memberList, allocs, projList, clientList, me] = await Promise.all([
       api.getProject(id),
       api.getTasks({ project_id: id }),
       api.getTeamMembers(),
       api.getProjectAllocations(id),
       api.getProjects(),
-      api.getClients(),
+      api.getClients().catch(() => []),
+      api.me().catch(() => null),
     ]);
     setProject(proj);
     setTasks(taskList);
@@ -156,12 +185,40 @@ export default function ProjectDetailPage() {
     setProjectAllocations(allocs);
     setAllProjects(projList);
     setClients(Array.isArray(clientList) ? clientList : []);
+    setIsAdmin(me?.role === 'admin');
   }, [id]);
 
   const openEditProject = () => {
     if (!project) return;
     setEditForm(projectToForm(project));
     setEditOpen(true);
+  };
+
+  const saveBrief = async ({ goal, description }) => {
+    if (!id || !project) return;
+    const form = {
+      ...projectToForm(project),
+      name: project.name || '',
+      client_id: project.client_id || '',
+      budget: project.budget ?? '',
+      status: project.status || 'planning',
+      start_date: sliceProjectYmd(project.start_date),
+      end_date: sliceProjectYmd(project.end_date),
+      color: project.color || '#6366f1',
+      goal: goal ?? '',
+      description: description ?? '',
+    };
+    try {
+      setBriefBusy(true);
+      await api.updateProject(id, projectFormToPayload(form));
+      await load();
+      notifyScheduleDataChanged();
+    } catch (err) {
+      alert(err?.message || String(err));
+      throw err;
+    } finally {
+      setBriefBusy(false);
+    }
   };
 
   const saveProjectEdit = async (e) => {
@@ -201,8 +258,8 @@ export default function ProjectDetailPage() {
     const syncHash = () => {
       if (typeof window === 'undefined') return;
       const h = window.location.hash;
-      if (h === '#milestones') setTab('milestones');
-      else if (h === '#tasks') setTab('tasks');
+      if (h === '#milestones') setTab('plan');
+      else if (h === '#tasks') setTab('work');
     };
     syncHash();
     window.addEventListener('hashchange', syncHash);
@@ -280,6 +337,7 @@ export default function ProjectDetailPage() {
     if (!confirm(`刪除任務「${t.name}」？`)) return;
     try {
       await api.deleteTask(t.id);
+      setTaskModal(null);
       await load();
       notifyScheduleDataChanged();
     } catch (err) {
@@ -306,24 +364,60 @@ export default function ProjectDetailPage() {
       }
     }
     try {
-      await api.createAllocation({
+      const payload = {
         project_id: id,
         member_id: allocForm.member_id,
         start_date: allocForm.start_date,
         end_date: allocForm.end_date,
         notes: allocForm.notes || undefined,
-      });
+      };
+      const saved = editingAllocation?.id
+        ? await api.updateAllocation(editingAllocation.id, payload)
+        : await api.createAllocation(payload);
       setAllocModalOpen(false);
+      setEditingAllocation(null);
       setAllocForm(defaultAllocForm());
+      notifyScheduleDataChanged();
       load();
+      if (saved?.conflicts?.length) {
+        const names = saved.conflicts
+          .map((c) => c.project_name || c.task_name || '另一筆分配')
+          .join('、');
+        alert(`已存。這段日子和別的案子重疊：${names}`);
+      }
     } catch (err) {
       if (err.data?.conflicts?.length) {
         alert(
-          `時程衝突：${err.data.conflicts.map((c) => c.project_name || c.task_name || '分配').join('、')}`
+          `這段日子和別的案子撞期：${err.data.conflicts.map((c) => c.project_name || c.task_name || '另一筆分配').join('、')}`
         );
       } else {
         alert(err.message || '建立失敗');
       }
+    }
+  };
+
+  const openAllocationEditor = (a) => {
+    setEditingAllocation(a);
+    setAllocForm({
+      member_id: String(a.member_id || a.team_member_id || ''),
+      start_date: String(a.start_date || '').slice(0, 10),
+      end_date: String(a.end_date || '').slice(0, 10),
+      notes: a.notes || '',
+    });
+    setAllocModalOpen(true);
+  };
+
+  const deleteEditingAllocation = async () => {
+    if (!editingAllocation?.id) return;
+    if (!confirm('刪除這筆時間分配？')) return;
+    try {
+      await api.deleteAllocation(editingAllocation.id);
+      setAllocModalOpen(false);
+      setEditingAllocation(null);
+      notifyScheduleDataChanged();
+      load();
+    } catch (err) {
+      alert(err.message || '刪除失敗');
     }
   };
 
@@ -340,10 +434,8 @@ export default function ProjectDetailPage() {
     );
   if (!project) return <div className="p-8 text-gray-400">找不到專案</div>;
 
-  const s = statusStyle(project.status);
-
   return (
-    <div className="px-1 py-2 md:p-0 w-full max-w-full mx-auto animate-fade-in flex flex-col flex-1 min-h-0 min-w-0 overflow-hidden max-sm:overflow-y-auto">
+    <div className={pageFrameClass}>
       <div className={pageFrameHeaderClass}>
       {/* Breadcrumb — current project name is a dropdown that lets you switch
           to another project without going back to the projects list. */}
@@ -429,119 +521,66 @@ export default function ProjectDetailPage() {
       </div>
 
       {/* Header（較緊湊約 90%） */}
-      <div className="bg-white rounded-2xl md:rounded-apple-xl shadow-apple p-3.5 md:p-5 mb-3 md:mb-4">
+      <div className="mb-4 border-b border-[var(--line)] pb-4">
         <div className="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
-          <div className="flex items-start gap-2.5 md:gap-3 min-w-0 flex-1">
-            <div
-              className="w-1.5 md:w-2.5 h-12 md:h-14 rounded-full shrink-0"
-              style={{ backgroundColor: project.color || '#6366f1' }}
-            />
-            <div className="min-w-0 flex-1">
-              <h1 className="text-lg md:text-xl font-bold text-gray-900 leading-snug break-words">
-                {project.name}
-              </h1>
-              <p className="text-gray-400 text-[12px] md:text-[13px] mt-0.5 break-words">
-                {project.client_name || '無客戶'}{' '}
-                {project.client_email && `· ${project.client_email}`}
-              </p>
-              {project.description && (
-                <p className="text-gray-600 text-[12px] md:text-[13px] mt-1.5 leading-relaxed break-words">
-                  {project.description}
-                </p>
-              )}
-            </div>
+          <div className="min-w-0 flex-1">
+            <h1 className="text-lg font-medium text-[var(--ink)] leading-snug break-words">
+              {project.name}
+            </h1>
+            <p className="text-[var(--mist)] text-sm mt-3 break-words">
+              {project.client_name || '無客戶'}
+              {project.client_email ? ` · ${project.client_email}` : ''}
+              {` · ${statusLabel(project.status)}`}
+            </p>
           </div>
-          <div className="flex items-center gap-2 shrink-0 md:pt-0.5">
+          <div className="flex items-center gap-2 shrink-0 md:pt-1">
             <button
               type="button"
               onClick={openEditProject}
-              className="px-3 py-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 rounded-apple hover:bg-indigo-100 transition-colors"
+              className="text-sm text-[var(--mist)] hover:text-[var(--ink)]"
             >
               編輯
             </button>
-            <span
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1 md:px-3 md:py-1.5 rounded-full text-xs font-semibold ${s.bg} ${s.text}`}
-            >
-              <span className={`w-2 h-2 rounded-full ${s.dot}`} />
-              {statusLabel(project.status)}
-            </span>
           </div>
         </div>
-
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-3 mt-3 pt-3 md:mt-5 md:pt-5 border-t border-gray-100">
-          <Stat label="預算" value={project.budget ? fmtCurrency(project.budget) : '—'} />
-          <Stat label="任務" value={tasks.length} />
-          <Stat label="開始" value={fmt(project.start_date)} />
-          <Stat label="結束" value={fmt(project.end_date)} />
-        </div>
       </div>
 
-      {/* Tabs — 桌機（維持原順序與預設） */}
-      <div className="hidden md:flex gap-1 mb-3 bg-white p-1.5 rounded-apple shadow-apple-sm w-fit flex-wrap">
-        {[
-          ['gantt', '甘特圖'],
-          ['milestones', '項目'],
-          ['client', '客戶協作'],
-          ['team', '成員'],
-          ['tasks', '任務'],
-        ].map(([k, label]) => (
-          <button
-            key={k}
-            type="button"
-            onClick={() => setTab(k)}
-            className={`px-4 py-1.5 rounded-lg text-sm font-medium transition-all ${tab === k ? 'bg-indigo-600 text-white shadow-apple-sm' : 'text-gray-500 hover:text-gray-700'}`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-
-      {/* Tabs — 手機 */}
-      <div className="flex md:hidden gap-0.5 mb-3 bg-white p-0.5 rounded-xl shadow-apple-sm w-full overflow-x-auto">
-        {[
-          ['schedule', '時程總覽'],
-          ['milestones', '項目'],
-          ['client', '客戶協作'],
-          ['team', '成員'],
-          ['tasks', '任務'],
-          ['gantt', '時程預覽'],
-        ].map(([k, label]) => (
-          <button
-            key={k}
-            type="button"
-            onClick={() => setTab(k)}
-            className={`px-3 py-2 rounded-lg text-sm font-medium whitespace-nowrap shrink-0 transition-all ${tab === k ? 'bg-indigo-600 text-white' : 'text-gray-500'}`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      <ProjectRoomNav tab={visibleTab} onSelect={selectTab} isAdmin={isAdmin} />
       </div>
 
       <div
-        className={`flex flex-col flex-1 min-h-0 ${
-          tab === 'milestones' || tab === 'gantt' ? 'overflow-hidden' : pageFrameScrollClass
+        className={`flex flex-col ${
+          visibleTab === 'plan' ? 'flex-1 min-h-0 overflow-hidden' : pageFrameScrollClass
         }`}
       >
-      {tab === 'schedule' && isMobileLayout && (
-        <ProjectScheduleMobileOverview projectId={id} project={project} />
+      {visibleTab === 'overview' && (
+        <div className="max-w-3xl py-2">
+          <ProjectBriefRoom
+            project={project}
+            saving={briefBusy}
+            onSave={saveBrief}
+            onOpenSchedule={() => selectTab('schedule')}
+          />
+        </div>
       )}
 
-      {tab === 'client' && (
+      {visibleTab === 'client' && (
         <div
           id="client-hub"
-          className="surface rounded-2xl md:rounded-[22px] p-3.5 md:p-6 shadow-apple-sm scroll-mt-24"
+          className="surface rounded-2xl md:rounded-[22px] p-3.5 md:p-6 shadow-apple-sm scroll-mt-24 space-y-6"
         >
+          <ClientSchedulePanel projectId={id} project={project} />
           <ClientHubPanel
             projectId={id}
             projectName={project.name}
             projectColor={project.color}
             clientName={project.client_name}
+            clientId={project.client_id}
           />
         </div>
       )}
 
-      {tab === 'milestones' && (
+      {visibleTab === 'plan' && (
         <div
           id="milestones"
           className="surface rounded-2xl md:rounded-[22px] p-3.5 md:p-6 shadow-apple-sm scroll-mt-24 relative z-[5] isolate flex flex-col flex-1 min-h-0 overflow-hidden"
@@ -549,18 +588,14 @@ export default function ProjectDetailPage() {
         >
           <div className="shrink-0 flex flex-wrap items-start justify-between gap-3 mb-4">
             <div>
-              <h2 className="text-base font-semibold text-gray-900">專案項目</h2>
-              <p className="text-xs text-gray-500 mt-1">
-                套用公版、調整順序與勾選完成度會反映在 Dashboard「Tasks
-                overview」與本頁「專案」列表的進度條上。
-              </p>
+              <h2 className="text-base font-semibold text-gray-900">階段</h2>
             </div>
           </div>
           <ProjectMilestonesPanel projectId={id} projectName={project.name} />
         </div>
       )}
 
-      {tab === 'tasks' && (
+      {visibleTab === 'work' && (
         <div id="tasks" className="scroll-mt-24">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-base font-semibold text-gray-900">任務清單</h2>
@@ -596,7 +631,6 @@ export default function ProjectDetailPage() {
                     });
                     setTaskModal(t);
                   }}
-                  onDelete={delTask}
                 />
               </div>
             ))}
@@ -609,141 +643,100 @@ export default function ProjectDetailPage() {
         </div>
       )}
 
-      {tab === 'team' && (
-        <div>
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-base font-semibold text-gray-900">成員分配（依專案）</h2>
-            <button
-              type="button"
-              onClick={() => {
-                setAllocForm(defaultAllocForm());
-                setAllocModalOpen(true);
-              }}
-              className="text-sm bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-apple font-medium transition-colors"
-            >
-              + 新增分配
-            </button>
-          </div>
-          <div className="space-y-2">
-            {projectAllocations.map((a) => (
-              <div
-                key={a.id}
-                className="surface rounded-xl md:rounded-[18px] flex flex-wrap items-center gap-3 md:gap-4 px-2.5 py-2.5 md:px-4 md:py-3"
-              >
-                <div className="flex items-center gap-2 min-w-0">
-                  <div
-                    className="w-8 h-8 rounded-full flex items-center justify-center text-white text-[11px] font-semibold shrink-0"
-                    style={{ backgroundColor: a.avatar_color || '#6366f1' }}
-                  >
-                    {initials(a.member_name || '')}
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold text-slate-900 truncate">{a.member_name}</p>
-                    <p className="text-[11px] text-slate-500 truncate">
-                      {fmt(a.start_date)} — {fmt(a.end_date)}
-                    </p>
-                  </div>
-                </div>
-                {a.notes && (
-                  <p className="text-xs text-slate-600 flex-1 min-w-[160px]">{a.notes}</p>
-                )}
+      {visibleTab === 'schedule' && (
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+              {[
+                ['phases', '時間軸'],
+                ['month', '月曆'],
+                ['members', '成員'],
+              ].map(([k, label]) => (
                 <button
+                  key={k}
                   type="button"
-                  onClick={async () => {
-                    if (!confirm('刪除此筆時間分配？')) return;
-                    await api.deleteAllocation(a.id);
-                    load();
-                  }}
-                  className="text-xs text-rose-600 hover:text-rose-700 font-medium ml-auto"
-                >
-                  刪除
-                </button>
-              </div>
-            ))}
-            {projectAllocations.length === 0 && (
-              <div className="surface rounded-[18px] py-12 text-center text-sm text-slate-400">
-                尚無分配，請按「新增分配」或使用甘特圖拖拉調整。
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-
-      {tab === 'gantt' && (
-        <>
-          <div className="hidden md:flex flex-col flex-1 min-h-0 gap-3 overflow-hidden">
-            <div className="shrink-0 flex flex-wrap items-center gap-2">
-              <div className="inline-flex rounded-xl border border-slate-200/90 bg-white/80 p-1 shadow-sm w-fit">
-                <button
-                  type="button"
-                  onClick={() => setGanttMode('milestones')}
-                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-                    ganttMode === 'milestones'
-                      ? 'bg-indigo-600 text-white shadow-sm'
-                      : 'text-slate-600 hover:text-slate-900'
+                  onClick={() => setScheduleLens(k)}
+                  className={`border-b pb-0.5 text-sm ${
+                    scheduleLens === k
+                      ? 'border-slate-900 font-semibold text-slate-900'
+                      : 'border-transparent font-medium text-slate-400 hover:text-slate-600'
                   }`}
                 >
-                  項目時程
+                  {label}
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setGanttMode('members')}
-                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-                    ganttMode === 'members'
-                      ? 'bg-indigo-600 text-white shadow-sm'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  成員分配
-                </button>
-              </div>
-              <button
-                ref={expandGanttBtnRef}
-                type="button"
-                onClick={() => setGanttExpanded(true)}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-2 text-sm font-medium text-indigo-800 shadow-sm hover:bg-indigo-100"
-                title="以滿視窗編輯甘特圖"
-              >
-                <IconExpandGantt className="h-4 w-4" />
-                展開編輯
-              </button>
+              ))}
             </div>
+            {scheduleLens === 'members' ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingAllocation(null);
+                  setAllocForm(defaultAllocForm());
+                  setAllocModalOpen(true);
+                }}
+                className="text-sm bg-slate-900 hover:bg-slate-800 text-white px-3 py-2 rounded-xl font-medium"
+              >
+                + 新增分配
+              </button>
+            ) : null}
+          </div>
 
-            <div className="flex-1 min-h-0 overflow-hidden">
-              {ganttExpanded ? (
-                <div className="h-full min-h-0 flex items-center justify-center rounded-[18px] bg-slate-50/80">
-                  <p className="text-xs text-slate-400 px-4 text-center leading-relaxed">
-                    甘特圖已在展開編輯視窗開啟
-                  </p>
-                </div>
-              ) : ganttMode === 'members' ? (
+          {scheduleLens === 'phases' ? (
+            <ProjectMilestoneTimeline
+              projectId={id}
+              project={project}
+              rangeWeeks={PROJECT_GANTT_RANGE_WEEKS}
+              pastWeeks={PROJECT_GANTT_PAST_WEEKS}
+              onProjectDatesSaved={() => load()}
+            />
+          ) : null}
+          {scheduleLens === 'month' ? <ProjectPhaseCalendar project={project} /> : null}
+          {scheduleLens === 'members' ? (
+            isMobileLayout ? (
+              <ul className="space-y-2">
+                {projectAllocations.length === 0 ? (
+                  <li className="rounded-xl bg-white p-6 text-center text-sm text-slate-500">
+                    尚無分配。按「新增分配」指定成員與日期。
+                  </li>
+                ) : (
+                  projectAllocations.map((a) => {
+                    const member = members.find(
+                      (m) => String(m.id) === String(a.member_id || a.team_member_id)
+                    );
+                    return (
+                      <li key={a.id}>
+                        <button
+                          type="button"
+                          onClick={() => openAllocationEditor(a)}
+                          className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-left"
+                        >
+                          <p className="text-sm font-semibold text-slate-900">{member?.name || '未指定成員'}</p>
+                          <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
+                            {String(a.start_date || '').slice(0, 10) || '—'} → {String(a.end_date || '').slice(0, 10) || '—'}
+                          </p>
+                        </button>
+                      </li>
+                    );
+                  })
+                )}
+              </ul>
+            ) : (
+              <div className="min-h-[280px]">
                 <Gantt
                   embedded
                   members={members}
                   allocations={projectAllocations}
                   onUpdate={load}
                   rangeWeeks={PROJECT_GANTT_RANGE_WEEKS}
-                  showRowDelete
+                  onBarClick={openAllocationEditor}
                   lockMemberRowOnMove
                   labelColumnTitle="成員"
                   scheduleBoundaryForAllocation={scheduleBoundaryForAllocation}
                 />
-              ) : (
-                <ProjectMilestoneTimeline
-                  projectId={id}
-                  project={project}
-                  rangeWeeks={PROJECT_GANTT_RANGE_WEEKS}
-                  pastWeeks={PROJECT_GANTT_PAST_WEEKS}
-                  onProjectDatesSaved={() => load()}
-                />
-              )}
-            </div>
-          </div>
-
-          <div className="md:hidden">
-            <ProjectScheduleVerticalTimeline projectId={id} project={project} />
-          </div>
-        </>
+              </div>
+            )
+          ) : null}
+        </div>
       )}
       </div>
 
@@ -754,8 +747,8 @@ export default function ProjectDetailPage() {
         projectId={id}
         project={project}
         projectName={project?.name}
-        ganttMode={ganttMode}
-        onGanttModeChange={setGanttMode}
+        ganttMode="members"
+        allocationOnly
         members={members}
         allocations={projectAllocations}
         onAllocationsUpdate={load}
@@ -764,6 +757,7 @@ export default function ProjectDetailPage() {
         rangeWeeks={PROJECT_GANTT_RANGE_WEEKS}
         pastWeeks={PROJECT_GANTT_PAST_WEEKS}
         emptyHint="尚無時間分配，請關閉後在專案頁按『新增分配』。"
+        onBarClick={openAllocationEditor}
       />
 
       {/* Task Modal */}
@@ -861,13 +855,30 @@ export default function ProjectDetailPage() {
                 取消
               </button>
             </div>
+            {taskModal !== 'create' ? (
+              <div className="pt-3 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => delTask(taskModal)}
+                  className="text-xs font-semibold text-rose-600 hover:text-rose-700"
+                >
+                  刪除這個任務
+                </button>
+              </div>
+            ) : null}
           </form>
         </Modal>
       )}
 
       {/* Project allocation modal */}
       {allocModalOpen && (
-        <Modal title="新增專案時間分配" onClose={() => setAllocModalOpen(false)}>
+        <Modal
+          title={editingAllocation ? '修改分配日期' : '新增專案時間分配'}
+          onClose={() => {
+            setAllocModalOpen(false);
+            setEditingAllocation(null);
+          }}
+        >
           <form onSubmit={saveProjectAlloc} className="space-y-4">
             <div>
               <Label>成員 *</Label>
@@ -912,9 +923,9 @@ export default function ProjectDetailPage() {
             <div className="flex gap-3 pt-2">
               <button
                 type="submit"
-                className="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium py-2.5 rounded-apple"
+                className="flex-1 bg-slate-800 hover:bg-slate-900 text-white text-sm font-medium py-2.5 rounded-apple"
               >
-                建立
+                {editingAllocation ? '儲存' : '建立'}
               </button>
               <button
                 type="button"
@@ -924,6 +935,17 @@ export default function ProjectDetailPage() {
                 取消
               </button>
             </div>
+            {editingAllocation ? (
+              <div className="pt-3 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={deleteEditingAllocation}
+                  className="text-xs font-semibold text-rose-600 hover:text-rose-700"
+                >
+                  刪除這筆分配
+                </button>
+              </div>
+            ) : null}
           </form>
         </Modal>
       )}
@@ -938,18 +960,55 @@ export default function ProjectDetailPage() {
           saveBusy={editBusy}
           onClose={() => setEditOpen(false)}
           onSubmit={saveProjectEdit}
+          onDelete={async () => {
+            if (!confirm(`刪除專案「${project.name}」？此動作無法還原。`)) return;
+            await api.deleteProject(id);
+            router.push('/projects');
+          }}
         />
       )}
     </div>
   );
 }
 
-function Stat({ label, value }) {
+function ProjectRoomNav({ tab, onSelect, isAdmin }) {
+  const rooms = isAdmin ? PROJECT_ROOMS : PROJECT_ROOMS.filter((room) => room.id !== 'client');
   return (
-    <div>
-      <p className="text-xs text-gray-400">{label}</p>
-      <p className="text-base font-semibold text-gray-900 mt-0.5">{value}</p>
-    </div>
+    <nav aria-label="專案閱讀順序" className="mb-4 md:mb-5">
+      <div className="flex items-baseline gap-x-5 gap-y-2 overflow-x-auto pb-0.5">
+        {rooms.map((room) => {
+          const on = tab === room.id;
+          return (
+            <button
+              key={room.id}
+              type="button"
+              onClick={() => onSelect(room.id)}
+              className={`shrink-0 whitespace-nowrap border-b pb-1 bg-transparent ${
+                on
+                  ? 'border-[var(--ember)] text-[var(--ink)]'
+                  : 'border-transparent text-[var(--mist)] hover:text-[var(--ink)]'
+              }`}
+            >
+              <span className="mr-1.5 text-xs tabular-nums">{room.n}</span>
+              <span className={`text-[15px] md:text-base ${on ? 'font-semibold' : 'font-medium'}`}>
+                {room.label}
+              </span>
+            </button>
+          );
+        })}
+        <button
+          type="button"
+          onClick={() => onSelect('work')}
+          className={`ml-1 shrink-0 whitespace-nowrap border-b pb-1 bg-transparent text-[13px] md:text-sm ${
+            tab === 'work'
+              ? 'border-[var(--ember)] text-[var(--ink)] font-semibold'
+              : 'border-transparent text-[var(--mist)] font-medium hover:text-[var(--ink)]'
+          }`}
+        >
+          工作
+        </button>
+      </div>
+    </nav>
   );
 }
 
@@ -978,7 +1037,7 @@ function Modal({ title, onClose, children }) {
   return (
     <ModalPortal>
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop animate-fade-in"
+      className="fixed inset-0 z-[260] flex items-center justify-center p-4 modal-backdrop animate-fade-in"
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
       <div className="bg-white rounded-apple-xl shadow-apple-xl w-full max-w-lg max-h-[90vh] overflow-y-auto animate-slide-up">
