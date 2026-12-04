@@ -19,3 +19,6 @@ Desktop.ini
 
 # Misc
 *.log
+
+# Database dumps (contain production data)
+backups/
