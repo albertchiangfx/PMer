@@ -1,8 +1,11 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import useSWR from 'swr';
+import * as Popover from '@radix-ui/react-popover';
+import { ChevronLeft, ChevronRight, Plus, Lock, Users, Trash2 } from 'lucide-react';
 import {
-    addMonths,
+  addMonths,
   differenceInCalendarDays,
   eachDayOfInterval,
   endOfMonth,
@@ -14,37 +17,41 @@ import {
   startOfMonth,
   startOfWeek,
 } from 'date-fns';
+import { api } from '../lib/api';
 
 const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六'];
+const MAX_LANES = 4;
+const MAX_SINGLES = 3;
+const REMINDER_COLOR = { personal: '#8fa3c4', team: '#1f3a68' };
 
 function ymd(d) {
   return format(d, 'yyyy-MM-dd');
 }
+const d10 = (v) => String(v || '').slice(0, 10);
+const md = (v) => d10(v).slice(5).replace('-', '/');
 
-const MAX_LANES = 4;
-
-/**
- * 把事件切成「每週一段」並分配泳道（Google / Apple 月曆做法）：
- * 同一件事在一週內只畫一條橫跨的長條，名字只寫一次。
- */
-function layoutWeek(weekDays, events) {
+/** 多天的事：每週切一段、分泳道（Apple / Google 月曆做法），一週內只寫一次名字。 */
+function layoutWeek(weekDays, spans) {
   const wStart = ymd(weekDays[0]);
   const wEnd = ymd(weekDays[6]);
-  const segs = events
-    .filter((ev) => ev.start && ev.end && String(ev.start).slice(0, 10) <= wEnd && String(ev.end).slice(0, 10) >= wStart)
+  const segs = spans
+    .filter((ev) => d10(ev.start) <= wEnd && d10(ev.end) >= wStart)
     .map((ev) => {
-      const s = String(ev.start).slice(0, 10);
-      const e = String(ev.end).slice(0, 10);
-      const from = s < wStart ? 0 : differenceInCalendarDays(parseISO(s), weekDays[0]);
-      const to = e > wEnd ? 6 : differenceInCalendarDays(parseISO(e), weekDays[0]);
-      return { ev, from, to, contL: s < wStart, contR: e > wEnd };
+      const s = d10(ev.start);
+      const e = d10(ev.end);
+      return {
+        ev,
+        from: s < wStart ? 0 : differenceInCalendarDays(parseISO(s), weekDays[0]),
+        to: e > wEnd ? 6 : differenceInCalendarDays(parseISO(e), weekDays[0]),
+        contL: s < wStart,
+        contR: e > wEnd,
+      };
     })
-    // 依原始開始日排：跨週的長案每週都留在同一條泳道附近，不會跳來跳去
     .sort(
       (a, b) =>
         a.from - b.from ||
-        String(a.ev.start).localeCompare(String(b.ev.start)) ||
-        String(b.ev.end).localeCompare(String(a.ev.end))
+        d10(a.ev.start).localeCompare(d10(b.ev.start)) ||
+        d10(b.ev.end).localeCompare(d10(a.ev.end))
     );
   const lanes = [];
   for (const seg of segs) {
@@ -58,25 +65,20 @@ function layoutWeek(weekDays, events) {
   return { segs, laneCount: lanes.length };
 }
 
-function barStyle(color, seg) {
-  const c = color || 'var(--accent-mist)';
-  const r = 6;
-  return {
-    background: `color-mix(in srgb, ${c} 24%, rgba(255,255,255,0.9))`,
-    boxShadow: seg.contL ? 'none' : `inset 3px 0 0 ${c}`,
-    WebkitMaskImage: seg.contL ? 'linear-gradient(90deg, rgba(0,0,0,0.35), #000 18px)' : undefined,
-    maskImage: seg.contL ? 'linear-gradient(90deg, rgba(0,0,0,0.35), #000 18px)' : undefined,
-    borderTopLeftRadius: seg.contL ? 0 : r,
-    borderBottomLeftRadius: seg.contL ? 0 : r,
-    borderTopRightRadius: seg.contR ? 0 : r,
-    borderBottomRightRadius: seg.contR ? 0 : r,
-    color: 'var(--ink)',
-  };
+function tint(c, pct) {
+  return `color-mix(in srgb, ${c} ${pct}%, white)`;
+}
+function deepen(c) {
+  return `color-mix(in srgb, ${c} 62%, #16213a)`;
 }
 
+const EMPTY_FORM = { title: '', start: '', end: '', time: '', scope: 'personal' };
+
 /**
- * 月曆：點色塊改這一段的日期。不拖曳。
- * 視覺對齊 VISUAL_DIRECTION：霧玻璃面板坐在冷灰 substrate 上。
+ * 月曆（Apple 月檢視的讀法）：
+ * - 日期在右上；週末淡灰底；國定假日寫在日期左邊。
+ * - 多天的事 = 一條淡色橫條；單天的事 = 一行「色條＋名稱＋時間」。
+ * - showReminders：點空白處直接加「跟專案無關」的事項／提醒（預設只有自己看得到）。
  */
 export default function ScheduleMonthCalendar({
   events = [],
@@ -84,6 +86,8 @@ export default function ScheduleMonthCalendar({
   onDelete,
   readOnly = false,
   emptyLabel = '這個月沒有排程',
+  showReminders = false,
+  showHolidays = false,
 }) {
   const [cursor, setCursor] = useState(() => startOfMonth(new Date()));
   const [editing, setEditing] = useState(null);
@@ -91,26 +95,125 @@ export default function ScheduleMonthCalendar({
   const [busy, setBusy] = useState(false);
   const [openWeeks, setOpenWeeks] = useState(() => new Set());
   const [dateError, setDateError] = useState('');
+  // 浮動小窗：{ day, ev? }，ev 有值 = 編輯提醒
+  const [pop, setPop] = useState(null);
+  const [form, setForm] = useState(EMPTY_FORM);
+  const [formError, setFormError] = useState('');
 
   const days = useMemo(() => {
     const start = startOfWeek(startOfMonth(cursor), { weekStartsOn: 0 });
     const end = endOfWeek(endOfMonth(cursor), { weekStartsOn: 0 });
     return eachDayOfInterval({ start, end });
   }, [cursor]);
+  const rangeFrom = ymd(days[0]);
+  const rangeTo = ymd(days[days.length - 1]);
+
+  const { data: reminders = [], mutate: mutateReminders } = useSWR(
+    showReminders ? ['calendar-events', rangeFrom, rangeTo] : null,
+    () => api.getCalendarEvents({ from: rangeFrom, to: rangeTo })
+  );
+
+  const years = [...new Set([rangeFrom.slice(0, 4), rangeTo.slice(0, 4)])];
+  const { data: holidays = [] } = useSWR(
+    showHolidays ? ['tw-holidays', ...years] : null,
+    async () => (await Promise.all(years.map((y) => api.getPublicHolidays({ year: y, countries: ['TW'] }).catch(() => [])))).flat()
+  );
+  const holidayByDay = useMemo(() => {
+    const m = new Map();
+    for (const h of holidays) {
+      const name = h?.localName || h?.name;
+      // 一般週末也被標成「國定假日」→ 不寫，只留真正有名字的節日
+      if (h?.date && name && name !== '國定假日' && !m.has(d10(h.date))) m.set(d10(h.date), name);
+    }
+    return m;
+  }, [holidays]);
+
+  const allEvents = useMemo(() => {
+    const rs = reminders.map((r) => ({
+      id: `r-${r.id}`,
+      rid: r.id,
+      title: r.title,
+      start: d10(r.start_date),
+      end: d10(r.end_date),
+      time: r.start_time || '',
+      color: REMINDER_COLOR[r.scope] || REMINDER_COLOR.personal,
+      kind: 'reminder',
+      scope: r.scope,
+      mine: r.mine,
+      owner: r.owner_name,
+    }));
+    return [...events.filter((e) => e.start && e.end), ...rs];
+  }, [events, reminders]);
 
   const weeks = useMemo(() => {
+    const spans = allEvents.filter((e) => d10(e.start) !== d10(e.end));
+    const singles = allEvents.filter((e) => d10(e.start) === d10(e.end));
     const out = [];
     for (let i = 0; i < days.length; i += 7) {
       const wd = days.slice(i, i + 7);
-      out.push({ key: ymd(wd[0]), days: wd, ...layoutWeek(wd, events) });
+      const singlesByDay = wd.map((d) =>
+        singles
+          .filter((e) => d10(e.start) === ymd(d))
+          .sort((a, b) => (a.time || '').localeCompare(b.time || ''))
+      );
+      out.push({ key: ymd(wd[0]), days: wd, singlesByDay, ...layoutWeek(wd, spans) });
     }
     return out;
-  }, [days, events]);
+  }, [days, allEvents]);
 
   const openEditor = (ev) => {
     setEditing(ev);
     setDateError('');
-    setDraft({ start: String(ev.start).slice(0, 10), end: String(ev.end).slice(0, 10) });
+    setDraft({ start: d10(ev.start), end: d10(ev.end) });
+  };
+
+  const openNew = (day) => {
+    if (!showReminders) return;
+    setForm({ ...EMPTY_FORM, start: day, end: day });
+    setFormError('');
+    setPop({ day });
+  };
+  const openReminder = (ev, anchorDay) => {
+    setForm({ title: ev.title, start: ev.start, end: ev.end, time: ev.time || '', scope: ev.scope || 'personal' });
+    setFormError('');
+    setPop({ day: anchorDay, ev });
+  };
+  const clickEvent = (ev, anchorDay) => {
+    if (ev.kind === 'reminder') openReminder(ev, anchorDay);
+    else if (!readOnly) openEditor(ev);
+  };
+
+  const saveReminder = async () => {
+    const title = form.title.trim();
+    if (!title) return setFormError('寫一下是什麼事');
+    if (!form.start) return setFormError('選一個日期');
+    const end = form.end || form.start;
+    if (end < form.start) return setFormError('結束日不能早於開始日');
+    const body = { title, start_date: form.start, end_date: end, start_time: form.time || null, scope: form.scope };
+    setBusy(true);
+    try {
+      if (pop?.ev) await api.updateCalendarEvent(pop.ev.rid, body);
+      else await api.createCalendarEvent(body);
+      await mutateReminders();
+      setPop(null);
+    } catch (err) {
+      setFormError(err?.message || '沒有存進去');
+    } finally {
+      setBusy(false);
+    }
+  };
+  const deleteReminder = async () => {
+    if (!pop?.ev || !confirm(`刪除「${pop.ev.title}」？`)) return;
+    setBusy(true);
+    try {
+      await api.deleteCalendarEvent(pop.ev.rid);
+      await mutateReminders();
+      setPop(null);
+    } catch (err) {
+      setFormError(err?.message || '刪除失敗');
+    } finally {
+      setBusy(false);
+    }
   };
 
   const commit = async (ev, start, end) => {
@@ -131,200 +234,399 @@ export default function ScheduleMonthCalendar({
     }
   };
 
+  const toggleWeek = (key) =>
+    setOpenWeeks((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+
+  const popDayItems = pop && !pop.ev ? allEvents.filter((e) => d10(e.start) <= pop.day && d10(e.end) >= pop.day) : [];
+
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <h3 className="text-[24px] leading-none tracking-[-0.02em] text-[var(--ink)] tabular-nums">
+          <span className="font-semibold">{format(cursor, 'M月')}</span>{' '}
+          <span className="font-light text-[var(--mist)]">{format(cursor, 'yyyy')}</span>
+        </h3>
         <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            className="btn-glass !h-8 !min-h-0 !w-8 !p-0 text-[16px] leading-none"
-            onClick={() => setCursor((d) => addMonths(d, -1))}
-            aria-label="上個月"
-          >
-            ‹
-          </button>
-          <p className="min-w-[7.5rem] text-center text-[15px] font-semibold tracking-tight text-[var(--ink)] tabular-nums">
-            {format(cursor, 'yyyy年M月')}
-          </p>
-          <button
-            type="button"
-            className="btn-glass !h-8 !min-h-0 !w-8 !p-0 text-[16px] leading-none"
-            onClick={() => setCursor((d) => addMonths(d, 1))}
-            aria-label="下個月"
-          >
-            ›
-          </button>
-        </div>
-        <button
-          type="button"
-          className="btn-glass !min-h-0 h-8 px-3.5 text-[12px]"
-          onClick={() => setCursor(startOfMonth(new Date()))}
-        >
-          回到本月
-        </button>
-      </div>
-
-      <div className="glass overflow-hidden !rounded-[20px]">
-        <div className="grid grid-cols-7 border-b border-[var(--line)]">
-          {WEEKDAYS.map((w, i) => (
-            <div
-              key={w}
-              className={`py-2.5 text-center text-[12px] font-medium ${i === 0 || i === 6 ? 'text-[var(--faint)]' : 'text-[var(--mist)]'}`}
-            >
-              {w}
-            </div>
-          ))}
-        </div>
-
-        {weeks.map((week, wi) => {
-          const expanded = openWeeks.has(week.key);
-          const shownLanes = expanded ? week.laneCount : Math.min(week.laneCount, MAX_LANES);
-          const hiddenByDay = week.days.map((_, di) =>
-            week.segs.filter((sg) => sg.lane >= shownLanes && sg.from <= di && sg.to >= di).length
-          );
-          const hasHidden = hiddenByDay.some(Boolean);
-          // 被藏起來的事：同一段連續日期只標一次「還有 N 件」，不是每格重複
-          const moreRuns = [];
-          for (let di = 0; di < 7; di += 1) {
-            if (!hiddenByDay[di] || (di > 0 && hiddenByDay[di - 1])) continue;
-            let end = di;
-            while (end < 6 && hiddenByDay[end + 1]) end += 1;
-            const n = week.segs.filter((sg) => sg.lane >= shownLanes && sg.from <= end && sg.to >= di).length;
-            moreRuns.push({ from: di, to: end, n });
-          }
-          return (
-            <div
-              key={week.key}
-              className={`relative grid grid-cols-7 ${wi < weeks.length - 1 ? 'border-b border-[var(--line)]' : ''}`}
-              style={{
-                gridTemplateRows: `30px repeat(${shownLanes}, 26px) ${hasHidden || expanded ? '22px' : ''} minmax(10px, 1fr)`,
-                minHeight: `${Math.max(5.25, 2.2 + shownLanes * 1.65 + (hasHidden || expanded ? 1.4 : 0))}rem`,
+          {showReminders ? (
+            <button
+              type="button"
+              className="btn-glass !min-h-0 h-8 gap-1 px-3 text-[12px]"
+              onClick={() => {
+                const t = ymd(new Date());
+                openNew(isSameMonth(parseISO(t), cursor) ? t : ymd(cursor));
               }}
             >
-              {/* 底層：日期格（含日期數字），佔滿整週高度 */}
-              {week.days.map((day, di) => {
-                const inMonth = isSameMonth(day, cursor);
-                const today = isToday(day);
-                const weekend = di === 0 || di === 6;
-                return (
-                  <div
-                    key={ymd(day)}
-                    className={`${di > 0 ? 'border-l border-[var(--line)]' : ''} px-2 pt-1.5`}
-                    style={{
-                      gridColumn: di + 1,
-                      gridRow: '1 / -1',
-                      background: !inMonth
-                        ? 'rgba(20,26,38,0.025)'
-                        : weekend
-                          ? 'rgba(31,58,104,0.035)'
-                          : 'transparent',
-                    }}
-                  >
-                    <span
-                      className={[
-                        'inline-grid h-6 min-w-6 place-items-center rounded-full px-1 text-[12px] tabular-nums',
-                        today
-                          ? 'bg-[var(--accent)] font-semibold text-white'
-                          : inMonth
-                            ? 'font-medium text-[var(--ink)]'
-                            : 'text-[var(--faint)]',
-                      ].join(' ')}
-                    >
-                      {format(day, 'd')}
-                    </span>
-                  </div>
-                );
-              })}
+              <Plus size={14} strokeWidth={2} /> 新增事項
+            </button>
+          ) : null}
+          <div className="ml-1 flex items-center rounded-full bg-white/70 p-0.5 shadow-[inset_0_0_0_1px_var(--line)]">
+            <button
+              type="button"
+              className="grid h-7 w-7 place-items-center rounded-full text-[var(--ink-soft)] hover:bg-white"
+              onClick={() => setCursor((d) => addMonths(d, -1))}
+              aria-label="上個月"
+            >
+              <ChevronLeft size={16} />
+            </button>
+            <button
+              type="button"
+              className="h-7 rounded-full px-2.5 text-[12px] font-medium text-[var(--ink)] hover:bg-white"
+              onClick={() => setCursor(startOfMonth(new Date()))}
+            >
+              今天
+            </button>
+            <button
+              type="button"
+              className="grid h-7 w-7 place-items-center rounded-full text-[var(--ink-soft)] hover:bg-white"
+              onClick={() => setCursor((d) => addMonths(d, 1))}
+              aria-label="下個月"
+            >
+              <ChevronRight size={16} />
+            </button>
+          </div>
+        </div>
+      </div>
 
-              {/* 上層：橫跨的事件條 */}
-              {week.segs
-                .filter((sg) => sg.lane < shownLanes)
-                .map((sg) => {
-                  const ev = sg.ev;
+      <Popover.Root open={!!pop} onOpenChange={(o) => !o && setPop(null)}>
+        <div className="glass overflow-hidden">
+          <div className="grid grid-cols-7 border-b border-[var(--line)]">
+            {WEEKDAYS.map((w, i) => (
+              <div
+                key={w}
+                className={`px-2.5 py-2 text-right text-[13px] ${i === 0 || i === 6 ? 'text-[var(--faint)]' : 'text-[var(--ink-soft)]'}`}
+              >
+                {w}
+              </div>
+            ))}
+          </div>
+
+          {weeks.map((week, wi) => {
+            const expanded = openWeeks.has(week.key);
+            const shownLanes = expanded ? week.laneCount : Math.min(week.laneCount, MAX_LANES);
+            return (
+              <div
+                key={week.key}
+                className={`relative grid grid-cols-7 ${wi < weeks.length - 1 ? 'border-b border-[var(--line)]' : ''}`}
+                style={{
+                  gridTemplateRows: `32px repeat(${shownLanes}, 22px) minmax(0, 1fr)`,
+                  minHeight: expanded ? undefined : 'clamp(5.5rem, 11vw, 8.75rem)',
+                }}
+              >
+                {/* 底層：日期格（點空白處新增事項） */}
+                {week.days.map((day, di) => {
+                  const key = ymd(day);
+                  const inMonth = isSameMonth(day, cursor);
+                  const today = isToday(day);
+                  const weekend = di === 0 || di === 6;
+                  const holiday = holidayByDay.get(key);
                   return (
-                    <button
-                      key={`${ev.id}-${week.key}`}
-                      type="button"
-                      draggable={false}
-                      onClick={() => {
-                        if (!readOnly) openEditor(ev);
-                      }}
-                      className={`relative z-[1] mb-[3px] flex h-[23px] min-w-0 items-center self-end truncate px-2 text-left text-[12px] font-medium leading-none transition-[filter] hover:brightness-[0.97] ${
-                        readOnly ? 'cursor-default' : ''
-                      } ${ev.completed ? 'opacity-55 line-through' : ''}`}
+                    <div
+                      key={key}
+                      role={showReminders ? 'button' : undefined}
+                      tabIndex={showReminders ? -1 : undefined}
+                      onClick={() => openNew(key)}
+                      className={`relative flex items-start justify-between gap-1 ${di > 0 ? 'border-l border-[var(--line)]' : ''} px-2 pt-1.5 ${
+                        showReminders ? 'cursor-cell' : ''
+                      }`}
                       style={{
-                        gridColumn: `${sg.from + 1} / ${sg.to + 2}`,
-                        gridRow: sg.lane + 2,
-                        marginLeft: sg.contL ? 2 : 4,
-                        marginRight: sg.contR ? 2 : 4,
-                        paddingLeft: sg.contL ? 8 : 10,
-                        ...barStyle(ev.color, sg),
+                        gridColumn: di + 1,
+                        gridRow: '1 / -1',
+                        background: weekend || !inMonth ? 'rgba(22,33,58,0.028)' : 'transparent',
                       }}
-                      title={`${ev.title}${ev.completed ? '（已完成）' : ''}  ${String(ev.start).slice(5, 10).replace('-', '/')} – ${String(ev.end).slice(5, 10).replace('-', '/')}`}
                     >
-                      <span className="truncate">
-                        {ev.title}
+                      {pop?.day === key ? <Popover.Anchor className="pointer-events-none absolute inset-0" /> : null}
+                      <span className="hidden min-w-0 truncate pt-[3px] text-[11px] text-[var(--mist)] sm:block" title={holiday || undefined}>
+                        {holiday || ''}
                       </span>
-                    </button>
+                      <span
+                        className={[
+                          'grid h-[26px] min-w-[26px] shrink-0 place-items-center rounded-full px-1 text-[15px] tabular-nums leading-none',
+                          today
+                            ? 'bg-[var(--accent)] font-semibold text-white'
+                            : inMonth
+                              ? weekend
+                                ? 'text-[var(--mist)]'
+                                : 'font-medium text-[var(--ink)]'
+                              : 'text-[var(--faint)]',
+                        ].join(' ')}
+                      >
+                        {format(day, 'd')}
+                      </span>
+                    </div>
                   );
                 })}
 
-              {/* 超過 3 條：每天顯示「+N」，點開整週 */}
-              {expanded ? (
-                <button
-                  type="button"
-                  className="relative z-[1] self-center justify-self-start px-2 text-[12px] font-medium text-[var(--mist)] hover:text-[var(--ink)]"
-                  style={{ gridColumn: 1, gridRow: shownLanes + 2 }}
-                  onClick={() => setOpenWeeks((prev) => { const next = new Set(prev); next.delete(week.key); return next; })}
-                >
-                  收合
-                </button>
-              ) : (
-                moreRuns.map((run) => (
-                  <button
-                    key={`more-${week.key}-${run.from}`}
-                    type="button"
-                    className="relative z-[1] mx-1 self-center justify-self-start rounded-md px-1.5 text-[12px] font-medium text-[var(--mist)] hover:bg-[var(--paper-2)] hover:text-[var(--ink)]"
-                    style={{ gridColumn: `${run.from + 1} / ${run.to + 2}`, gridRow: shownLanes + 2 }}
-                    onClick={() => setOpenWeeks((prev) => new Set(prev).add(week.key))}
-                  >
-                    <span className="sm:hidden">+{run.n}</span>
-                    <span className="hidden sm:inline">還有 {run.n} 件 ⌄</span>
-                  </button>
-                ))
-              )}
-            </div>
-          );
-        })}
-      </div>
+                {/* 多天：淡色橫條 */}
+                {week.segs
+                  .filter((sg) => sg.lane < shownLanes)
+                  .map((sg) => {
+                    const ev = sg.ev;
+                    const c = ev.color || '#8fa3c4';
+                    const anchorDay = ymd(week.days[sg.from]);
+                    return (
+                      <button
+                        key={`${ev.id}-${week.key}`}
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          clickEvent(ev, anchorDay);
+                        }}
+                        className={`relative z-[1] my-[2px] flex min-w-0 items-center gap-2 px-2 text-left text-[12px] font-medium leading-none ${
+                          ev.completed ? 'opacity-55 line-through' : ''
+                        } ${readOnly && ev.kind !== 'reminder' ? 'cursor-default' : 'hover:brightness-[0.97]'}`}
+                        style={{
+                          gridColumn: `${sg.from + 1} / ${sg.to + 2}`,
+                          gridRow: sg.lane + 2,
+                          marginLeft: sg.contL ? 0 : 4,
+                          marginRight: sg.contR ? 0 : 4,
+                          background: tint(c, 26),
+                          color: deepen(c),
+                          borderRadius: `${sg.contL ? 0 : 5}px ${sg.contR ? 0 : 5}px ${sg.contR ? 0 : 5}px ${sg.contL ? 0 : 5}px`,
+                        }}
+                        title={`${ev.title}  ${md(ev.start)} – ${md(ev.end)}`}
+                      >
+                        {ev.kind === 'reminder' && ev.scope !== 'team' ? <Lock size={10} className="shrink-0 opacity-60" /> : null}
+                        <span className="min-w-0 flex-1 truncate">{ev.title}</span>
+                        {!sg.contR && sg.to - sg.from >= 2 ? (
+                          <span className="hidden shrink-0 text-[11px] font-normal opacity-70 sm:inline">到 {md(ev.end)}</span>
+                        ) : null}
+                      </button>
+                    );
+                  })}
 
-      {events.length === 0 ? <p className="text-sm text-[var(--mist)]">{emptyLabel}</p> : null}
+                {/* 單天：一行 色條＋名稱＋時間 */}
+                {week.days.map((day, di) => {
+                  const key = ymd(day);
+                  const items = week.singlesByDay[di];
+                  const hiddenLanes = week.segs.filter((sg) => sg.lane >= shownLanes && sg.from <= di && sg.to >= di).length;
+                  const shown = expanded ? items : items.slice(0, MAX_SINGLES);
+                  const more = items.length - shown.length + hiddenLanes;
+                  if (!items.length && !more && !(expanded && di === 0)) return null;
+                  return (
+                    <div
+                      key={`s-${key}`}
+                      className="relative z-[1] flex min-w-0 flex-row flex-wrap content-start gap-1 px-1.5 pb-1.5 pt-1 sm:flex-col sm:flex-nowrap sm:gap-px sm:px-1 sm:pt-0.5"
+                      style={{ gridColumn: di + 1, gridRow: shownLanes + 2, pointerEvents: 'none' }}
+                    >
+                      {shown.map((ev) => {
+                        const c = ev.color || '#8fa3c4';
+                        return (
+                          <button
+                            key={ev.id}
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              clickEvent(ev, key);
+                            }}
+                            className={`pointer-events-auto flex h-2 w-2 min-w-0 items-center gap-1.5 rounded-full sm:h-[20px] sm:w-auto sm:rounded-[5px] sm:px-1 text-left text-[12px] leading-none text-[var(--ink)] hover:bg-[var(--paper-2)] ${
+                              ev.completed ? 'opacity-55 line-through' : ''
+                            }`}
+                            title={`${ev.title}${ev.time ? `  ${ev.time}` : ''}`}
+                          >
+                            <span className="h-2 w-2 shrink-0 rounded-full sm:h-3 sm:w-[3px]" style={{ background: c }} />
+                            <span className="hidden min-w-0 flex-1 truncate sm:block">{ev.title}</span>
+                            {ev.time ? (
+                              <span className="hidden shrink-0 text-[11px] tabular-nums text-[var(--faint)] lg:inline">{ev.time}</span>
+                            ) : null}
+                          </button>
+                        );
+                      })}
+                      {more > 0 || (expanded && di === 0) ? (
+                        <button
+                          type="button"
+                          className="pointer-events-auto self-start rounded-[5px] px-1 text-[11px] font-medium text-[var(--mist)] hover:bg-[var(--paper-2)] hover:text-[var(--ink)]"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggleWeek(week.key);
+                          }}
+                        >
+                          {expanded ? '收合' : `+${more} 件`}
+                        </button>
+                      ) : null}
+                    </div>
+                  );
+                })}
+              </div>
+            );
+          })}
+        </div>
+
+        <Popover.Portal>
+          <Popover.Content
+            side="right"
+            align="start"
+            sideOffset={6}
+            collisionPadding={12}
+            onOpenAutoFocus={(e) => {
+              e.preventDefault();
+              document.getElementById('cal-reminder-title')?.focus();
+            }}
+            className="z-[80] w-[300px] rounded-[16px] border border-white/80 bg-white/95 p-4 shadow-[0_24px_60px_-20px_rgba(22,33,58,0.35)] backdrop-blur-xl"
+          >
+            {pop ? (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void saveReminder();
+                }}
+                className="flex flex-col gap-3"
+              >
+                <div className="flex items-center justify-between">
+                  <p className="text-[12px] text-[var(--mist)]">
+                    {pop.ev ? (pop.ev.mine ? '編輯事項' : `${pop.ev.owner || '同事'} 的事項`) : `${md(pop.day)}（${WEEKDAYS[parseISO(pop.day).getDay()]}）`}
+                  </p>
+                  {pop.ev?.mine ? (
+                    <button
+                      type="button"
+                      onClick={deleteReminder}
+                      disabled={busy}
+                      className="grid h-7 w-7 place-items-center rounded-full text-[var(--bad)] hover:bg-[var(--bad-soft)]"
+                      aria-label="刪除事項"
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  ) : null}
+                </div>
+
+                {popDayItems.length ? (
+                  <ul className="-mt-1 flex flex-col gap-0.5 border-b border-[var(--line)] pb-2.5">
+                    {popDayItems.slice(0, 6).map((ev) => (
+                      <li key={ev.id}>
+                        <button
+                          type="button"
+                          onClick={() => clickEvent(ev, pop.day)}
+                          className="flex w-full min-w-0 items-center gap-2 rounded-md px-1 py-1 text-left text-[13px] text-[var(--ink)] hover:bg-[var(--paper-2)]"
+                        >
+                          <span className="h-3 w-[3px] shrink-0 rounded-full" style={{ background: ev.color || '#8fa3c4' }} />
+                          <span className="min-w-0 flex-1 truncate">{ev.title}</span>
+                          <span className="shrink-0 text-[11px] tabular-nums text-[var(--faint)]">
+                            {ev.time || (d10(ev.start) !== d10(ev.end) ? `到 ${md(ev.end)}` : '')}
+                          </span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+
+                <input
+                  id="cal-reminder-title"
+                  value={form.title}
+                  onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
+                  placeholder="新增事項，例如：牙醫、繳房租"
+                  maxLength={255}
+                  disabled={!!pop.ev && !pop.ev.mine}
+                  className="h-9 px-3 text-[14px]"
+                />
+                <div className="grid grid-cols-2 gap-2">
+                  <label className="text-[11px] text-[var(--mist)]">
+                    開始
+                    <input
+                      type="date"
+                      lang="zh-TW"
+                      value={form.start}
+                      onChange={(e) => setForm((f) => ({ ...f, start: e.target.value, end: f.end < e.target.value ? e.target.value : f.end }))}
+                      disabled={!!pop.ev && !pop.ev.mine}
+                      className="mt-1 block h-8 w-full px-2 text-[12px]"
+                    />
+                  </label>
+                  <label className="text-[11px] text-[var(--mist)]">
+                    結束
+                    <input
+                      type="date"
+                      lang="zh-TW"
+                      value={form.end}
+                      min={form.start}
+                      onChange={(e) => setForm((f) => ({ ...f, end: e.target.value }))}
+                      disabled={!!pop.ev && !pop.ev.mine}
+                      className="mt-1 block h-8 w-full px-2 text-[12px]"
+                    />
+                  </label>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label className="flex items-center gap-2 text-[11px] text-[var(--mist)]">
+                    時間
+                    <input
+                      type="time"
+                      lang="zh-TW"
+                      value={form.time}
+                      onChange={(e) => setForm((f) => ({ ...f, time: e.target.value }))}
+                      disabled={!!pop.ev && !pop.ev.mine}
+                      className="block h-8 w-[104px] px-2 text-[12px]"
+                    />
+                  </label>
+                <div className="seg" role="group" aria-label="誰看得到">
+                  <button
+                    type="button"
+                    aria-pressed={form.scope === 'personal'}
+                    disabled={!!pop.ev && !pop.ev.mine}
+                    onClick={() => setForm((f) => ({ ...f, scope: 'personal' }))}
+                  >
+                    <Lock size={12} className="mr-1 inline" /> 只有我
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={form.scope === 'team'}
+                    disabled={!!pop.ev && !pop.ev.mine}
+                    onClick={() => setForm((f) => ({ ...f, scope: 'team' }))}
+                  >
+                    <Users size={12} className="mr-1 inline" /> 全公司
+                  </button>
+                </div>
+                </div>
+                {formError ? <p className="text-[12px] text-[var(--bad)]">{formError}</p> : null}
+                <div className="flex justify-end gap-2">
+                  <button type="button" className="btn-ghost !min-h-[32px] !px-3 text-[12px]" onClick={() => setPop(null)}>
+                    取消
+                  </button>
+                  {!pop.ev || pop.ev.mine ? (
+                    <button type="submit" disabled={busy} className="btn-ink !min-h-[32px] !px-4 text-[12px]">
+                      儲存
+                    </button>
+                  ) : null}
+                </div>
+              </form>
+            ) : null}
+          </Popover.Content>
+        </Popover.Portal>
+      </Popover.Root>
+
+      {allEvents.length === 0 ? (
+        <p className="text-[13px] text-[var(--mist)]">
+          {emptyLabel}
+          {showReminders ? '。點任何一天就能加事項。' : ''}
+        </p>
+      ) : null}
 
       {editing && !readOnly ? (
         <form
-          className="glass flex flex-wrap items-end gap-3 rounded-[16px] p-3"
+          className="glass flex flex-wrap items-end gap-3 !rounded-[14px] p-3"
           onSubmit={(e) => {
             e.preventDefault();
             void commit(editing, draft.start, draft.end);
           }}
         >
-          <div>
-            <p className="text-sm font-semibold text-[var(--ink)]">{editing.title}</p>
-          </div>
-          <label className="text-[11px] text-[var(--mist)]">
+          <p className="text-sm font-semibold text-[var(--ink)]">{editing.title}</p>
+          <label className="text-[12px] text-[var(--mist)]">
             開始
             <input
               type="date"
+                      lang="zh-TW"
               required
               value={draft.start}
               onChange={(e) => setDraft((d) => ({ ...d, start: e.target.value }))}
               className="mt-1 block px-2 py-1.5 text-sm text-[var(--ink)]"
             />
           </label>
-          <label className="text-[11px] text-[var(--mist)]">
+          <label className="text-[12px] text-[var(--mist)]">
             結束
             <input
               type="date"
+                      lang="zh-TW"
               required
               value={draft.end}
               onChange={(e) => setDraft((d) => ({ ...d, end: e.target.value }))}
@@ -336,7 +638,7 @@ export default function ScheduleMonthCalendar({
           </button>
           <button
             type="button"
-            className="text-sm text-[var(--mist)]"
+            className="btn-ghost text-sm"
             onClick={() => {
               setDateError('');
               setEditing(null);
@@ -344,12 +646,12 @@ export default function ScheduleMonthCalendar({
           >
             取消
           </button>
-          {dateError ? <p className="w-full text-sm text-rose-700">{dateError}</p> : null}
+          {dateError ? <p className="w-full text-sm text-[var(--bad)]">{dateError}</p> : null}
           {onDelete && editing.kind === 'allocation' ? (
             <button
               type="button"
               disabled={busy}
-              className="text-xs font-semibold text-rose-600"
+              className="text-xs font-semibold text-[var(--bad)]"
               onClick={async () => {
                 setBusy(true);
                 try {

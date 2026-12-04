@@ -22,6 +22,7 @@ export default function SchedulePanel({
   title = '工作時程',
   embedded = false,
   lookOnly = false,
+  defaultPresentation = 'timeline',
 }) {
   const [members, setMembers] = useState([]);
   const [projects, setProjects] = useState([]);
@@ -33,7 +34,7 @@ export default function SchedulePanel({
   /** studio = 全工作室依「專案」列；members = 依「分配／成員」列 */
   const [scheduleTab, setScheduleTab] = useState(defaultTab);
   /** timeline = 橫向時間軸；month = 月曆。同一批資料。 */
-  const [presentation, setPresentation] = useState('timeline');
+  const [presentation, setPresentation] = useState(defaultPresentation);
   /** 與甘特共用：依專案／依成員切換時保留同一時間列模式 */
   const [ganttTimelineMode, setGanttTimelineMode] = useState('auto');
   const [allocModalOpen, setAllocModalOpen] = useState(false);
@@ -357,6 +358,8 @@ export default function SchedulePanel({
                   }
             }
             readOnly={lookOnly}
+            showReminders={scheduleTab === 'studio'}
+            showHolidays
           />
         ) : scheduleTab === 'studio' ? (
           <StudioProjectsGantt

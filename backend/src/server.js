@@ -78,6 +78,7 @@ app.use('/api/members', require('./routes/members'));
 app.use('/api/time-allocations', require('./routes/time-allocations'));
 app.use('/api/project-milestones', require('./routes/project-milestones'));
 app.use('/api/personal-tasks', require('./routes/personal-tasks'));
+app.use('/api/calendar-events', require('./routes/calendar-events'));
 app.use('/api/contracts', require('./routes/contracts'));
 app.use('/api/invoices', require('./routes/invoices'));
 app.use('/api/quotations', require('./routes/quotations'));

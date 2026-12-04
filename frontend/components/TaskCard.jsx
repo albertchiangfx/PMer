@@ -7,7 +7,7 @@ export default function TaskCard({ task, onEdit }) {
   const TYPE = { general: '一般', modeling: '建模', animation: '動畫', lighting: '燈光', rendering: '算圖', compositing: '合成', review: '審查' };
 
   return (
-    <div className="glass !rounded-[20px] p-4 transition-all duration-200 group">
+    <div className="glass !rounded-[16px] p-4 transition-all duration-200 group">
       <div className="flex items-start justify-between gap-2">
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-1">

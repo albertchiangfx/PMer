@@ -56,8 +56,8 @@ module.exports = {
       },
       borderRadius: {
         apple: '12px',
-        'apple-lg': '20px',
-        'apple-xl': '24px',
+        'apple-lg': '14px',
+        'apple-xl': '16px',
       },
       animation: {
         'fade-in': 'fadeIn 0.2s ease-out',

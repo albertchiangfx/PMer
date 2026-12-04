@@ -469,7 +469,7 @@ export default function Dashboard() {
     <div className={pageFrameClass}>
       <div className="bento">
         {/* Hero：日期 + 三個數字（彩色玻璃，一頁只有這一張） */}
-        <section className="glass-deep col-span-12 lg:col-span-7 lg:row-span-2 p-6 md:p-8 flex flex-col">
+        <section className="glass-deep col-span-12 lg:col-span-7 lg:row-span-2 p-5 md:p-7 flex flex-col">
           <div className="flex items-start justify-between gap-4">
             <div>
               <p className="eyebrow">{weekdayLabel}</p>

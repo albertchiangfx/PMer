@@ -172,6 +172,14 @@ export const api = {
   deletePersonalTask: (id) =>
     request(`/personal-tasks/${encodeURIComponent(id)}`, { method: 'DELETE' }),
 
+  // 月曆一般事項／提醒（跟專案無關）
+  getCalendarEvents: (params) => request('/calendar-events' + toQS(params)),
+  createCalendarEvent: (data) => request('/calendar-events', { method: 'POST', body: data }),
+  updateCalendarEvent: (id, data) =>
+    request(`/calendar-events/${encodeURIComponent(id)}`, { method: 'PATCH', body: data }),
+  deleteCalendarEvent: (id) =>
+    request(`/calendar-events/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+
   /** @deprecated Legacy task-based allocations (avoid for new UI) */
   getTimeAllocations: (params) => request('/time-allocations' + toQS(params)),
   createTimeAllocation: (data) => request('/time-allocations', { method: 'POST', body: data }),

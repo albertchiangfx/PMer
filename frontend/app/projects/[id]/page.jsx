@@ -576,7 +576,7 @@ export default function ProjectDetailPage() {
       {visibleTab === 'client' && (
         <div
           id="client-hub"
-          className="surface rounded-2xl md:rounded-[22px] p-3.5 md:p-6 shadow-apple-sm scroll-mt-24 space-y-6"
+          className="surface rounded-2xl md:rounded-[16px] p-3.5 md:p-6 shadow-apple-sm scroll-mt-24 space-y-6"
         >
           <ClientSchedulePanel projectId={id} project={project} />
           <ClientHubPanel
@@ -592,7 +592,7 @@ export default function ProjectDetailPage() {
       {visibleTab === 'plan' && (
         <div
           id="milestones"
-          className="surface rounded-2xl md:rounded-[22px] p-3.5 md:p-6 shadow-apple-sm scroll-mt-24 relative z-[5] isolate flex flex-col flex-1 min-h-0 overflow-hidden"
+          className="surface rounded-2xl md:rounded-[16px] p-3.5 md:p-6 shadow-apple-sm scroll-mt-24 relative z-[5] isolate flex flex-col flex-1 min-h-0 overflow-hidden"
           style={{ pointerEvents: 'auto' }}
         >
           <div className="shrink-0 flex flex-wrap items-start justify-between gap-3 mb-4">

@@ -53,12 +53,12 @@
     inset 0 1px 0 rgba(255, 255, 255, 0.9),
     0 24px 60px -18px rgba(20, 30, 55, 0.3);
 
-  --radius-card: 24px;
-  --radius-control: 12px;
+  --radius-card: 16px;
+  --radius-control: 10px;
   --radius-pill: 999px;
-  --curve-1: 12px;
-  --curve-2: 24px;
-  --radius-panel: 24px;
+  --curve-1: 10px;
+  --curve-2: 16px;
+  --radius-panel: 16px;
 
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 
@@ -106,20 +106,34 @@ body {
   letter-spacing: -0.011em;
 }
 
-/* ---- Mesh background: 多個柔焦光暈疊在暖紙上（不是線性漸層） ---- */
+/* ---- 背景：多層疊加（不是單一 linear / radial）----
+   1 底色斜向冷銀 → 2 一道斜向柔光帶 → 3 圓錐漸層做出「繞著光源轉」的層次
+   → 4 幾團柔焦光暈 → 整層再 blur，邊界自然融開。 */
+body {
+  background:
+    linear-gradient(165deg, #f5f6f9 0%, #eceef3 45%, #e3e7ee 100%);
+}
 .app-blobs::before {
   content: '';
   position: fixed;
-  inset: -10vmax;
+  inset: -12vmax;
   z-index: -1;
   pointer-events: none;
   background:
-    radial-gradient(46vmax 40vmax at 6% 0%, rgba(var(--mesh-bloom), 0.95), transparent 68%),
-    radial-gradient(40vmax 36vmax at 96% 4%, rgba(var(--mesh-steel), 0.32), transparent 70%),
-    radial-gradient(34vmax 30vmax at 62% 58%, rgba(var(--mesh-ice), 0.7), transparent 70%),
-    radial-gradient(38vmax 30vmax at 4% 92%, rgba(var(--mesh-silver), 0.7), transparent 70%),
-    radial-gradient(28vmax 24vmax at 100% 100%, rgba(var(--mesh-navy), 0.16), transparent 72%);
-  filter: blur(24px);
+    radial-gradient(60vmax 22vmax at 18% 8%, rgba(var(--mesh-bloom), 0.95), transparent 70%),
+    linear-gradient(118deg, transparent 28%, rgba(255, 255, 255, 0.9) 41%, rgba(255, 255, 255, 0) 55%),
+    radial-gradient(44vmax 30vmax at 92% 10%, rgba(201, 205, 224, 0.75), transparent 70%),
+    radial-gradient(34vmax 26vmax at 70% 30%, rgba(var(--mesh-steel), 0.22), transparent 70%),
+    radial-gradient(36vmax 26vmax at 70% 64%, rgba(var(--mesh-ice), 0.75), transparent 70%),
+    radial-gradient(40vmax 28vmax at 6% 94%, rgba(var(--mesh-silver), 0.75), transparent 70%),
+    radial-gradient(34vmax 26vmax at 102% 104%, rgba(var(--mesh-navy), 0.26), transparent 72%),
+    conic-gradient(from 210deg at 78% 86%,
+      rgba(var(--mesh-navy), 0.1),
+      rgba(var(--mesh-steel), 0.12) 18%,
+      rgba(255, 255, 255, 0) 34%,
+      rgba(var(--mesh-silver), 0.22) 60%,
+      rgba(var(--mesh-navy), 0.1));
+  filter: blur(36px);
 }
 .app-blobs::after {
   content: '';
@@ -196,17 +210,19 @@ body {
 .glass-deep {
   position: relative;
   overflow: hidden;
+  isolation: isolate;
   border-radius: var(--radius-card);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  /* 夜色 → 霧紫灰 → 一道暖銅光弧 → 珍珠白：多層疊出來的光，不是一條漸層 */
   background:
-    radial-gradient(70% 90% at 12% 8%, rgba(150, 172, 210, 0.85), transparent 62%),
-    radial-gradient(60% 70% at 78% 22%, rgba(10, 22, 52, 0.95), transparent 70%),
-    radial-gradient(70% 80% at 18% 100%, rgba(18, 36, 80, 0.95), transparent 70%),
-    radial-gradient(60% 70% at 100% 100%, rgba(228, 234, 245, 0.9), transparent 62%),
-    #33476e;
+    radial-gradient(70% 55% at 100% 108%, rgba(244, 238, 232, 0.85) 0%, rgba(244, 238, 232, 0) 55%),
+    radial-gradient(60% 50% at 88% 96%, rgba(196, 140, 104, 0.45), transparent 70%),
+    radial-gradient(80% 90% at -6% 24%, rgba(120, 128, 168, 0.7), transparent 62%),
+    radial-gradient(60% 70% at 70% 10%, rgba(10, 16, 34, 0.85), transparent 70%),
+    conic-gradient(from 215deg at 72% 78%, #1b2745, #222d4d 25%, #4a4f6e 45%, #1b2745 70%, #1b2745);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.22),
-    0 30px 60px -28px rgba(16, 28, 60, 0.55);
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 30px 60px -28px rgba(10, 13, 24, 0.6);
   color: #fff;
   --ink: #ffffff;
   --ink-soft: rgba(255, 255, 255, 0.86);
@@ -214,6 +230,20 @@ body {
   --faint: rgba(255, 255, 255, 0.5);
   --line: rgba(255, 255, 255, 0.16);
   --bad: #ffb4a8;
+}
+.glass-deep::before {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  left: 10%;
+  top: 40%;
+  width: 130%;
+  height: 90%;
+  pointer-events: none;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(240, 236, 232, 0.22), rgba(240, 236, 232, 0) 70%);
+  transform: rotate(-22deg);
+  filter: blur(18px);
 }
 .glass-deep::after {
   content: '';
@@ -323,9 +353,9 @@ h3 {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 38px;
-  padding: 0 16px;
-  border-radius: var(--radius-pill);
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: var(--radius-control);
   font-size: 13px;
   font-weight: 600;
   letter-spacing: -0.01em;
@@ -389,14 +419,14 @@ h3 {
   display: inline-flex;
   padding: 3px;
   gap: 2px;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-control);
   background: rgba(22, 33, 58, 0.05);
 }
 .seg > button,
 .seg > a {
   min-height: 32px;
   padding: 0 14px;
-  border-radius: var(--radius-pill);
+  border-radius: 8px;
   font-size: 13px;
   font-weight: 500;
   color: var(--mist);
@@ -550,7 +580,7 @@ textarea:focus-visible {
 .nav-plaster {
   background: rgba(255, 255, 255, 0.5);
   border: 1px solid var(--glass-edge);
-  border-radius: 28px;
+  border-radius: var(--radius-card);
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
   box-shadow: var(--shadow-glass);
@@ -608,11 +638,11 @@ textarea:focus-visible {
 .bento {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: 20px;
+  gap: 16px;
 }
 @media (max-width: 1023px) {
   .bento {
-    gap: 14px;
+    gap: 12px;
   }
 }
 

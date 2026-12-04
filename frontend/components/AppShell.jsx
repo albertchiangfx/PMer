@@ -34,6 +34,7 @@ const NAV_GROUPS = [
       { href: '/', label: '總覽', mobileLabel: '今日', icon: IconGrid },
       { href: '/projects', label: '專案', icon: IconFolder },
       { href: '/tasks', label: '任務', icon: IconCheck },
+      { href: '/calendar', label: '行事曆', icon: IconCalendar },
     ],
   },
   {
@@ -54,7 +55,7 @@ const NAV_GROUPS = [
   },
 ];
 
-const MOBILE_NAV_HREFS = ['/', '/projects', '/tasks', '/clients'];
+const MOBILE_NAV_HREFS = ['/', '/projects', '/calendar', '/tasks'];
 
 function groupsForRole(role) {
   return NAV_GROUPS.filter((g) => !g.adminOnly || role === 'admin');
@@ -203,7 +204,7 @@ function MobileBottomNav({ path, navItems }) {
       )}
       {open && (
         <div
-          className="fixed left-3 right-3 z-50 sm:hidden rounded-[22px] bg-white/95 p-2 shadow-[var(--shadow-float)]"
+          className="fixed left-3 right-3 z-50 sm:hidden rounded-[16px] bg-white/95 p-2 shadow-[var(--shadow-float)]"
           style={{ bottom: 'calc(84px + env(safe-area-inset-bottom, 0px))' }}
           role="menu"
         >
@@ -222,7 +223,7 @@ function MobileBottomNav({ path, navItems }) {
         </div>
       )}
       <nav
-        className="mobile-tabbar fixed left-3 right-3 z-50 sm:hidden rounded-[22px]"
+        className="mobile-tabbar fixed left-3 right-3 z-50 sm:hidden rounded-[16px]"
         style={{ bottom: 'calc(10px + env(safe-area-inset-bottom, 0px))' }}
         aria-label="主要導覽"
       >

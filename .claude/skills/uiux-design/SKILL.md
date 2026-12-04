@@ -73,6 +73,12 @@ PM-tool adoption rules (why people *don't* use PM tools):
 - Data colours (projects, phases) go through `muteColor()` in `frontend/lib/tone.js`: saturation
   capped ~34%, lightness 40–60%. Never paste a raw Tailwind 500 hex into a component.
 - One dark `.glass-deep` navy card per page at most (dashboard hero); it flips the ink tokens to white.
+- Gradients are **stacked layers** (base linear + light band + conic + several radials, blurred),
+  never a single linear or radial. Hero reference: navy → slate-violet → small copper glow → pearl.
+- Month calendar follows Apple's month view: date top-right, tall cells, single-day = tick + title +
+  time, multi-day = light tinted spanning bar.
+- UI packages available: `lucide-react` (icons), `@radix-ui/react-popover` (popovers). Install new
+  ones only if well-known, script-free (`--ignore-scripts`) and tree-shakable.
 - Status = word + subtle tint, never a saturated pill wall.
 - Contrast: body ≥ 4.5:1, large text ≥ 3:1. Check glass text over the *brightest* blob.
 
@@ -83,7 +89,8 @@ PM-tool adoption rules (why people *don't* use PM tools):
 - Always provide a fallback: `@supports not (backdrop-filter: blur(1px))` → solid 92% white.
 - Border: `1px solid rgba(255,255,255,.6)` + inset top highlight; shadow
   `0 1px 0 rgba(255,255,255,.6) inset, 0 12px 40px -12px rgba(30,25,60,.18)`.
-- Radii: 20–28px for cards, 12–14px for controls, 999px for chips. Consistent per level.
+- Radii: 16px for cards and panels, 10px for controls and buttons, 999px only for chips/dots.
+  Larger radii + loose spacing read as "cute", not premium (owner feedback 2026-12-04).
 - Performance: few large blurred layers; never animate `backdrop-filter`.
 
 ## 6. Interaction & states
