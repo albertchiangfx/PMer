@@ -1,4 +1,10 @@
 const express = require('express');
+function datesReversed(start, end) {
+  if (!start || !end) return false;
+  return String(end).slice(0, 10) < String(start).slice(0, 10);
+}
+
+const { requireRole } = require('../middleware/auth');
 const router = express.Router();
 const { fetchProjectBounds, clampProjectDescendantsToBounds } = require('../lib/projectDateBounds');
 const { ensureProjectFinancialPlaceholders } = require('../lib/ensure-project-financials');
@@ -79,6 +85,9 @@ router.post('/', async (req, res, next) => {
     const { name, client_id, description, goal, budget, status, start_date, end_date, color } =
       req.body;
     if (!name) return res.status(400).json({ error: 'name is required' });
+    if (datesReversed(start_date, end_date)) {
+      return res.status(400).json({ error: '結束日不能早於開始日' });
+    }
     const { rows } = await db.query(
       `
       INSERT INTO projects (name, client_id, description, budget, status, start_date, end_date, color, goal)
@@ -116,6 +125,9 @@ router.put('/:id', async (req, res, next) => {
   const { name, client_id, description, goal, budget, status, start_date, end_date, color } =
     req.body;
   const hasGoal = Object.prototype.hasOwnProperty.call(req.body || {}, 'goal');
+  if (datesReversed(start_date, end_date)) {
+    return res.status(400).json({ error: '結束日不能早於開始日' });
+  }
   const client = await db.connect();
   try {
     await client.query('BEGIN');
@@ -165,7 +177,7 @@ router.put('/:id', async (req, res, next) => {
   }
 });
 
-router.delete('/:id', async (req, res, next) => {
+router.delete('/:id', requireRole('admin'), async (req, res, next) => {
   try {
     const { rowCount } = await req.app.locals.db.query('DELETE FROM projects WHERE id=$1', [
       req.params.id,

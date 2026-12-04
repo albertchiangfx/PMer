@@ -8,8 +8,8 @@ import {
 } from 'date-fns';
 import { api } from './api';
 
-/** 預設顯示：台、日、美、英 */
-export const BASE_HOLIDAY_COUNTRIES = ['TW', 'JP', 'US', 'GB'];
+/** 預設只顯示台灣；其他國家需要時再加，避免與專案無關的假日干擾時程 */
+export const BASE_HOLIDAY_COUNTRIES = ['TW'];
 
 export const DEFAULT_HOLIDAY_COUNTRIES = [...BASE_HOLIDAY_COUNTRIES];
 
@@ -36,7 +36,7 @@ export const ADDABLE_HOLIDAY_COUNTRIES = HOLIDAY_COUNTRY_OPTIONS.filter(
 );
 
 function settingsStorageKey(projectId) {
-  return `pmer-holiday-enabled-${String(projectId || 'global')}`;
+  return `pmer-holiday-enabled-v2-${String(projectId || 'global')}`;
 }
 
 function legacyExtraStorageKey(projectId) {

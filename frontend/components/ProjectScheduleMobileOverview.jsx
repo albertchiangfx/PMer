@@ -126,12 +126,7 @@ export default function ProjectScheduleMobileOverview({ projectId, project }) {
 
   return (
     <div className="space-y-2.5 pb-4">
-      <div className="rounded-xl border border-indigo-100 bg-indigo-50/80 px-3 py-2.5 text-sm text-indigo-950">
-        <p className="font-semibold">手機版：閱讀與匯出</p>
-        <p className="mt-1 text-[13px] text-indigo-900/90 leading-relaxed">
-          調整項目時程、拖曳色條與節點請使用電腦版。此頁為整理過的時程總覽。
-        </p>
-      </div>
+      <p className="text-[13px] text-slate-500 px-0.5">手機版時程總覽，改期請用電腦。</p>
 
       <section className="surface rounded-xl p-3 space-y-2.5">
         <h2 className="text-sm font-bold text-slate-900">專案時程</h2>
@@ -163,7 +158,7 @@ export default function ProjectScheduleMobileOverview({ projectId, project }) {
           <button
             type="button"
             onClick={onExport}
-            className="w-full rounded-xl bg-indigo-600 py-3 text-sm font-semibold text-white shadow-sm active:bg-indigo-700"
+            className="w-full rounded-xl bg-[var(--ink)] py-3 text-sm font-semibold text-white shadow-sm active:opacity-90"
           >
             匯出客戶時間軸
           </button>
@@ -173,7 +168,7 @@ export default function ProjectScheduleMobileOverview({ projectId, project }) {
       <section className="surface rounded-xl p-3">
         <h2 className="text-sm font-bold text-slate-900 mb-3">項目（{segments.length}）</h2>
         {segments.length === 0 ? (
-          <p className="text-sm text-slate-500">尚無項目。請在電腦版「項目」分頁套用公版或新增。</p>
+          <p className="text-sm text-slate-500">還沒有階段。</p>
         ) : (
           <ul className="space-y-3">
             {segments.map((seg, i) => {
@@ -214,7 +209,7 @@ export default function ProjectScheduleMobileOverview({ projectId, project }) {
           時程節點（{allNodes.length}）
         </h2>
         {allNodes.length === 0 ? (
-          <p className="text-sm text-slate-500">尚無節點。</p>
+          <p className="text-sm text-slate-500">還沒有標在日子上的東西。</p>
         ) : (
           <ul className="space-y-2">
             {allNodes.map((n, idx) => {

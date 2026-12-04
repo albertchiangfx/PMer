@@ -244,7 +244,7 @@ export default function ProjectMilestonesPanel({ projectId, projectName }) {
         <select
           value={templateChoice}
           onChange={(e) => setTemplateChoice(e.target.value)}
-          className="text-sm rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-gray-800 focus:outline-none focus:ring-2 focus:ring-slate-400"
+          className="text-sm px-3 py-2"
         >
           {MILESTONE_TEMPLATE_OPTIONS.map((o) => (
             <option key={o.key} value={o.key}>
@@ -255,7 +255,7 @@ export default function ProjectMilestonesPanel({ projectId, projectName }) {
         <button
           type="button"
           onClick={onBootstrap}
-          className="text-sm font-semibold px-4 py-2 rounded-lg bg-slate-900 text-white hover:bg-black transition-colors"
+          className="btn-glass"
         >
           套用公版（僅空專案）
         </button>
@@ -263,7 +263,7 @@ export default function ProjectMilestonesPanel({ projectId, projectName }) {
           <button
             type="button"
             onClick={onAddFinalEditRound}
-            className="text-sm font-semibold px-4 py-2 rounded-lg border border-gray-200 bg-white text-gray-800 hover:bg-gray-50"
+            className="btn-glass"
             title="在 Final Delivery 前插入下一輪 Final Edit"
           >
             ＋ Final Edit 輪次
@@ -285,8 +285,8 @@ export default function ProjectMilestonesPanel({ projectId, projectName }) {
                 e.dataTransfer.dropEffect = 'move';
               }}
               onDrop={(e) => onDropOnRow(e, m.id)}
-              className={`flex items-start gap-2 group rounded-lg px-2 py-1.5 transition-colors bg-white/80 ${
-                draggingId === m.id ? 'opacity-50 ring-2 ring-indigo-200' : ''
+              className={`flex items-start gap-2 group px-2 py-2.5 transition-colors border-b border-[var(--line)] last:border-b-0 hover:bg-white/40 ${
+                draggingId === m.id ? 'opacity-50 ring-2 ring-[var(--ember)]/40' : ''
               }`}
             >
               <div className="flex flex-row shrink-0 gap-1 mt-0.5 items-start" aria-label="排序">
@@ -299,7 +299,7 @@ export default function ProjectMilestonesPanel({ projectId, projectName }) {
                     setDraggingId(m.id);
                   }}
                   onDragEnd={() => setDraggingId(null)}
-                  className="cursor-grab active:cursor-grabbing leading-none px-1 py-1 text-xs rounded border border-gray-200 bg-gray-50 text-gray-500 hover:bg-gray-100 select-none touch-none"
+                  className="cursor-grab active:cursor-grabbing leading-none px-1 py-1 text-xs rounded text-[var(--faint)] hover:text-[var(--ink)] select-none touch-none"
                 >
                   ⠿
                 </span>
@@ -308,7 +308,7 @@ export default function ProjectMilestonesPanel({ projectId, projectName }) {
                     type="button"
                     disabled={reordering || idx === 0}
                     onClick={() => moveMilestone(m.id, -1)}
-                    className="leading-none px-1 py-0 text-[10px] rounded border border-gray-200 bg-white text-gray-600 hover:bg-gray-50 disabled:opacity-30 disabled:cursor-not-allowed"
+                    className="leading-none px-1 py-0 text-[12px] rounded text-[var(--mist)] hover:text-[var(--ink)] disabled:opacity-30 disabled:cursor-not-allowed"
                     title="上移"
                   >
                     ↑
@@ -317,7 +317,7 @@ export default function ProjectMilestonesPanel({ projectId, projectName }) {
                     type="button"
                     disabled={reordering || idx === sortedMilestones.length - 1}
                     onClick={() => moveMilestone(m.id, 1)}
-                    className="leading-none px-1 py-0 text-[10px] rounded border border-gray-200 bg-white text-gray-600 hover:bg-gray-50 disabled:opacity-30 disabled:cursor-not-allowed"
+                    className="leading-none px-1 py-0 text-[12px] rounded text-[var(--mist)] hover:text-[var(--ink)] disabled:opacity-30 disabled:cursor-not-allowed"
                     title="下移"
                   >
                     ↓
@@ -334,12 +334,17 @@ export default function ProjectMilestonesPanel({ projectId, projectName }) {
                     onChange={() => onToggleMilestone(m)}
                     className="mt-1 rounded border-gray-300 text-slate-800 focus:ring-slate-500 shrink-0"
                   />
+                  <span
+                    className="mt-1.5 h-2 w-2 rounded-full shrink-0"
+                    style={{ backgroundColor: PHASE_COLORS[idx % PHASE_COLORS.length] }}
+                    aria-hidden
+                  />
                   <label
                     htmlFor={`ms-done-${m.id}`}
-                    className={`text-sm cursor-pointer flex-1 min-w-0 ${m.completed ? 'line-through' : ''}`}
-                    style={{ color: PHASE_COLORS[idx % PHASE_COLORS.length] }}
+                    className={`text-sm cursor-pointer flex-1 min-w-0 ${m.completed ? 'text-[var(--faint)]' : 'text-[var(--ink)]'}`}
                   >
                     {m.label}
+                    {m.completed ? <span className="ml-1.5 text-[12px] text-[var(--ok)]">✓ 完成</span> : null}
                   </label>
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5 shrink-0 pl-6 sm:pl-0">
@@ -352,10 +357,10 @@ export default function ProjectMilestonesPanel({ projectId, projectName }) {
                         timeline_start_date: e.target.value || null,
                       })
                     }
-                    className="text-[11px] rounded border border-gray-200 bg-gray-50 px-1.5 py-1 text-gray-700"
+                    className="text-[12px] rounded border border-gray-200 bg-gray-50 px-1.5 py-1 text-gray-700"
                     title="開始日"
                   />
-                  <span className="text-[10px] text-gray-400">→</span>
+                  <span className="text-[12px] text-gray-400">→</span>
                   <input
                     type="date"
                     disabled={reordering}
@@ -365,7 +370,7 @@ export default function ProjectMilestonesPanel({ projectId, projectName }) {
                         timeline_end_date: e.target.value || null,
                       })
                     }
-                    className="text-[11px] rounded border border-gray-200 bg-gray-50 px-1.5 py-1 text-gray-700"
+                    className="text-[12px] rounded border border-gray-200 bg-gray-50 px-1.5 py-1 text-gray-700"
                     title="結束日"
                   />
                 </div>
@@ -384,7 +389,7 @@ export default function ProjectMilestonesPanel({ projectId, projectName }) {
 
         {sortedMilestones.length === 0 && !fetchErr && (
           <p className="text-sm text-gray-400 py-2">
-            還沒有階段。可以套用公版，或在下面取一個名字。
+            還沒有階段。
           </p>
         )}
       </div>
@@ -394,11 +399,11 @@ export default function ProjectMilestonesPanel({ projectId, projectName }) {
           value={newMilestoneLabel}
           onChange={(e) => setNewMilestoneLabel(e.target.value)}
           placeholder="為這個階段取名"
-          className="flex-1 min-w-[200px] rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-400"
+          className="flex-1 min-w-[200px] px-3 py-2 text-sm"
         />
         <button
           type="submit"
-          className="rounded-lg bg-slate-900 text-white text-sm font-semibold px-5 py-2 hover:bg-black"
+          className="btn-ink"
         >
           新增
         </button>

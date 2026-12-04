@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useIsMobileLayout } from '../lib/use-mobile-layout';
 import { useState, useRef, useCallback, useEffect, useLayoutEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -15,11 +16,7 @@ import {
 } from 'date-fns';
 import { api } from '../lib/api';
 import { parseTimelineDetailNodes } from '../lib/timeline-detail-nodes';
-import {
-  GANTT_OFFSCREEN_DOT,
-  GANTT_OFFSCREEN_DOT_STORAGE_KEY,
-  barTouchesTimelineViewportLeft,
-} from './ganttOffscreenDots';
+import { barTouchesTimelineViewportLeft } from './ganttOffscreenDots';
 
 const DEFAULT_DAY_W = 18; // start zoomed-out so users see many days; ctrl+wheel zooms in
 const MIN_DAY_W = 12;
@@ -28,9 +25,8 @@ const MAX_DAY_W = 80;
 const ROW_H = 56;
 const HEADER_H_FULL = 80;
 const HEADER_H_COMPACT = 40;
-const LABEL_W = 260;
-const INDICATOR_GUTTER_W = 14;
-const PINNED_LEFT_W = LABEL_W + INDICATOR_GUTTER_W;
+const LABEL_W_DESKTOP = 260;
+const LABEL_W_MOBILE = 116;
 const H_SCROLL_H = 18;
 const MAX_VISIBLE_ROWS = 12;
 
@@ -98,13 +94,15 @@ export default function StudioProjectsGantt({
   pastWeeks = 4,
   timelineMode: timelineModeProp,
   onTimelineModeChange,
-  offscreenDotColor,
   /** Dashboard：專案 id → 里程碑列（含 timeline_detail_nodes） */
   milestonesByProjectId = {},
   /** Dashboard 等情境可設為 false，暫停專案條平移／左右縮放 */
   enableProjectBarDrag = true,
   embedded = false,
 }) {
+  const isMobileLayout = useIsMobileLayout();
+  const LABEL_W = isMobileLayout ? LABEL_W_MOBILE : LABEL_W_DESKTOP;
+  const PINNED_LEFT_W = LABEL_W;
   const containerRef = useRef(null);
   const hScrollRef = useRef(null);
   const syncingRef = useRef(false);
@@ -136,7 +134,6 @@ export default function StudioProjectsGantt({
   }, [timelineMode]);
   const [scrollLeft, setScrollLeft] = useState(0);
   const [timelineViewportW, setTimelineViewportW] = useState(0);
-  const [storedOffscreenDotHex, setStoredOffscreenDotHex] = useState(null);
   const today = useMemo(() => new Date(), []);
   const tooltipHideTimerRef = useRef(null);
   const clearTooltipHideTimer = useCallback(() => {
@@ -158,24 +155,6 @@ export default function StudioProjectsGantt({
       if (tooltipHideTimerRef.current != null) clearTimeout(tooltipHideTimerRef.current);
     },
     []
-  );
-
-  useEffect(() => {
-    try {
-      const v = localStorage.getItem(GANTT_OFFSCREEN_DOT_STORAGE_KEY);
-      if (v) setStoredOffscreenDotHex(v);
-    } catch (_) {
-      /* ignore */
-    }
-  }, []);
-
-  const offscreenDotStyle = useMemo(
-    () => ({
-      ...GANTT_OFFSCREEN_DOT,
-      backgroundColor:
-        offscreenDotColor || storedOffscreenDotHex || GANTT_OFFSCREEN_DOT.backgroundColor,
-    }),
-    [offscreenDotColor, storedOffscreenDotHex]
   );
 
   const showMonthOnlyHeader =
@@ -476,7 +455,7 @@ export default function StudioProjectsGantt({
         } else {
           weekNoInMonth += 1;
         }
-        const label = isStartOfWeek ? format(d, 'MMM') : '';
+        const label = isStartOfWeek ? `${d.getMonth() + 1}月` : '';
         cur = { label, days: 1, weekNo: weekNoInMonth };
         groups.push(cur);
       } else {
@@ -530,7 +509,7 @@ export default function StudioProjectsGantt({
         style={{ left: PINNED_LEFT_W - 8 }}
         title="回到今天"
       >
-        {format(today, 'MMM d')}
+        今天
       </button>
       {(() => {
         const todayPx = dateToX(format(today, 'yyyy-MM-dd')) + dayW / 2;
@@ -581,10 +560,6 @@ export default function StudioProjectsGantt({
                     專案
                   </span>
                 </div>
-                <div
-                  style={{ width: INDICATOR_GUTTER_W, minWidth: INDICATOR_GUTTER_W, left: LABEL_W }}
-                  className="sticky shrink-0 border-r border-slate-200/80 bg-slate-50/90 z-[29]"
-                />
                 <div style={{ position: 'relative', width: totalW }}>
                   {showMonthOnlyHeader ? (
                     <div style={{ display: 'flex', height: '100%', alignItems: 'center' }}>
@@ -663,8 +638,13 @@ export default function StudioProjectsGantt({
 
               // Solid (opaque) gradient so bars sit on top of the row's
               // alt-week / weekend tints without being color-shifted by them.
+              const barColor = project.color || '#6b6880';
               const barBg = {
-                backgroundColor: '#1c1b19',
+                backgroundColor: barColor,
+                backgroundImage:
+                  'linear-gradient(180deg, rgba(255,255,255,0.22), rgba(255,255,255,0) 60%)',
+                borderRadius: 10,
+                boxShadow: `0 6px 14px -8px ${barColor}`,
               };
 
               const rowMinX = hasBar ? dateToX(span.start) : null;
@@ -676,7 +656,7 @@ export default function StudioProjectsGantt({
                 <div
                   key={project.id}
                   style={{ display: 'flex', height: ROW_H }}
-                  className={`border-b border-slate-200/60 ${rowIdx % 2 === 0 ? 'bg-white' : 'bg-slate-50'} ${muted ? 'opacity-55' : ''}`}
+                  className={`border-b border-slate-200/60 ${rowIdx % 2 === 0 ? 'bg-white' : 'bg-[#fbfaf8]'} ${muted ? 'opacity-55' : ''}`}
                 >
                   <div
                     style={{ width: LABEL_W, minWidth: LABEL_W }}
@@ -685,32 +665,27 @@ export default function StudioProjectsGantt({
                     <div className="min-w-0">
                       <Link
                         href={`/projects/${project.id}`}
-                        className="text-xs font-semibold text-slate-800 truncate hover:text-indigo-600 block"
+                        className="text-xs font-semibold text-slate-800 truncate hover:text-[var(--ember)] block"
                       >
                         {project.name}
                       </Link>
                     </div>
-                    <p className="text-[10px] text-slate-500 truncate">
+                    <p className="text-[11px] text-slate-500 truncate">
                       {project.client_name || '無客戶'}
                       {hasBar && span.source === 'allocations' && (
                         <span className="text-slate-400"> · 依分配推算</span>
                       )}
                     </p>
-                    {!hasBar && (
-                      <p className="text-[10px] text-amber-600/90 mt-0.5">
-                        未設定時程（請編輯專案日期或新增分配）
+                    {hasBar && String(span.end).slice(0, 10) < format(today, 'yyyy-MM-dd') && (
+                      <p className="text-[11px] text-[var(--bad)] mt-0.5 truncate">
+                        已過交件日 {String(span.end).slice(5, 10).replace('-', '/')}
                       </p>
                     )}
-                  </div>
-
-                  <div
-                    style={{
-                      width: INDICATOR_GUTTER_W,
-                      minWidth: INDICATOR_GUTTER_W,
-                      left: LABEL_W,
-                    }}
-                    className={`sticky shrink-0 z-[15] flex items-center justify-center border-r border-slate-200/80 ${rowIdx % 2 === 0 ? 'bg-white' : 'bg-slate-50'}`}
-                  >
+                    {!hasBar && (
+                      <p className="text-[11px] text-[var(--warn)] mt-0.5">
+                        還沒有時程。
+                      </p>
+                    )}
                   </div>
 
                   <div
@@ -742,9 +717,9 @@ export default function StudioProjectsGantt({
                         style={{
                           position: 'absolute',
                           left: x + 2,
-                          top: 27,
-                          width: Math.max(w - 4, 2),
-                          height: 2,
+                          top: (ROW_H - 28) / 2,
+                          width: Math.max(w - 4, 8),
+                          height: 28,
                           zIndex: isDragging ? 20 : 5,
                         }}
                         title={project.name}
@@ -800,8 +775,9 @@ export default function StudioProjectsGantt({
                           <span
                             style={{
                               color: 'white',
-                              fontSize: 11,
+                              fontSize: 12,
                               fontWeight: 600,
+                              textShadow: '0 1px 2px rgba(0,0,0,0.18)',
                               paddingLeft: 8,
                               paddingRight: 8,
                               whiteSpace: 'nowrap',
@@ -885,7 +861,7 @@ export default function StudioProjectsGantt({
 
             {rows.length === 0 && (
               <div className="flex items-center justify-center py-20 text-slate-400 text-sm px-4 text-center">
-                尚無專案，請先到「專案」建立。
+                現在沒有還在進行的案子。
               </div>
             )}
           </div>
@@ -988,7 +964,7 @@ export default function StudioProjectsGantt({
                   </div>
                 ) : (
                   <p className="text-gray-500 mt-2 text-[11px] leading-snug">
-                    尚無里程碑時程節點。至專案頁「里程碑時程」建立 keypoint。
+                    還沒有階段節點。
                   </p>
                 )}
               </div>

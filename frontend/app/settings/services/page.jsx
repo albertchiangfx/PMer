@@ -305,7 +305,7 @@ export default function ServiceCatalogPage() {
                             {s.name}
                           </span>
                           {!s.is_active ? (
-                            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-gray-100 text-gray-500">
+                            <span className="text-[12px] px-1.5 py-0.5 rounded-full bg-gray-100 text-gray-500">
                               停用
                             </span>
                           ) : null}
@@ -339,7 +339,7 @@ export default function ServiceCatalogPage() {
 }
 
 function Label({ children }) {
-  return <label className="block text-[10px] font-medium text-gray-500 mb-1">{children}</label>;
+  return <label className="block text-[12px] font-medium text-gray-500 mb-1">{children}</label>;
 }
 
 function Spinner() {

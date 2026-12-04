@@ -68,13 +68,24 @@ export default function TeamPage() {
       .finally(() => setLoading(false));
   }, [load]);
 
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState('');
   const save = async (e) => {
     e.preventDefault();
-    const data = { ...form, hourly_rate: form.hourly_rate || 0 };
-    if (modal === 'create') await api.createTeamMember(data);
-    else await api.updateTeamMember(modal.id, data);
-    setModal(null);
-    load();
+    if (saving) return;
+    setSaving(true);
+    setSaveError('');
+    try {
+      const data = { ...form, hourly_rate: form.hourly_rate || 0 };
+      if (modal === 'create') await api.createTeamMember(data);
+      else await api.updateTeamMember(modal.id, data);
+      setModal(null);
+      load();
+    } catch (err) {
+      setSaveError(err?.message || '沒有存到，請再試一次。');
+    } finally {
+      setSaving(false);
+    }
   };
 
   const del = async (m) => {
@@ -161,11 +172,11 @@ export default function TeamPage() {
             emptyText="尚無固定成員"
           />
           <Section
-            title="Freelance"
+            title="外聘"
             subtitle={`${grouped.freelance.length} 位`}
             members={grouped.freelance}
             onEdit={isAdmin ? openEdit : null}
-            emptyText="尚無 Freelance 成員"
+            emptyText="還沒有外聘成員。"
           />
         </div>
       )}
@@ -208,7 +219,7 @@ export default function TeamPage() {
                       </option>
                     ))}
                   </select>
-                  <p className="mt-1 text-[11px] text-gray-400">
+                  <p className="mt-1 text-[12px] text-gray-400">
                     只有綁定到使用者的成員，才會被用於「非 admin 自動只看自己的視角」。
                   </p>
                 </div>
@@ -218,6 +229,7 @@ export default function TeamPage() {
                     value={form.name}
                     onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
                     required
+                    maxLength={255}
                     className="w-full bg-gray-50 border border-gray-200 rounded-apple px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:cursor-not-allowed"
                   />
                 </div>
@@ -244,7 +256,7 @@ export default function TeamPage() {
                       className="w-full bg-gray-50 border border-gray-200 rounded-apple px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:cursor-not-allowed"
                     >
                       <option value="permanent">固定</option>
-                      <option value="freelance">Freelance</option>
+                      <option value="freelance">外聘</option>
                     </select>
                   </div>
                 </div>
@@ -312,12 +324,10 @@ export default function TeamPage() {
                 </div>
               </fieldset>
 
+              {saveError ? <p className="text-[13px] text-[var(--bad)]">{saveError}</p> : null}
               <div className="flex gap-3 pt-2">
-                <button
-                  type="submit"
-                  className="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium py-2.5 rounded-apple"
-                >
-                  {modal === 'create' ? '新增' : '儲存'}
+                <button type="submit" disabled={saving} className="btn-ink flex-1">
+                  {saving ? '儲存中…' : modal === 'create' ? '新增' : '儲存'}
                 </button>
                 <button
                   type="button"
@@ -355,7 +365,7 @@ function Section({ title, subtitle, members, onEdit, emptyText }) {
     <section>
       <div className="flex items-baseline gap-2 mb-3 px-1">
         <h2 className="text-sm font-semibold text-gray-700 tracking-wide">{title}</h2>
-        <span className="text-[11px] text-gray-400">{subtitle}</span>
+        <span className="text-[12px] text-gray-400">{subtitle}</span>
       </div>
       {members.length === 0 ? (
         <div className="rounded-apple-xl bg-white/40 border border-dashed border-white/70 p-6 text-center text-xs text-gray-400">

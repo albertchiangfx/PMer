@@ -1,35 +1,9 @@
 'use client';
 
-import Link from 'next/link';
-
-export default function BackToDashboard({ className = '' }) {
-  return (
-    <div className={className}>
-      <Link
-        href="/"
-        className="inline-flex items-center gap-2 rounded-2xl bg-white/55 px-3 py-2 text-sm font-medium text-slate-700 ring-1 ring-white/60 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)] hover:bg-white/70 transition"
-      >
-        <span className="h-5 w-5">
-          <IconArrowLeft />
-        </span>
-        回到總覽
-      </Link>
-    </div>
-  );
-}
-
-function IconArrowLeft() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="h-5 w-5"
-    >
-      <path d="M15 18l-6-6 6-6" />
-    </svg>
-  );
+/**
+ * 以前每頁頂端都有「回到總覽」。側欄（桌面）與底部分頁列（手機）已經一直在，
+ * 這顆按鈕只是重複的動作，佔掉標題位置，所以不再顯示。保留元件避免舊頁面 import 失敗。
+ */
+export default function BackToDashboard() {
+  return null;
 }

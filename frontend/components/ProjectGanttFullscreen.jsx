@@ -164,7 +164,7 @@ export default function ProjectGanttFullscreen({
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
             >
               關閉
-              <kbd className="rounded border border-slate-200 bg-slate-50 px-1 py-0.5 text-[10px] font-semibold text-slate-500">
+              <kbd className="rounded border border-slate-200 bg-slate-50 px-1 py-0.5 text-[12px] font-semibold text-slate-500">
                 Esc
               </kbd>
             </button>

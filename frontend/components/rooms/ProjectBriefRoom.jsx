@@ -67,7 +67,7 @@ export default function ProjectBriefRoom({ project, saving, onSave, onOpenSchedu
               <button
                 type="submit"
                 disabled={saving}
-                className="rounded-md bg-slate-900 px-3.5 py-2 text-sm font-medium text-white disabled:opacity-60"
+                className="btn-ink"
               >
                 {saving ? '儲存中…' : '儲存這案'}
               </button>
@@ -85,11 +85,13 @@ export default function ProjectBriefRoom({ project, saving, onSave, onOpenSchedu
           <div className="max-w-3xl">
             <button type="button" onClick={startEdit} className="block w-full text-left">
               <p
-                className={`text-4xl leading-[1.15] tracking-[-0.03em] md:text-6xl ${
-                  goalText ? 'font-semibold text-slate-900' : 'font-normal text-slate-400'
+                className={`leading-[1.15] tracking-[-0.03em] ${
+                  goalText
+                    ? 'text-4xl md:text-6xl font-semibold text-[var(--ink)]'
+                    : 'text-[28px] md:text-[36px] font-medium text-[var(--faint)] hover:text-[var(--mist)]'
                 }`}
               >
-                {goalText || EMPTY_GOAL}
+                {goalText || `＋ ${EMPTY_GOAL}，點這裡寫`}
               </p>
             </button>
             {briefText ? (
@@ -99,8 +101,8 @@ export default function ProjectBriefRoom({ project, saving, onSave, onOpenSchedu
                 </p>
               </button>
             ) : (
-              <button type="button" onClick={startEdit} className="mt-8 block text-left text-sm text-slate-400">
-                說明
+              <button type="button" onClick={startEdit} className="mt-6 block text-left text-[14px] text-[var(--mist)] hover:text-[var(--ink)]">
+                ＋ 補一段說明
               </button>
             )}
           </div>
@@ -109,9 +111,9 @@ export default function ProjectBriefRoom({ project, saving, onSave, onOpenSchedu
         <button
           type="button"
           onClick={onOpenSchedule}
-          className="mt-14 inline-flex items-center gap-2 border-b border-slate-900 pb-0.5 text-sm font-medium text-slate-900 hover:border-slate-600 hover:text-slate-600"
+          className="btn-glass mt-10"
         >
-          接下來看時程
+          接下來看時程 →
         </button>
       </div>
     </section>

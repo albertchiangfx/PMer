@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { api } from '../../../lib/api';
 import { notifyScheduleDataChanged } from '../../../lib/dashboard-sync';
 import { validateIntervalWithinProject } from '../../../lib/projectScheduleBounds';
-import { statusLabel } from '../../../lib/utils';
+import { statusLabel, resolveProjectDisplayStatus } from '../../../lib/utils';
 import TaskCard from '../../../components/TaskCard';
 import Gantt from '../../../components/Gantt';
 import ProjectGanttFullscreen from '../../../components/ProjectGanttFullscreen';
@@ -94,6 +94,17 @@ export default function ProjectDetailPage() {
   const projDropdownRef = useRef(null);
   const [clients, setClients] = useState([]);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [msSummary, setMsSummary] = useState(null);
+  useEffect(() => {
+    if (!id) return;
+    api
+      .getProjectMilestones(id)
+      .then((rows) => {
+        const list = Array.isArray(rows) ? rows : [];
+        setMsSummary({ total: list.length, completed: list.filter((m) => m.completed).length });
+      })
+      .catch(() => setMsSummary(null));
+  }, [id]);
   const [editOpen, setEditOpen] = useState(false);
   const [editForm, setEditForm] = useState(defaultProjectForm());
   const [editBusy, setEditBusy] = useState(false);
@@ -429,10 +440,13 @@ export default function ProjectDetailPage() {
   if (loading)
     return (
       <div className="flex items-center justify-center min-h-[240px]">
-        <div className="w-8 h-8 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin" />
+        <div className="w-8 h-8 border-2 border-[var(--ember)] border-t-transparent rounded-full animate-spin" />
       </div>
     );
-  if (!project) return <div className="p-8 text-gray-400">找不到專案</div>;
+  if (!project) return <div className="glass max-w-xl mx-auto mt-16 p-10 text-center text-[15px] text-[var(--mist)]">找不到這個專案，可能已經刪除。</div>;
+  const headerStatus = msSummary
+    ? resolveProjectDisplayStatus(project.status, msSummary.completed, msSummary.total).label
+    : statusLabel(project.status);
 
   return (
     <div className={pageFrameClass}>
@@ -448,7 +462,7 @@ export default function ProjectDetailPage() {
           <button
             type="button"
             onClick={() => setProjDropdownOpen((v) => !v)}
-            className="inline-flex items-center gap-1.5 text-gray-700 font-medium hover:text-indigo-600 focus:outline-none"
+            className="inline-flex items-center gap-1.5 text-gray-700 font-medium hover:text-[var(--ember)] focus:outline-none"
           >
             <span>{project.name}</span>
             <svg
@@ -480,19 +494,19 @@ export default function ProjectDetailPage() {
                         setProjDropdownOpen(false);
                         if (!isCurrent) router.push(`/projects/${p.id}`);
                       }}
-                      className={`w-full text-left px-3 py-2 text-sm flex items-center gap-2 hover:bg-gray-50 ${isCurrent ? 'bg-indigo-50/60' : ''}`}
+                      className={`w-full text-left px-3 py-2 text-sm flex items-center gap-2 hover:bg-gray-50 ${isCurrent ? 'bg-orange-50/70' : ''}`}
                     >
                       <span
                         className="w-2 h-2 rounded-full shrink-0"
                         style={{ backgroundColor: p.color || '#6366f1' }}
                       />
                       <span
-                        className={`flex-1 truncate ${isCurrent ? 'text-indigo-700 font-semibold' : 'text-gray-700'}`}
+                        className={`flex-1 truncate ${isCurrent ? 'text-[var(--ember)] font-semibold' : 'text-gray-700'}`}
                       >
                         {p.name}
                       </span>
                       {p.client_name && (
-                        <span className="text-[11px] text-gray-400 truncate max-w-[40%]">
+                        <span className="text-[12px] text-gray-400 truncate max-w-[40%]">
                           {p.client_name}
                         </span>
                       )}
@@ -506,7 +520,7 @@ export default function ProjectDetailPage() {
                           strokeWidth="2.5"
                           strokeLinecap="round"
                           strokeLinejoin="round"
-                          className="text-indigo-600 shrink-0"
+                          className="text-[var(--ember)] shrink-0"
                         >
                           <polyline points="20 6 9 17 4 12" />
                         </svg>
@@ -524,23 +538,18 @@ export default function ProjectDetailPage() {
       <div className="mb-4 border-b border-[var(--line)] pb-4">
         <div className="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
           <div className="min-w-0 flex-1">
-            <h1 className="text-lg font-medium text-[var(--ink)] leading-snug break-words">
-              {project.name}
-            </h1>
-            <p className="text-[var(--mist)] text-sm mt-3 break-words">
-              {project.client_name || '無客戶'}
-              {project.client_email ? ` · ${project.client_email}` : ''}
-              {` · ${statusLabel(project.status)}`}
+            <p className="eyebrow">
+              {project.client_name || '無客戶'} · {headerStatus}
+              {project.end_date ? ` · ${String(project.end_date).slice(0, 10).replace(/-/g, '/')} 交件` : ''}
             </p>
-          </div>
-          <div className="flex items-center gap-2 shrink-0 md:pt-1">
-            <button
-              type="button"
-              onClick={openEditProject}
-              className="text-sm text-[var(--mist)] hover:text-[var(--ink)]"
-            >
-              編輯
-            </button>
+            <div className="mt-2 flex flex-wrap items-center gap-3">
+              <h1 className="text-[22px] font-semibold text-[var(--ink)] leading-snug break-words">
+                {project.name}
+              </h1>
+              <button type="button" onClick={openEditProject} className="btn-glass !min-h-[30px] !px-3 !text-[12px]">
+                編輯
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -554,7 +563,7 @@ export default function ProjectDetailPage() {
         }`}
       >
       {visibleTab === 'overview' && (
-        <div className="max-w-3xl py-2">
+        <div className="glass-tint p-6 md:p-10 mt-2">
           <ProjectBriefRoom
             project={project}
             saving={briefBusy}
@@ -608,7 +617,7 @@ export default function ProjectDetailPage() {
                 });
                 setTaskModal('create');
               }}
-              className="text-sm bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-apple font-medium transition-colors"
+              className="text-sm bg-[var(--ink)] hover:opacity-90 text-white px-4 py-2 rounded-apple font-medium transition-colors"
             >
               + 新增任務
             </button>
@@ -837,13 +846,13 @@ export default function ProjectDetailPage() {
                 value={taskForm.description}
                 onChange={(e) => setTaskForm((f) => ({ ...f, description: e.target.value }))}
                 rows={3}
-                className="w-full bg-gray-50 border border-gray-200 rounded-apple px-3 py-2.5 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full bg-gray-50 border border-gray-200 rounded-apple px-3 py-2.5 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-[var(--ember)]"
               />
             </div>
             <div className="flex gap-3 pt-2">
               <button
                 type="submit"
-                className="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium py-2.5 rounded-apple"
+                className="flex-1 bg-[var(--ink)] hover:opacity-90 text-white text-sm font-medium py-2.5 rounded-apple"
               >
                 {taskModal === 'create' ? '建立任務' : '儲存'}
               </button>
@@ -960,7 +969,7 @@ export default function ProjectDetailPage() {
           saveBusy={editBusy}
           onClose={() => setEditOpen(false)}
           onSubmit={saveProjectEdit}
-          onDelete={async () => {
+          onDelete={!isAdmin ? undefined : async () => {
             if (!confirm(`刪除專案「${project.name}」？此動作無法還原。`)) return;
             await api.deleteProject(id);
             router.push('/projects');
@@ -1069,7 +1078,7 @@ function Input({ type = 'text', value, onChange, required, placeholder, min, max
       placeholder={placeholder}
       min={min}
       max={max}
-      className="w-full bg-gray-50 border border-gray-200 rounded-apple px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+      className="w-full bg-gray-50 border border-gray-200 rounded-apple px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--ember)]"
     />
   );
 }
@@ -1080,7 +1089,7 @@ function Select({ value, onChange, options, required }) {
       value={value}
       onChange={(e) => onChange(e.target.value)}
       required={required}
-      className="w-full bg-gray-50 border border-gray-200 rounded-apple px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+      className="w-full bg-gray-50 border border-gray-200 rounded-apple px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--ember)]"
     >
       <option value="">請選擇</option>
       {opts.map((o) => (

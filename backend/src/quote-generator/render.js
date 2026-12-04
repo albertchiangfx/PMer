@@ -39,7 +39,11 @@ function fmtMoney(n, currency = 'TWD') {
 
 function fmtDate(d) {
   if (!d) return '';
-  const s = String(d).slice(0, 10);
+  // pg 會把 DATE 轉成 JS Date；String(Date) 是 "Wed May 27 ..."，要先轉成本地 YYYY-MM-DD
+  const s =
+    d instanceof Date
+      ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+      : String(d).slice(0, 10);
   const [y, m, day] = s.split('-');
   if (!y || !m || !day) return s;
   return `${y}.${m}.${day}`;

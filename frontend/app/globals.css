@@ -2,48 +2,85 @@
 @tailwind components;
 @tailwind utilities;
 
+/* =========================================================================
+   PMer design system — 暖紙底 + 網格漸層光暈 + 毛玻璃
+   規則見 .claude/skills/uiux-design/SKILL.md。元件請用這裡的 token / class，
+   不要在元件裡另寫顏色與陰影。
+   ========================================================================= */
 :root {
-  /* 剪接室：白紙、髮線、墨色。飽和色只出現在案子與階段上。 */
-  --ink: #1c1b19;
-  --ink-soft: #4a463f;
-  --mist: #7a756c;
-  --line: #e3d9cc;
-  --paper: #e7dfd2;
-  --paper-2: #efe8dc;
-  --sheet: #fbf7f2;
-  --ember: #e25c1a;
-  --accent-mist: #1c1b19;
-  --panel-edge: var(--line);
-  --panel-fill: #fff;
-  --substrate-hi: var(--paper);
-  --substrate-mid: var(--paper);
-  --substrate-lo: var(--paper);
+  /* ink & paper */
+  --ink: #17151f;
+  --ink-soft: #3b3846;
+  --mist: rgba(23, 21, 31, 0.56);
+  --faint: rgba(23, 21, 31, 0.38);
+  --line: rgba(23, 21, 31, 0.08);
+  --line-strong: rgba(23, 21, 31, 0.14);
+  --paper: #f5f2ee;
+  --paper-2: rgba(23, 21, 31, 0.05);
 
-  --apple-blue: #1c1b19;
-  --apple-green: #2f6f4e;
-  --apple-orange: #9a5b24;
-  --apple-red: #8f3d3d;
+  /* one accent (selection, today, primary focus) */
+  --accent: #ff6a3d;
+  --accent-soft: rgba(255, 106, 61, 0.12);
+  --accent-ink: #c2410c;
+  --ember: var(--accent);
+  --accent-mist: #a99cf0;
 
-  --nav-pill-bg: #e8e6e0;
+  /* semantic, used as text + soft tint only */
+  --ok: #1f8a5b;
+  --ok-soft: rgba(31, 138, 91, 0.1);
+  --warn: #b26a00;
+  --warn-soft: rgba(214, 140, 20, 0.12);
+  --bad: #c03a3a;
+  --bad-soft: rgba(192, 58, 58, 0.1);
+
+  /* mesh blob hues */
+  --mesh-peach: 255, 183, 150;
+  --mesh-lilac: 190, 176, 255;
+  --mesh-mint: 160, 228, 205;
+  --mesh-sky: 160, 200, 255;
+  --mesh-butter: 255, 226, 160;
+
+  /* glass */
+  --glass-fill: rgba(255, 255, 255, 0.58);
+  --glass-fill-strong: rgba(255, 255, 255, 0.78);
+  --glass-edge: rgba(255, 255, 255, 0.7);
+  --glass-blur: blur(24px) saturate(165%);
+  --shadow-glass:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 1px 2px rgba(30, 24, 60, 0.04),
+    0 18px 48px -20px rgba(40, 30, 80, 0.22);
+  --shadow-float:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 24px 60px -18px rgba(40, 30, 80, 0.3);
+
+  --radius-card: 24px;
+  --radius-control: 12px;
+  --radius-pill: 999px;
+  --curve-1: 12px;
+  --curve-2: 24px;
+  --radius-panel: 24px;
+
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* legacy aliases (kept so old components still resolve) */
+  --sheet: var(--glass-fill);
+  --panel-edge: var(--glass-edge);
+  --panel-fill: var(--glass-fill);
+  --apple-blue: var(--ink);
+  --apple-green: var(--ok);
+  --apple-orange: var(--warn);
+  --apple-red: var(--bad);
+  --nav-pill-bg: var(--paper-2);
   --nav-divider: var(--line);
-  --nav-pill-shadow-x: 0px;
-  --nav-pill-shadow-y: 0px;
-  --nav-pill-shadow-blur: 0px;
-  --nav-pill-shadow-spread: 0px;
-  --nav-pill-shadow-color: transparent;
-
-  --gantt-weekend-tint: rgba(28, 27, 25, 0.045);
-  --gantt-holiday-tint: rgba(154, 91, 36, 0.1);
-
   --shadow-raised: none;
   --shadow-sunken: none;
-  --radius-panel: 0px;
-  --radius-card: 8px;
-  --radius-pill: 6px;
 
-  /* curve 1 是圓弧該有的視覺大小。curve 2 是超橢圓，轉角從直線緩緩落下。 */
-  --curve-1: 8px;
-  --curve-2: 18px;
+  --gantt-weekend-tint: rgba(23, 21, 31, 0.035);
+  --gantt-holiday-tint: rgba(255, 106, 61, 0.08);
+
+  --app-shell-height: min(960px, calc(100dvh - 3rem));
+  --dashboard-tasks-min-height: 240px;
+  --dashboard-schedule-height: clamp(280px, calc(100dvh - 460px), 420px);
 }
 
 * {
@@ -62,305 +99,621 @@ body {
 }
 
 body {
-  font-family: 'Noto Sans TC', 'Helvetica Neue', sans-serif;
+  font-family: 'Outfit', 'Noto Sans TC', 'Helvetica Neue', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji';
   background: var(--paper);
   color: var(--ink);
-  font-feature-settings: 'tnum' 1, 'lnum' 1;
+  font-feature-settings: 'lnum' 1;
   letter-spacing: -0.011em;
 }
 
-/* 漸層已搬到 body；.app-bg 維持空殼以保相容 */
+/* ---- Mesh background: 多個柔焦光暈疊在暖紙上（不是線性漸層） ---- */
+.app-blobs::before {
+  content: '';
+  position: fixed;
+  inset: -10vmax;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(38vmax 30vmax at 8% 6%, rgba(var(--mesh-peach), 0.55), transparent 70%),
+    radial-gradient(34vmax 34vmax at 92% 10%, rgba(var(--mesh-lilac), 0.5), transparent 70%),
+    radial-gradient(30vmax 26vmax at 70% 62%, rgba(var(--mesh-sky), 0.38), transparent 70%),
+    radial-gradient(36vmax 28vmax at 18% 88%, rgba(var(--mesh-mint), 0.45), transparent 70%),
+    radial-gradient(22vmax 18vmax at 48% 32%, rgba(var(--mesh-butter), 0.3), transparent 70%);
+  filter: blur(20px) saturate(115%);
+}
+.app-blobs::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.28;
+  mix-blend-mode: soft-light;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
+}
 .app-bg {
   background: transparent;
 }
 
-/* substrate 細微玻璃斑紋（替代原本的 blob） */
-.app-blobs::before {
-  content: none;
-}
-.app-blobs::after {
-  display: none;
+::selection {
+  background: rgba(255, 106, 61, 0.22);
+  color: var(--ink);
 }
 
 /* Scrollbar */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 8px;
+  height: 8px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
 }
-::selection {
-  background: #f0c2a4;
-  color: #1c1b19;
-}
 ::-webkit-scrollbar-thumb {
-  background: #c9bfb0;
-  border-radius: 3px;
+  background: rgba(23, 21, 31, 0.16);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #aeaeb2;
+  background-color: rgba(23, 21, 31, 0.3);
 }
 
-/* Gantt 主區：只顯示右側垂直捲軸；橫向僅用底部 gantt-h-scroll */
+/* =========================================================================
+   Surfaces
+   ========================================================================= */
+.glass,
+.surface {
+  background: var(--glass-fill);
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--radius-card);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: var(--shadow-glass);
+}
+.glass-strong {
+  background: var(--glass-fill-strong);
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--radius-card);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: var(--shadow-glass);
+}
+/* 彩色玻璃：給 hero / 重點卡片，一頁最多一張 */
+.glass-tint {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 140% at 0% 0%, rgba(var(--mesh-peach), 0.55), transparent 55%),
+    radial-gradient(120% 140% at 100% 100%, rgba(var(--mesh-lilac), 0.55), transparent 55%),
+    rgba(255, 255, 255, 0.5);
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--radius-card);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: var(--shadow-glass);
+}
+.glass-raised {
+  background: var(--glass-fill-strong);
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--shadow-glass);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+.glass-well {
+  background: rgba(255, 255, 255, 0.4);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+.surface-hover:hover {
+  background: var(--glass-fill-strong);
+}
+.inset-highlight {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass,
+  .surface,
+  .glass-strong,
+  .glass-tint,
+  .studio-rail {
+    background: rgba(255, 255, 255, 0.94);
+  }
+}
+
+/* 純實心底：玻璃裡面的內層區塊，不要玻璃疊玻璃 */
+.surface-solid {
+  background: rgba(255, 255, 255, 0.72);
+  border-radius: 16px;
+}
+
+/* =========================================================================
+   Typography helpers
+   ========================================================================= */
+h1,
+h2,
+h3 {
+  letter-spacing: -0.025em;
+  color: var(--ink);
+}
+.display-num {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.045em;
+  line-height: 0.92;
+  font-weight: 600;
+}
+.page-title {
+  font-size: 32px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+.eyebrow,
+.v2-eyebrow {
+  display: block;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--mist);
+  font-weight: 600;
+}
+.v2-meta {
+  font-variant-numeric: tabular-nums;
+  color: var(--mist);
+}
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+.v2-divider {
+  height: 1px;
+  background: var(--line);
+  margin: 10px 0 8px;
+}
+
+/* =========================================================================
+   Controls
+   ========================================================================= */
+.btn,
+.btn-ink,
+.btn-glass,
+.btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 16px;
+  border-radius: var(--radius-pill);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  transition:
+    transform 0.15s var(--ease),
+    background-color 0.15s var(--ease),
+    box-shadow 0.15s var(--ease),
+    opacity 0.15s;
+}
+.btn-ink {
+  background: var(--ink);
+  color: #fff;
+  box-shadow: 0 8px 20px -10px rgba(23, 21, 31, 0.6);
+}
+.btn-ink:hover {
+  background: #2a2733;
+}
+.btn-ink:active,
+.btn-glass:active,
+.btn-ghost:active {
+  transform: scale(0.97);
+}
+.btn-glass {
+  background: rgba(255, 255, 255, 0.62);
+  color: var(--ink);
+  border: 1px solid var(--glass-edge);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+.btn-glass:hover {
+  background: rgba(255, 255, 255, 0.85);
+}
+.btn-ghost {
+  background: transparent;
+  color: var(--ink-soft);
+}
+.btn-ghost:hover {
+  background: var(--paper-2);
+  color: var(--ink);
+}
+.btn-ink:disabled,
+.btn-glass:disabled,
+.btn-ghost:disabled {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+/* 卡片裡的玻璃按鈕不再疊霧化 */
+.glass .btn-glass,
+.surface .btn-glass,
+.glass-tint .btn-glass {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  background: rgba(255, 255, 255, 0.75);
+}
+
+/* Segmented control */
+.seg {
+  display: inline-flex;
+  padding: 3px;
+  gap: 2px;
+  border-radius: var(--radius-pill);
+  background: rgba(23, 21, 31, 0.05);
+}
+.seg > button,
+.seg > a {
+  min-height: 32px;
+  padding: 0 14px;
+  border-radius: var(--radius-pill);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--mist);
+}
+.seg > [aria-pressed='true'],
+.seg > [aria-selected='true'],
+.seg > .is-active {
+  background: #fff;
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(23, 21, 31, 0.08), 0 4px 12px -6px rgba(23, 21, 31, 0.2);
+}
+
+/* Chips */
+.chip,
+.v2-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+  padding: 0 10px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+.chip-dot,
+.v2-chip .v2-chip-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: currentColor;
+}
+.v2-chip.accent,
+.chip.accent {
+  background: var(--accent-soft);
+  border-color: transparent;
+  color: var(--accent-ink);
+}
+.chip.ok {
+  background: var(--ok-soft);
+  border-color: transparent;
+  color: var(--ok);
+}
+.chip.warn {
+  background: var(--warn-soft);
+  border-color: transparent;
+  color: var(--warn);
+}
+.chip.bad {
+  background: var(--bad-soft);
+  border-color: transparent;
+  color: var(--bad);
+}
+
+/* Fields: 全站 input / select / textarea 統一 */
+input[type='text'],
+input[type='search'],
+input[type='email'],
+input[type='tel'],
+input[type='number'],
+input[type='date'],
+input[type='password'],
+input[type='url'],
+input:not([type]),
+select,
+textarea,
+.field {
+  border-radius: var(--radius-control);
+  border: 1px solid var(--line-strong);
+  background-color: rgba(255, 255, 255, 0.72);
+  color: var(--ink);
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s,
+    background-color 0.15s;
+}
+input::placeholder,
+textarea::placeholder {
+  color: var(--faint);
+}
+input:hover,
+select:hover,
+textarea:hover {
+  background-color: rgba(255, 255, 255, 0.9);
+}
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: var(--accent) !important;
+  box-shadow: 0 0 0 3px var(--accent-soft);
+  background-color: #fff;
+}
+input[type='checkbox'] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  border-radius: 6px;
+  border: 1.5px solid var(--line-strong);
+  background: rgba(255, 255, 255, 0.8) center / 12px no-repeat;
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+input[type='checkbox']:hover {
+  border-color: var(--ink-soft);
+}
+input[type='checkbox']:checked {
+  background-color: var(--ink);
+  border-color: var(--ink);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7.5'/%3E%3C/svg%3E");
+}
+input[type='checkbox']:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+input[type='radio'] {
+  accent-color: var(--ink);
+}
+select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 30px !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2317151f' stroke-opacity='.5' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  background-size: 14px;
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: none;
+}
+
+/* =========================================================================
+   Shell / navigation（浮動毛玻璃側欄）
+   ========================================================================= */
+.studio-rail {
+  color: var(--ink);
+}
+.nav-light,
+.nav-plaster {
+  background: rgba(255, 255, 255, 0.5);
+  border: 1px solid var(--glass-edge);
+  border-radius: 28px;
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: var(--shadow-glass);
+}
+.nav-link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 14px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink-soft);
+  transition: background-color 0.15s var(--ease), color 0.15s;
+}
+.nav-link:hover {
+  background: rgba(255, 255, 255, 0.6);
+  color: var(--ink);
+}
+.nav-link.is-active {
+  background: #fff;
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(23, 21, 31, 0.06), 0 8px 20px -12px rgba(40, 30, 80, 0.35);
+}
+.nav-link.is-active .nav-ico {
+  color: var(--accent);
+}
+.nav-section {
+  padding: 14px 12px 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  color: var(--faint);
+}
+.mobile-tabbar {
+  background: rgba(255, 255, 255, 0.66);
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--shadow-float);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+}
+.nav-pill {
+  background: var(--paper-2);
+}
+.nav-divider {
+  height: 1px;
+  background: var(--line);
+  margin: 6px 8px;
+}
+
+/* Bento grid helpers（不規則但對齊 12 欄） */
+.bento {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 20px;
+}
+@media (max-width: 1023px) {
+  .bento {
+    gap: 14px;
+  }
+}
+
+/* Lists inside glass: hairline rows */
+.row-list > * + * {
+  border-top: 1px solid var(--line);
+}
+.row-hover {
+  transition: background-color 0.15s;
+}
+.row-hover:hover {
+  background: rgba(255, 255, 255, 0.55);
+}
+
+/* Modal */
+.modal-backdrop {
+  background: rgba(30, 24, 50, 0.28);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+/* 視窗本體：實心白，不要玻璃（父層已有 backdrop-filter，霧化會失效、底下內容透出來） */
+.modal-backdrop .surface,
+.modal-backdrop .glass,
+.modal-backdrop .glass-strong,
+.modal-backdrop .bg-white {
+  background: rgba(255, 255, 255, 0.97) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 30px 80px -24px rgba(30, 24, 60, 0.4) !important;
+}
+.modal-backdrop .surface-solid,
+.modal-backdrop .glass-well {
+  background: rgba(23, 21, 31, 0.03);
+}
+
+/* Skeleton */
+.skeleton {
+  background: linear-gradient(
+    100deg,
+    rgba(23, 21, 31, 0.05) 30%,
+    rgba(23, 21, 31, 0.09) 50%,
+    rgba(23, 21, 31, 0.05) 70%
+  );
+  background-size: 200% 100%;
+  animation: skeleton 1.4s ease-in-out infinite;
+  border-radius: 10px;
+}
+@keyframes skeleton {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
+.transition-apple {
+  transition: all 0.2s var(--ease);
+}
+
+/* =========================================================================
+   Layout helpers (kept from previous shell)
+   ========================================================================= */
+.scroll-pane {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+@media (min-width: 640px) {
+  .app-shell-row {
+    min-height: 100dvh;
+    align-items: flex-start;
+  }
+  .dashboard-tasks-region,
+  .dashboard-schedule-region {
+    flex: none;
+    min-height: 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: visible;
+  }
+}
+
+/* 舊元件常見的白卡：柔化成玻璃，不再是死白色塊 */
+main .bg-white.rounded-apple-lg,
+main .bg-white.rounded-apple-xl,
+main .bg-white.rounded-2xl,
+main .bg-white.rounded-xl {
+  background: var(--glass-fill-strong) !important;
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--shadow-glass);
+}
+main [class*='divide-y'] > * + * {
+  border-top-color: var(--line) !important;
+}
+main [class*='border-stone-100'],
+main [class*='border-stone-200'],
+main [class*='border-slate-100'],
+main [class*='border-slate-200'],
+main [class*='border-gray-100'],
+main [class*='border-gray-200'] {
+  border-color: var(--line) !important;
+}
+
+/* =========================================================================
+   Gantt
+   ========================================================================= */
 .gantt-main-scroll {
-  scrollbar-color: rgba(17, 24, 39, 0.65) transparent;
+  scrollbar-color: rgba(23, 21, 31, 0.3) transparent;
 }
 .gantt-main-scroll::-webkit-scrollbar {
-  width: 12px;
+  width: 10px;
   height: 0;
-}
-.gantt-main-scroll::-webkit-scrollbar:vertical {
-  width: 12px;
 }
 .gantt-main-scroll::-webkit-scrollbar:horizontal {
   height: 0 !important;
   display: none;
 }
-.gantt-main-scroll::-webkit-scrollbar-track {
-  background: rgba(15, 23, 42, 0.06);
-  border-radius: 6px;
-}
-.gantt-main-scroll::-webkit-scrollbar-thumb {
-  background: rgba(17, 24, 39, 0.55);
-  border-radius: 6px;
-  border: 2px solid transparent;
-  background-clip: padding-box;
-}
-.gantt-main-scroll::-webkit-scrollbar-thumb:hover {
-  background: rgba(17, 24, 39, 0.78);
-}
-
-/* Gantt 底部：唯一可見的左右捲軸。高度固定，避免被卡片下緣裁掉。 */
 .gantt-h-scroll {
   flex-shrink: 0;
-  height: 18px;
+  height: 14px;
   overflow-x: scroll;
   overflow-y: hidden;
-  scrollbar-width: auto;
-  scrollbar-color: rgba(17, 24, 39, 0.65) rgba(15, 23, 42, 0.06);
+  scrollbar-color: rgba(23, 21, 31, 0.3) transparent;
 }
 .gantt-h-scroll::-webkit-scrollbar {
-  height: 14px;
+  height: 10px;
 }
 .gantt-h-scroll::-webkit-scrollbar:vertical {
   width: 0;
   display: none;
 }
-.gantt-h-scroll::-webkit-scrollbar-track {
-  background: rgba(15, 23, 42, 0.06);
-  border-radius: 6px;
-}
-.gantt-h-scroll::-webkit-scrollbar-thumb {
-  background: rgba(17, 24, 39, 0.55);
-  border-radius: 6px;
-}
-.gantt-h-scroll::-webkit-scrollbar-thumb:hover {
-  background: rgba(17, 24, 39, 0.78);
-}
-
-/* Glass card */
-.glass {
-  background: #fff;
-  border: 1px solid var(--line);
-  box-shadow: none;
-}
-
-/* 凸起主按鈕／凹陷圖示井（對齊參考圖） */
-.glass-raised,
-.glass-well {
-  background: transparent;
-  border: 0;
-  box-shadow: none;
-}
-.btn-ink {
-  background: var(--ink);
-  color: #fff;
-  border-radius: 6px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  box-shadow: none;
-}
-.btn-ink:hover {
-  filter: brightness(1.08);
-}
-.btn-glass {
-  background: rgba(255, 255, 255, 0.45);
-  color: var(--ink);
-  border: 1px solid rgba(255, 255, 255, 0.65);
-  border-radius: var(--radius-pill);
-  font-weight: 600;
-  box-shadow: var(--shadow-raised);
-  backdrop-filter: blur(12px);
-}
-
-/* 桌面 shell 固定高度（Dashboard 任務區至少可見約 3 筆） */
-:root {
-  /* 整體往上移：外殼留更少天地，可用空間更多 */
-  --app-shell-height: min(960px, calc(100dvh - 3rem));
-  --dashboard-tasks-min-height: 240px;
-  /* schedule 高度改成 clamp：小螢幕自動縮、大螢幕也不會超過 420 */
-  --dashboard-schedule-height: clamp(280px, calc(100dvh - 460px), 420px);
-}
-
-/* 內層捲動：減少卡頓（避免在捲動子層使用 backdrop-filter） */
-.scroll-pane {
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-gutter: stable;
-}
-
-@media (min-width: 640px) {
-  .app-shell-row {
-    min-height: var(--app-shell-height);
-    height: auto;
-    max-height: none;
-    align-items: flex-start;
-  }
-
-  .dashboard-tasks-region {
-    flex: 0 0 auto;
-    min-height: 0;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    overflow: visible;
-  }
-
-  .dashboard-tasks-region--empty {
-    flex: 0 0 auto;
-    min-height: 0;
-  }
-
-  .dashboard-schedule-region {
-    flex: none;
-    min-height: 0;
-    max-height: none;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    overflow: visible;
-  }
-}
-
-/* =========================================================================
-   玻璃語言：substrate (body) → .shell (微透玻璃面板) → .surface (deboss 卡片)
-   ========================================================================= */
-
-.shell {
-  background: transparent;
-  border: 0;
-  box-shadow: none;
-}
-
-.surface {
-  background: var(--sheet);
-  border: 0;
-  border-radius: var(--curve-2);
-  corner-shape: superellipse(2);
-  box-shadow: 0 28px 50px -34px rgba(55, 36, 16, 0.55);
-}
-
-/* 超橢圓比同半徑的圓更往角裡探。把半徑放大，視覺大小才對得上 curve 1。 */
-@supports (corner-shape: superellipse(2)) {
-  :root {
-    --curve-1: calc(8px * (1 - pow(2, -0.5)) / (1 - pow(2, -0.25)));
-    --curve-2: calc(18px * (1 - pow(2, -0.5)) / (1 - pow(2, -0.25)));
-  }
-}
-
-button,
-select,
-input,
-textarea,
-.studio-rail a,
-.gantt-bar,
-.rounded-md,
-.rounded-lg,
-.rounded-xl,
-.rounded-2xl,
-.rounded-apple,
-.rounded-apple-lg,
-.rounded-apple-xl {
-  corner-shape: superellipse(2);
-}
-
-button,
-select,
-input,
-textarea {
-  border-radius: var(--curve-1);
-}
-
-.rounded-full,
-.v2-chip {
-  corner-shape: round;
-}
-
-.studio-rail {
-  background: #161513;
-  color: #f4efe8;
-  --ink: #f4efe8;
-  --ink-soft: #d8d2c7;
-  --mist: #a8a194;
-  --line: rgba(244, 239, 232, 0.14);
-  --paper: #161513;
-  --paper-2: #2a2724;
-}
-.surface-hover:hover {
-  background: #fff;
-  border-color: #d4d0c6;
-}
-.inset-highlight {
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
-}
-
-/* ----- Nav：外層與 .shell 同款霧玻璃；內層深色 pill ----- */
-.nav-plaster,
-.nav-light {
-  background: var(--paper);
-  border: 0;
-  box-shadow: none;
-}
-.nav-pill {
-  background: var(--nav-pill-bg);
-  box-shadow: none;
-}
-.nav-divider {
-  height: 1px;
-  background: var(--nav-divider);
-  margin: 6px 8px;
-}
-
-/* Gantt weekend column overlay. */
 .gantt-weekend {
   background: var(--gantt-weekend-tint);
 }
-
-/* Gantt public holiday column overlay (國定假日，優先於週末底色). */
 .gantt-holiday {
   background: var(--gantt-holiday-tint) !important;
 }
-
-/* Smooth transitions */
-* {
-  transition-property: none;
-}
-.transition-apple {
-  transition: all 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94);
-}
-
-/* Gantt styles */
-.studio-rail a {
-  border-radius: var(--curve-1);
-}
-
 .gantt-bar {
   cursor: grab;
   user-select: none;
-  border-radius: var(--curve-1);
-  corner-shape: superellipse(2);
+  border-radius: 10px;
   position: absolute;
   height: 28px;
   top: 50%;
@@ -377,179 +730,16 @@ textarea {
   filter: brightness(0.95);
 }
 .gantt-bar.conflict {
-  outline: 2px solid #ff3b30;
+  outline: 2px solid var(--bad);
   outline-offset: 1px;
 }
 
-/* Input focus ring */
-input:focus,
-select:focus,
-textarea:focus {
-  outline: 2px solid var(--ink);
-  outline-offset: 0;
-  border-color: transparent !important;
-}
-
+/* Motion */
 @media (prefers-reduced-motion: reduce) {
-  .transition-apple {
-    transition: none !important;
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
   }
 }
-
-/* Modal backdrop */
-.modal-backdrop {
-  background: rgba(0, 0, 0, 0.4);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
-}
-
-/* =========================================================================
-   全 App 玻璃語言（不再 dashboard scoped）
-   ========================================================================= */
-
-/* Editorial 眉題（小 caps、寬字距） */
-.v2-eyebrow {
-  display: block;
-  font-size: 10px;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--mist);
-  font-weight: 600;
-  margin-bottom: 6px;
-}
-
-h1,
-h2,
-h3 {
-  letter-spacing: -0.03em;
-  color: var(--ink);
-}
-
-.v2-meta {
-  font-variant-numeric: tabular-nums;
-  color: var(--mist);
-}
-
-.v2-divider {
-  height: 1px;
-  background: linear-gradient(
-    to right,
-    transparent 0%,
-    rgba(90, 100, 120, 0.18) 50%,
-    transparent 100%
-  );
-  margin: 10px 0 8px;
-}
-
-/* 細分隔線：統一所有 stone/slate 邊框色，看起來像玻璃 hairline */
-.shell [class*='divide-y'] > * + * {
-  border-top-color: rgba(15, 23, 42, 0.08) !important;
-}
-.shell [class*='divide-x'] > * + * {
-  border-left-color: rgba(15, 23, 42, 0.07) !important;
-}
-.shell [class*='border-stone-100'],
-.shell [class*='border-stone-200'],
-.shell [class*='border-slate-100'],
-.shell [class*='border-slate-200'],
-.shell [class*='border-gray-100'],
-.shell [class*='border-gray-200'] {
-  border-color: rgba(15, 23, 42, 0.09) !important;
-}
-.shell [class*='border-l-'],
-.shell [class*='border-l '] {
-  border-left-color: rgba(15, 23, 42, 0.1) !important;
-}
-
-/* 列表 hover 玻璃高光 */
-.shell .surface li:hover,
-.shell .surface article:hover {
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.7) 0%,
-    rgba(255, 255, 255, 0.45) 100%
-  );
-  border-radius: 12px;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.85),
-    inset 0 -1px 0 rgba(15, 23, 42, 0.04),
-    0 0 0 1px rgba(15, 23, 42, 0.04);
-}
-
-/* Chip / pill 全 app 統一玻璃質感 */
-.v2-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
-  border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.55);
-  border: 1px solid rgba(255, 255, 255, 0.6);
-  font-size: 11px;
-  font-weight: 600;
-  color: #334155;
-  font-variant-numeric: tabular-nums;
-  backdrop-filter: blur(14px) saturate(140%);
-  -webkit-backdrop-filter: blur(14px) saturate(140%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.85),
-    0 1px 0 rgba(15, 23, 42, 0.04);
-}
-.v2-chip .v2-chip-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 9999px;
-  background: #0f172a;
-}
-.v2-chip.accent {
-  background: rgba(143, 164, 212, 0.22);
-  border-color: rgba(143, 164, 212, 0.4);
-}
-.v2-chip.accent .v2-chip-dot {
-  background: var(--accent-mist);
-}
-
-/* select / input / textarea：玻璃霧面 */
-.shell select,
-.shell input[type='text'],
-.shell input[type='search'],
-.shell input[type='email'],
-.shell input[type='tel'],
-.shell input[type='number'],
-.shell input[type='date'],
-.shell input:not([type]),
-.shell textarea {
-  border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.55);
-  background: rgba(255, 255, 255, 0.55);
-  backdrop-filter: blur(14px) saturate(140%);
-  -webkit-backdrop-filter: blur(14px) saturate(140%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.85),
-    inset 0 -1px 1px rgba(15, 23, 42, 0.04),
-    0 0 0 1px rgba(15, 23, 42, 0.05);
-}
-.shell select:hover,
-.shell input:hover,
-.shell textarea:hover {
-  background: rgba(255, 255, 255, 0.72);
-}
-
-/* 個別大塊面板（避免「死白色塊」打破玻璃語言）。
-   只在 .shell 直接結構區塊上柔化，不影響 modal portal、小型 tooltip／popover。 */
-.shell .bg-white.rounded-apple-lg,
-.shell .bg-white.rounded-apple-xl,
-.shell .bg-white.rounded-2xl,
-.shell .bg-white.rounded-\[22px\] {
-  background: rgba(255, 255, 255, 0.62) !important;
-  border: 1px solid rgba(255, 255, 255, 0.85);
-  backdrop-filter: blur(28px) saturate(180%);
-  -webkit-backdrop-filter: blur(28px) saturate(180%);
-  box-shadow:
-    inset 0 3px 6px rgba(15, 23, 42, 0.09),
-    inset 0 1px 0 rgba(255, 255, 255, 0.95),
-    inset 0 -2px 2px rgba(255, 255, 255, 0.7),
-    0 0 0 1px rgba(15, 23, 42, 0.06),
-    0 6px 14px -10px rgba(15, 23, 42, 0.2) !important;
-}
-

@@ -39,23 +39,36 @@ export function addDaysISO(dateStr, n) {
   return toISO(addDays(parseISO(dateStr), n));
 }
 
+/** 狀態色只分五種語意：中性／進行（強調色）／完成／注意／問題。全部是字加淡底。 */
+const TONE_NEUTRAL = { bg: 'bg-[var(--paper-2)]', text: 'text-[var(--ink-soft)]', dot: 'bg-[var(--faint)]' };
+const TONE_ACTIVE = { bg: 'bg-[var(--accent-soft)]', text: 'text-[var(--accent-ink)]', dot: 'bg-[var(--accent)]' };
+const TONE_OK = { bg: 'bg-[var(--ok-soft)]', text: 'text-[var(--ok)]', dot: 'bg-[var(--ok)]' };
+const TONE_WARN = { bg: 'bg-[var(--warn-soft)]', text: 'text-[var(--warn)]', dot: 'bg-[var(--warn)]' };
+const TONE_BAD = { bg: 'bg-[var(--bad-soft)]', text: 'text-[var(--bad)]', dot: 'bg-[var(--bad)]' };
 export const STATUS_COLORS = {
-  planning: { bg: 'bg-gray-100', text: 'text-gray-600', dot: 'bg-gray-400' },
-  active: { bg: 'bg-blue-50', text: 'text-blue-600', dot: 'bg-blue-500' },
-  wrapping: { bg: 'bg-indigo-50', text: 'text-indigo-600', dot: 'bg-indigo-500' },
-  completed: { bg: 'bg-green-50', text: 'text-green-600', dot: 'bg-green-500' },
-  paused: { bg: 'bg-yellow-50', text: 'text-yellow-600', dot: 'bg-yellow-500' },
-  cancelled: { bg: 'bg-red-50', text: 'text-red-600', dot: 'bg-red-500' },
-  draft: { bg: 'bg-gray-100', text: 'text-gray-600', dot: 'bg-gray-400' },
-  sent: { bg: 'bg-blue-50', text: 'text-blue-600', dot: 'bg-blue-500' },
-  paid: { bg: 'bg-green-50', text: 'text-green-600', dot: 'bg-green-500' },
-  overdue: { bg: 'bg-red-50', text: 'text-red-600', dot: 'bg-red-500' },
-  signed: { bg: 'bg-green-50', text: 'text-green-600', dot: 'bg-green-500' },
-  expired: { bg: 'bg-red-50', text: 'text-red-600', dot: 'bg-red-500' },
-  todo: { bg: 'bg-gray-100', text: 'text-gray-600', dot: 'bg-gray-400' },
-  'in-progress': { bg: 'bg-blue-50', text: 'text-blue-600', dot: 'bg-blue-500' },
-  review: { bg: 'bg-purple-50', text: 'text-purple-600', dot: 'bg-purple-500' },
-  done: { bg: 'bg-green-50', text: 'text-green-600', dot: 'bg-green-500' },
+  planning: TONE_NEUTRAL,
+  active: TONE_ACTIVE,
+  wrapping: TONE_ACTIVE,
+  completed: TONE_OK,
+  paused: TONE_WARN,
+  cancelled: TONE_NEUTRAL,
+  draft: TONE_NEUTRAL,
+  sent: TONE_ACTIVE,
+  paid: TONE_OK,
+  overdue: TONE_BAD,
+  signed: TONE_OK,
+  expired: TONE_BAD,
+  todo: TONE_NEUTRAL,
+  'in-progress': TONE_ACTIVE,
+  review: TONE_WARN,
+  done: TONE_OK,
+};
+
+export const TASK_STATUS_LABEL = {
+  todo: '待辦',
+  'in-progress': '進行中',
+  review: '待審',
+  done: '完成',
 };
 
 export function statusStyle(status) {

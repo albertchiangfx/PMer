@@ -15,11 +15,7 @@ import {
 import { initials } from '../lib/utils';
 import { commitAllocationDates } from '../lib/schedule/commit-allocation';
 import { DRAG_ALLOWLIST } from '../lib/schedule/timeline-geometry';
-import {
-  GANTT_OFFSCREEN_DOT,
-  GANTT_OFFSCREEN_DOT_STORAGE_KEY,
-  barTouchesTimelineViewportLeft,
-} from './ganttOffscreenDots';
+import { barTouchesTimelineViewportLeft } from './ganttOffscreenDots';
 
 const ALLOW_ALLOC_DRAG = DRAG_ALLOWLIST.projectMemberGantt;
 
@@ -32,10 +28,8 @@ const ROW_H = 56;
 const HEADER_H_FULL = 80;
 const HEADER_H_COMPACT = 40;
 const LABEL_W = 228;
-/** 名稱欄與時間軸之間的「標示區」（提示點放這裡，不壓在格線上） */
-const INDICATOR_GUTTER_W = 14;
-/** 捲動內容裡，時間軸起點前的固定總寬 = 名稱 + 標示區 */
-const PINNED_LEFT_W = LABEL_W + INDICATOR_GUTTER_W;
+/** 捲動內容裡，時間軸起點前的固定總寬（名稱欄） */
+const PINNED_LEFT_W = LABEL_W;
 
 const BAR_H = 14;
 const BAR_GAP = 4;
@@ -98,8 +92,6 @@ export default function Gantt({
   onTimelineModeChange,
   /** 若回傳 { start, end } YYYY-MM-DD，拖曳分配條時會限制在該區間內（通常為專案起訖）。 */
   scheduleBoundaryForAllocation,
-  /** 可選：畫面外提示點的底色（例如 #hex）；未傳則用 localStorage 或預設。 */
-  offscreenDotColor,
   embedded = false,
 }) {
   const containerRef = useRef(null);
@@ -136,26 +128,7 @@ export default function Gantt({
   }, [timelineMode]);
   const [scrollLeft, setScrollLeft] = useState(0);
   const [timelineViewportW, setTimelineViewportW] = useState(0);
-  const [storedOffscreenDotHex, setStoredOffscreenDotHex] = useState(null);
   const today = useMemo(() => new Date(), []);
-
-  useEffect(() => {
-    try {
-      const v = localStorage.getItem(GANTT_OFFSCREEN_DOT_STORAGE_KEY);
-      if (v) setStoredOffscreenDotHex(v);
-    } catch (_) {
-      /* ignore */
-    }
-  }, []);
-
-  const offscreenDotStyle = useMemo(
-    () => ({
-      ...GANTT_OFFSCREEN_DOT,
-      backgroundColor:
-        offscreenDotColor || storedOffscreenDotHex || GANTT_OFFSCREEN_DOT.backgroundColor,
-    }),
-    [offscreenDotColor, storedOffscreenDotHex]
-  );
 
   const showMonthOnlyHeader =
     timelineMode === 'monthOnly' || (timelineMode === 'auto' && dayW < MIN_DAY_W);
@@ -562,7 +535,7 @@ export default function Gantt({
         } else {
           weekNoInMonth += 1;
         }
-        const label = isStartOfWeek ? format(d, 'MMM') : '';
+        const label = isStartOfWeek ? `${d.getMonth() + 1}月` : '';
         cur = { label, days: 1, weekNo: weekNoInMonth };
         groups.push(cur);
       } else {
@@ -616,7 +589,7 @@ export default function Gantt({
         style={{ left: PINNED_LEFT_W - 8 }}
         title="回到今天"
       >
-        {format(today, 'MMM d')}
+        今天
       </button>
       {(() => {
         const todayPx = dateToX(today) + dayW / 2;
@@ -664,11 +637,6 @@ export default function Gantt({
                     {labelColumnTitle}
                   </span>
                 </div>
-                <div
-                  style={{ width: INDICATOR_GUTTER_W, minWidth: INDICATOR_GUTTER_W, left: LABEL_W }}
-                  className="sticky shrink-0 border-r border-slate-200/80 bg-slate-50/90 z-[29]"
-                />
-
                 <div style={{ position: 'relative', width: totalW }}>
                   {showMonthOnlyHeader ? (
                     <div style={{ display: 'flex', height: '100%', alignItems: 'center' }}>
@@ -766,7 +734,7 @@ export default function Gantt({
                     className="flex items-center gap-2 px-3 border-r border-white/60 shrink-0 sticky left-0 z-10 bg-inherit"
                   >
                     <div
-                      className="w-7 h-7 rounded-full flex items-center justify-center text-white text-[11px] font-semibold shrink-0"
+                      className="w-5 h-5 rounded flex items-center justify-center text-white text-[10px] font-semibold shrink-0"
                       style={{ backgroundColor: bg }}
                     >
                       {ini}
@@ -778,16 +746,6 @@ export default function Gantt({
                         {memberAllocs.length > 1 ? ` · ${memberAllocs.length} 個專案` : ''}
                       </p>
                     </div>
-                  </div>
-
-                  <div
-                    style={{
-                      width: INDICATOR_GUTTER_W,
-                      minWidth: INDICATOR_GUTTER_W,
-                      left: LABEL_W,
-                    }}
-                    className={`sticky shrink-0 z-[15] flex items-center justify-center border-r border-slate-200/80 ${rowIdx % 2 === 0 ? 'bg-white' : 'bg-slate-50'}`}
-                  >
                   </div>
 
                   <div
@@ -985,7 +943,7 @@ export default function Gantt({
 
             {memberRows.length === 0 && (
               <div className="flex items-center justify-center py-20 text-slate-400 text-sm px-4 text-center">
-                {emptyHint ?? '尚無時間分配（請在專案頁或使用「新增分配」建立）'}
+                {emptyHint ?? '還沒有時間分配。'}
               </div>
             )}
           </div>

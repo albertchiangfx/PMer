@@ -31,8 +31,7 @@ const QUOTE_BADGE = {
   expired: { bg: 'bg-amber-50', text: 'text-amber-700', dot: 'bg-amber-500' },
 };
 
-const listCtlClass =
-  'h-9 min-h-9 py-0 px-3 text-xs sm:text-sm leading-9 bg-white border border-gray-200 rounded-lg shadow-apple-sm focus:outline-none focus:ring-2 focus:ring-indigo-500';
+const listCtlClass = 'h-9 min-h-9 py-0 px-3 text-[13px]';
 
 const SORT_OPTS = [
   ['issued_date', '開立日'],
@@ -54,7 +53,7 @@ function QuotationsPageFallback() {
   return (
     <div className={pageFrameClass}>
       <div className="flex items-center justify-center py-20">
-        <div className="w-8 h-8 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin" />
+        <div className="w-8 h-8 border-2 border-[var(--accent)] border-t-transparent rounded-full animate-spin" />
       </div>
     </div>
   );
@@ -215,7 +214,7 @@ function QuotationsPageContent() {
               全部報價單
             </h1>
             <p className="text-gray-400 mt-1 text-xs md:text-sm">
-              共 {quotations.length} 份。平常請從客戶詳情或專案「客戶」出報價；這頁只查全部。
+              共 {quotations.length} 份報價單
             </p>
           </div>
           {isAdmin ? (
@@ -228,10 +227,10 @@ function QuotationsPageContent() {
           ) : null}
         </div>
 
-        <div className="grid grid-cols-3 gap-3 md:gap-4 mb-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 md:gap-4 mb-4">
           <Card label="報價總額" value={fmtCurrency(summary.total, 'TWD')} />
-          <Card label="已接受" value={summary.accepted} valueClass="text-emerald-600" />
-          <Card label="已寄出" value={summary.sent} valueClass="text-blue-600" />
+          <Card label="已接受" value={summary.accepted} />
+          <Card label="已寄出" value={summary.sent} />
         </div>
 
         {/* 手機：2-col grid 排版；桌面：sm:flex 內聯一行 */}
@@ -302,7 +301,7 @@ function QuotationsPageContent() {
             <button
               type="button"
               onClick={() => setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'))}
-              className={`shrink-0 w-9 flex items-center justify-center text-gray-600 hover:bg-gray-50 ${listCtlClass}`}
+              className="btn-glass shrink-0 !w-9 !min-h-9 !px-0"
               title={sortDir === 'asc' ? '升冪' : '降冪'}
               aria-label={sortDir === 'asc' ? '排序：遞增' : '排序：遞減'}
             >
@@ -316,19 +315,19 @@ function QuotationsPageContent() {
         {loading ? (
           <Spinner />
         ) : filtered.length === 0 ? (
-          <div className="bg-white rounded-apple-lg shadow-apple p-16 text-center">
-            <p className="text-gray-400 text-sm">沒有符合條件的報價單</p>
+          <div className="glass p-12 text-center">
+            <p className="text-[var(--mist)] text-[14px]">沒有符合條件的報價單。</p>
             {isAdmin ? (
               <button
                 onClick={() => setModal('create')}
-                className="mt-4 text-indigo-600 text-sm font-medium hover:text-indigo-700"
+                className="btn-ink mt-4"
               >
-                + 建立第一份報價單
+                ＋ 開一份報價單
               </button>
             ) : null}
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-2.5 md:gap-4">
+          <div className="glass row-list overflow-hidden">
             {filtered.map((q) => (
               <QuotationRow
                 key={q.id}
@@ -369,11 +368,11 @@ function QuotationsPageContent() {
   );
 }
 
-function Card({ label, value, valueClass = 'text-gray-900' }) {
+function Card({ label, value, valueClass = 'text-[var(--ink)]' }) {
   return (
-    <div className="bg-white rounded-apple-lg shadow-apple p-3 md:p-5">
-      <p className="text-xs text-gray-400">{label}</p>
-      <p className={`text-lg md:text-2xl font-bold mt-1 tabular-nums ${valueClass}`}>{value}</p>
+    <div className="glass p-4 md:p-6">
+      <p className="text-[13px] text-[var(--mist)]">{label}</p>
+      <p className={`display-num text-[17px] md:text-[24px] mt-2 truncate ${valueClass}`}>{value}</p>
     </div>
   );
 }
@@ -381,7 +380,7 @@ function Card({ label, value, valueClass = 'text-gray-900' }) {
 function Spinner() {
   return (
     <div className="flex items-center justify-center py-20">
-      <div className="w-8 h-8 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin" />
+      <div className="w-8 h-8 border-2 border-[var(--accent)] border-t-transparent rounded-full animate-spin" />
     </div>
   );
 }
@@ -393,14 +392,10 @@ function QuotationRow({ quotation: q, accentColor = '#6366f1', canWrite, onPrevi
 
   return (
     <div
-      className={`${cardClass} flex flex-col gap-2 md:gap-2.5 hover:shadow-apple-lg duration-200 group`}
+      className="px-5 py-4 md:px-6 flex flex-col gap-2 md:gap-2.5 row-hover group"
     >
       <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 min-w-0 py-0.5">
         <div className="flex items-center gap-2.5 min-w-0 flex-1">
-          <div
-            className="w-2.5 h-9 rounded-full shrink-0"
-            style={{ backgroundColor: accentColor }}
-          />
           <div className="min-w-0 flex-1">
             <button
               type="button"
@@ -412,12 +407,11 @@ function QuotationRow({ quotation: q, accentColor = '#6366f1', canWrite, onPrevi
               {titleText}
             </button>
             <div className="flex flex-wrap items-center gap-x-2 gap-y-0 mt-0.5">
-              <p className="text-[11px] font-mono text-gray-500">{q.quote_number}</p>
+              <p className="text-[12px] font-mono text-gray-500">{q.quote_number}</p>
               {q.project_id ? (
                 <Link
                   href={`/projects/${q.project_id}`}
-                  className="text-[11px] font-medium truncate max-w-[10rem] hover:opacity-80"
-                  style={{ color: accentColor }}
+                  className="text-[12px] font-medium truncate max-w-[10rem] text-[var(--mist)] hover:text-[var(--ink)]"
                   title={q.project_name}
                 >
                   {q.project_name}
@@ -430,36 +424,36 @@ function QuotationRow({ quotation: q, accentColor = '#6366f1', canWrite, onPrevi
         {/* Desktop columns */}
         <div className="hidden sm:contents">
           <div className="w-[7rem] shrink-0 text-right min-w-0">
-            <p className="text-[10px] text-gray-400 leading-none mb-0.5">客戶</p>
+            <p className="text-[12px] text-gray-400 leading-none mb-0.5">客戶</p>
             {q.client_id ? (
               <Link
                 href={`/clients/${q.client_id}`}
-                className="text-[11px] font-medium text-gray-700 hover:text-indigo-600 truncate leading-tight block"
+                className="text-[12px] font-medium text-gray-700 hover:text-[var(--accent-ink)] truncate leading-tight block"
                 title={q.client_name}
               >
                 {q.client_name || '—'}
               </Link>
             ) : (
-              <p className="text-[11px] font-medium text-gray-700 truncate leading-tight">
+              <p className="text-[12px] font-medium text-gray-700 truncate leading-tight">
                 {q.client_name || '—'}
               </p>
             )}
           </div>
           <div className="w-[6.5rem] shrink-0 text-right">
-            <p className="text-[10px] text-gray-400 leading-none mb-0.5">總額</p>
+            <p className="text-[12px] text-gray-400 leading-none mb-0.5">總額</p>
             <p className="text-sm font-bold text-gray-900 tabular-nums leading-tight">
               {fmtCurrency(q.total, q.currency)}
             </p>
           </div>
           <div className="w-[5.75rem] shrink-0 text-right">
-            <p className="text-[10px] text-gray-400 leading-none mb-0.5">開立日</p>
-            <p className="text-[11px] text-gray-600 tabular-nums leading-tight">
+            <p className="text-[12px] text-gray-400 leading-none mb-0.5">開立日</p>
+            <p className="text-[12px] text-gray-600 tabular-nums leading-tight">
               {fmt(q.issued_date) || '—'}
             </p>
           </div>
           <div className="w-[5.75rem] shrink-0 text-right">
-            <p className="text-[10px] text-gray-400 leading-none mb-0.5">有效期</p>
-            <p className="text-[11px] text-gray-600 tabular-nums leading-tight">
+            <p className="text-[12px] text-gray-400 leading-none mb-0.5">有效期</p>
+            <p className="text-[12px] text-gray-600 tabular-nums leading-tight">
               {fmt(q.valid_until) || '—'}
             </p>
           </div>
@@ -475,7 +469,7 @@ function QuotationRow({ quotation: q, accentColor = '#6366f1', canWrite, onPrevi
             <button
               type="button"
               onClick={onPreview}
-              className="text-xs text-emerald-600 hover:text-emerald-700 font-semibold"
+              className="text-xs text-[var(--ink)] hover:text-[var(--accent-ink)] font-semibold"
             >
               PDF
             </button>
@@ -492,11 +486,11 @@ function QuotationRow({ quotation: q, accentColor = '#6366f1', canWrite, onPrevi
         </div>
 
         {/* Mobile inline strip */}
-        <div className="sm:hidden flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] tabular-nums text-gray-600 pl-5">
+        <div className="sm:hidden flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] tabular-nums text-gray-600 pl-5">
           <span className="font-medium text-gray-700">{q.client_name || '—'}</span>
           <span className="font-bold text-gray-900 text-sm">{fmtCurrency(q.total, q.currency)}</span>
           <span>{fmt(q.issued_date) || '—'} → {fmt(q.valid_until) || '—'}</span>
-          <span className={`px-2 py-0.5 rounded-full text-[10px] ${s.bg} ${s.text}`}>{label}</span>
+          <span className={`px-2 py-0.5 rounded-full text-[12px] ${s.bg} ${s.text}`}>{label}</span>
         </div>
       </div>
 
@@ -505,7 +499,7 @@ function QuotationRow({ quotation: q, accentColor = '#6366f1', canWrite, onPrevi
         <button
           type="button"
           onClick={onPreview}
-          className="text-emerald-600 font-semibold"
+          className="text-[var(--ink)] font-semibold"
         >
           PDF
         </button>

@@ -40,6 +40,7 @@ export default function ContractGeneratorModal({ open, contract, onClose, onGene
     setErr('');
     fetch(api.previewContractHtmlUrl(contract.id), {
       method: 'POST',
+      credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ template_id: templateId, clause_ids: clauseIds }),
     })
@@ -79,6 +80,7 @@ export default function ContractGeneratorModal({ open, contract, onClose, onGene
     try {
       const res = await fetch(api.generateContractPdfUrl(contract.id), {
         method: 'POST',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ template_id: templateId, clause_ids: clauseIds }),
       });
@@ -155,7 +157,7 @@ export default function ContractGeneratorModal({ open, contract, onClose, onGene
                         className="accent-indigo-600"
                       />
                       <span className="font-semibold">{t.name}</span>
-                      <span className="ml-auto text-[10px] text-slate-500 bg-white border border-slate-200 px-1.5 py-0.5 rounded">
+                      <span className="ml-auto text-[12px] text-slate-500 bg-white border border-slate-200 px-1.5 py-0.5 rounded">
                         {t.currency}
                       </span>
                     </div>
@@ -215,7 +217,7 @@ export default function ContractGeneratorModal({ open, contract, onClose, onGene
             >
               {generating ? '產生中…' : '產生 PDF 並下載'}
             </button>
-            <p className="text-[11px] text-slate-400 leading-relaxed">
+            <p className="text-[12px] text-slate-400 leading-relaxed">
               產生後會自動下載，並把檔案路徑存到合約紀錄的「檔案」欄位。
             </p>
           </aside>

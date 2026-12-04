@@ -228,12 +228,12 @@ export default function ClientsPage() {
           )}
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-2.5 md:gap-3">
+        <div className="glass row-list overflow-hidden">
           {filtered.map(({ client, projectCount, alerts, latest }) => (
             <Link
               key={client.id}
               href={`/clients/${client.id}`}
-              className={`${cardClass} block hover:shadow-apple-md transition-shadow active:bg-slate-50/80`}
+              className="block px-5 py-4 md:px-6 row-hover"
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
@@ -250,18 +250,18 @@ export default function ClientsPage() {
               {alerts.pendingCount > 0 ? (
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {alerts.unsignedCount > 0 ? (
-                    <span className="rounded-full bg-amber-50 text-amber-800 border border-amber-200/80 px-2 py-0.5 text-[10px] font-semibold">
+                    <span className="rounded-full bg-amber-50 text-amber-800 border border-amber-200/80 px-2 py-0.5 text-[12px] font-semibold">
                       待簽約 {alerts.unsignedCount}
                     </span>
                   ) : null}
                   {alerts.unpaidCount > 0 ? (
-                    <span className="rounded-full bg-rose-50 text-rose-800 border border-rose-200/80 px-2 py-0.5 text-[10px] font-semibold">
+                    <span className="rounded-full bg-rose-50 text-rose-800 border border-rose-200/80 px-2 py-0.5 text-[12px] font-semibold">
                       待收款 {alerts.unpaidCount}
                     </span>
                   ) : null}
                 </div>
               ) : (
-                <p className="mt-2 text-[10px] text-emerald-600 font-medium">合約／收款皆已結清</p>
+                <p className="mt-2 text-[12px] text-emerald-600 font-medium">合約／收款皆已結清</p>
               )}
             </Link>
           ))}
@@ -306,6 +306,7 @@ function ClientFormModal({ title, form, setForm, saving, onClose, onSubmit }) {
               value={form.name}
               onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
               required
+              maxLength={255}
               className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-sm"
             />
           </div>
@@ -327,7 +328,7 @@ function ClientFormModal({ title, form, setForm, saving, onClose, onSubmit }) {
             />
           </div>
           {contactEmpty ? (
-            <p className="text-[11px] text-amber-700/90 -mt-1">建議至少填寫 Email 或電話，方便後續聯繫。</p>
+            <p className="text-[12px] text-amber-700/90 -mt-1">建議至少填寫 Email 或電話，方便後續聯繫。</p>
           ) : null}
           <div>
             <label className="block text-xs font-medium text-gray-500 mb-1">地址</label>

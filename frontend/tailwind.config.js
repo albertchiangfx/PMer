@@ -42,15 +42,15 @@ module.exports = {
         },
       },
       boxShadow: {
-        'apple-sm': 'none',
-        apple: 'none',
-        'apple-lg': '0 8px 24px rgba(28,27,25,0.12)',
-        'apple-xl': '0 16px 40px rgba(28,27,25,0.16)',
+        'apple-sm': '0 1px 2px rgba(30,24,60,0.04)',
+        apple: 'inset 0 1px 0 rgba(255,255,255,0.85), 0 18px 48px -20px rgba(40,30,80,0.22)',
+        'apple-lg': '0 18px 48px -18px rgba(40,30,80,0.28)',
+        'apple-xl': '0 30px 80px -24px rgba(30,24,60,0.4)',
       },
       borderRadius: {
-        apple: '6px',
-        'apple-lg': '8px',
-        'apple-xl': '8px',
+        apple: '12px',
+        'apple-lg': '20px',
+        'apple-xl': '24px',
       },
       animation: {
         'fade-in': 'fadeIn 0.2s ease-out',

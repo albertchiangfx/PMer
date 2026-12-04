@@ -48,7 +48,7 @@ export default function QuotationPreviewModal({ open, quotation, onClose, onGene
     let cancelled = false;
     setBusy(true);
     setErr('');
-    fetch(api.previewQuotationHtmlUrl(quotation.id), { method: 'POST' })
+    fetch(api.previewQuotationHtmlUrl(quotation.id), { method: 'POST', credentials: 'include' })
       .then(async (r) => {
         if (!r.ok) {
           const j = await r.json().catch(() => ({ error: r.statusText }));
@@ -80,6 +80,7 @@ export default function QuotationPreviewModal({ open, quotation, onClose, onGene
     try {
       const res = await fetch(api.generateQuotationPdfUrl(quotation.id), {
         method: 'POST',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({}),
       });

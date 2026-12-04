@@ -54,7 +54,7 @@ export default function Sidebar() {
           </div>
           <div>
             <p className="text-[13px] font-semibold text-gray-900 leading-none">multi.design studio</p>
-            <p className="text-[10px] text-gray-400 mt-0.5">3D Animation</p>
+            <p className="text-[12px] text-gray-400 mt-0.5">3D Animation</p>
           </div>
         </div>
       </div>
@@ -82,7 +82,7 @@ export default function Sidebar() {
 
       {/* Footer */}
       <div className="px-4 py-4 border-t border-black/[0.06]">
-        <p className="text-[11px] text-gray-400 text-center">v1.0.0</p>
+        <p className="text-[12px] text-gray-400 text-center">v1.0.0</p>
       </div>
     </aside>
   );

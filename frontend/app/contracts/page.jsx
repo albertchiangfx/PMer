@@ -20,8 +20,7 @@ import {
   pageFrameScrollClass,
 } from '../../lib/page-layout';
 
-const listCtlClass =
-  'h-9 min-h-9 py-0 px-3 text-xs sm:text-sm leading-9 bg-white border border-gray-200 rounded-lg shadow-apple-sm focus:outline-none focus:ring-2 focus:ring-indigo-500';
+const listCtlClass = 'h-9 min-h-9 py-0 px-3 text-[13px]';
 
 const SORT_OPTS = [
   ['signed_date', '簽署日'],
@@ -144,10 +143,10 @@ export default function ContractsPage() {
           ) : null}
         </div>
 
-        <div className="grid grid-cols-3 gap-3 md:gap-4 mb-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 md:gap-4 mb-4">
           <Card label="合約總額" value={fmtCurrency(summary.total, 'TWD')} />
-          <Card label="已回簽" value={summary.signed} valueClass="text-emerald-600" />
-          <Card label="待簽署" value={summary.pending} valueClass="text-amber-600" />
+          <Card label="已回簽" value={summary.signed} />
+          <Card label="待簽署" value={summary.pending} />
         </div>
 
         <div className="flex flex-wrap gap-2 mb-3">
@@ -224,16 +223,16 @@ export default function ContractsPage() {
         {loading ? (
           <Spinner />
         ) : filtered.length === 0 ? (
-          <div className="py-16 text-center text-gray-400 text-sm">沒有符合條件的合約</div>
+          <div className="glass py-14 text-center text-[var(--mist)] text-[14px]">沒有符合條件的合約。</div>
         ) : (
-          <div className="bg-white rounded-apple-xl shadow-apple overflow-hidden">
-            <table className="w-full">
+          <div className="glass overflow-x-auto">
+            <table className="w-full min-w-[760px] whitespace-nowrap">
               <thead>
-                <tr className="border-b border-gray-100 bg-slate-50/50">
+                <tr className="border-b border-[var(--line)]">
                   {['合約編號', '專案', '客戶', '金額', '簽署日', '到期日', '狀態', ''].map((h) => (
                     <th
                       key={h}
-                      className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider"
+                      className={`px-4 py-3 text-[12px] font-medium text-[var(--mist)] ${h === '金額' ? 'text-right' : 'text-left'}`}
                     >
                       {h}
                     </th>
@@ -258,7 +257,7 @@ export default function ContractsPage() {
                         {c.project_id ? (
                           <Link
                             href={`/projects/${c.project_id}`}
-                            className="hover:text-indigo-600"
+                            className="hover:text-[var(--accent-ink)]"
                           >
                             {c.project_name}
                           </Link>
@@ -268,14 +267,14 @@ export default function ContractsPage() {
                       </td>
                       <td className="px-4 py-3.5 text-sm text-gray-500">
                         {c.client_id ? (
-                          <Link href={`/clients/${c.client_id}`} className="hover:text-indigo-600">
+                          <Link href={`/clients/${c.client_id}`} className="hover:text-[var(--accent-ink)]">
                             {c.client_name}
                           </Link>
                         ) : (
                           c.client_name
                         )}
                       </td>
-                      <td className="px-4 py-3.5 text-sm font-semibold text-gray-900 tabular-nums">
+                      <td className="px-4 py-3.5 text-sm font-semibold text-[var(--ink)] tabular-nums text-right">
                         {fmtCurrency(c.amount, c.currency)}
                       </td>
                       <td className="px-4 py-3.5 text-sm text-gray-500 tabular-nums">
@@ -286,7 +285,7 @@ export default function ContractsPage() {
                       </td>
                       <td className="px-4 py-3.5">
                         <span
-                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium ${s.bg} ${s.text}`}
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[12px] font-medium ${s.bg} ${s.text}`}
                         >
                           <span className={`w-1.5 h-1.5 rounded-full ${s.dot}`} />
                           {contractStatusLabel(c.status)}
@@ -297,7 +296,7 @@ export default function ContractsPage() {
                           {isAdmin ? (
                             <button
                               onClick={() => setGenerator(c)}
-                              className="text-xs text-emerald-600 hover:text-emerald-700 font-semibold"
+                              className="text-xs text-[var(--ink)] hover:text-[var(--accent-ink)] font-semibold"
                             >
                               產生 PDF
                             </button>
@@ -344,11 +343,11 @@ export default function ContractsPage() {
   );
 }
 
-function Card({ label, value, valueClass = 'text-gray-900' }) {
+function Card({ label, value, valueClass = 'text-[var(--ink)]' }) {
   return (
-    <div className="bg-white rounded-apple-lg shadow-apple p-3 md:p-5">
-      <p className="text-xs text-gray-400">{label}</p>
-      <p className={`text-lg md:text-2xl font-bold mt-1 tabular-nums ${valueClass}`}>{value}</p>
+    <div className="glass p-4 md:p-6">
+      <p className="text-[13px] text-[var(--mist)]">{label}</p>
+      <p className={`display-num text-[17px] md:text-[24px] mt-2 truncate ${valueClass}`}>{value}</p>
     </div>
   );
 }
@@ -356,7 +355,7 @@ function Card({ label, value, valueClass = 'text-gray-900' }) {
 function Spinner() {
   return (
     <div className="flex items-center justify-center py-20">
-      <div className="w-8 h-8 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin" />
+      <div className="w-8 h-8 border-2 border-[var(--accent)] border-t-transparent rounded-full animate-spin" />
     </div>
   );
 }

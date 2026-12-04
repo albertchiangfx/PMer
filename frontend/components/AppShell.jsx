@@ -10,8 +10,7 @@ import { api } from '../lib/api';
 function viewerInitials(name) {
   const trimmed = String(name || '').trim();
   if (!trimmed) return '';
-  if (/[\u4e00-\u9fff]/.test(trimmed)) {
-    // 中文：取後兩字（避免只顯示姓氏）
+  if (/[一-鿿]/.test(trimmed)) {
     return Array.from(trimmed).slice(-2).join('');
   }
   const parts = trimmed.split(/\s+/).filter(Boolean);
@@ -24,47 +23,79 @@ function viewerInitials(name) {
 }
 
 /**
- * Desktop primary rail — redesigned IA:
- * 總覽(提醒+時程)／專案／我的工作／客戶／成員
- * 報價／合約／發票／協作降為頁內入口，不再佔一級導覽。
+ * 導覽分三群：每天用的（總覽／專案／任務）、生意（客戶／報價／合約／發票，admin）、團隊。
+ * 每天要用的動詞都在一級導覽，不藏在頁內。
  */
-const NAV = [
-  { href: '/', label: '總覽', mobileLabel: '今日', icon: IconGrid },
-  { href: '/projects', label: '專案', icon: IconFolder },
-  { href: '/tasks', label: '我的工作', mobileLabel: '工作', icon: IconStack },
-  { href: '/clients', label: '客戶', mobileLabel: '客戶', icon: IconBriefcase },
-  { href: '/team', label: '成員', icon: IconUsers },
+const NAV_GROUPS = [
+  {
+    key: 'work',
+    label: null,
+    items: [
+      { href: '/', label: '總覽', mobileLabel: '今日', icon: IconGrid },
+      { href: '/projects', label: '專案', icon: IconFolder },
+      { href: '/tasks', label: '任務', icon: IconCheck },
+    ],
+  },
+  {
+    key: 'biz',
+    label: '業務',
+    adminOnly: true,
+    items: [
+      { href: '/clients', label: '客戶', icon: IconBriefcase },
+      { href: '/quotations', label: '報價單', mobileLabel: '報價', icon: IconQuote },
+      { href: '/contracts', label: '合約', icon: IconContract },
+      { href: '/invoices', label: '發票', icon: IconReceipt },
+    ],
+  },
+  {
+    key: 'team',
+    label: '團隊',
+    items: [{ href: '/team', label: '成員', icon: IconUsers }],
+  },
 ];
 
-/** Mobile: 總覽／專案／客戶／我的工作／設定（時程在總覽內） */
-const MOBILE_NAV_HREFS = new Set(['/', '/projects', '/clients', '/tasks']);
+const MOBILE_NAV_HREFS = ['/', '/projects', '/tasks', '/clients'];
 
-function navForRole(role) {
-  if (role === 'admin') return NAV;
-  return NAV.filter((item) => item.href !== '/clients');
+function groupsForRole(role) {
+  return NAV_GROUPS.filter((g) => !g.adminOnly || role === 'admin');
 }
 
 function mobileNavForRole(role) {
-  return [
-    ...navForRole(role).filter((n) => MOBILE_NAV_HREFS.has(n.href)),
+  const all = groupsForRole(role).flatMap((g) => g.items);
+  const main = MOBILE_NAV_HREFS.map((h) => all.find((n) => n.href === h)).filter(Boolean);
+  const more = [
+    ...all.filter((n) => !MOBILE_NAV_HREFS.includes(n.href)),
     { href: '/settings', label: '設定', icon: IconGear },
   ];
+  return { main, more };
 }
 
 function navItemActive(path, href) {
   if (href === '/') return path === '/' || path.startsWith('/schedule');
-  return path.startsWith(href);
+  return path === href || path.startsWith(`${href}/`);
 }
 
-/** Light glass sidebar (Fieldnote-style) — no dark pill. */
-const NAV_STYLE = {
-  railWidth: 'w-[76px]',
-  sidebarWidth: 'w-[248px]',
-};
-
-/** 客戶公開頁／客戶登入入口：不顯示內部導覽 */
+/** 客戶公開頁／客戶登入入口：不顯示內部導覽（注意 /clients 是內部頁） */
 function isPublicClientRoute(path) {
-  return path?.startsWith('/c/') || path?.startsWith('/client');
+  if (!path) return false;
+  return path.startsWith('/c/') || path === '/client' || path.startsWith('/client/');
+}
+
+/** 業務頁（客戶、報價、合約、發票）只給管理者；其他角色直接看到一句話，不是一頁 0 筆或錯誤。 */
+function isAdminRoute(path) {
+  return ['/clients', '/quotations', '/contracts', '/invoices'].some(
+    (p) => path === p || path?.startsWith(`${p}/`)
+  );
+}
+
+function AdminOnlyNotice() {
+  return (
+    <div className="glass max-w-xl mx-auto mt-16 p-10 text-center">
+      <p className="text-[20px] font-semibold">這頁只有管理者看得到</p>
+      <p className="mt-2 text-[14px] text-[var(--mist)]">客戶、報價、合約與發票由管理者處理。需要的話請找管理者。</p>
+      <Link href="/" className="btn-ink mt-6">回總覽</Link>
+    </div>
+  );
 }
 
 function isAuthRoute(path) {
@@ -77,25 +108,19 @@ export default function AppShell({ children }) {
   const [viewerTitle, setViewerTitle] = useState('');
   const [viewerRole, setViewerRole] = useState('');
   const [authChecked, setAuthChecked] = useState(false);
-  const [navHover, setNavHover] = useState(false);
 
   useEffect(() => {
     try {
-      const saved = localStorage.getItem('sp.navCollapsed');
-      if (saved === '1') setNavCollapsed(true);
+      if (localStorage.getItem('sp.navCollapsed') === '1') setNavCollapsed(true);
     } catch {
       // ignore
     }
   }, []);
 
   useEffect(() => {
-    // Important: avoid fetching /me on auth routes.
-    // If we fetch on /login (before user logs in), we'd cache "not logged in"
-    // and then bounce / -> /login -> / after login completes.
+    // 登入頁不要打 /me，避免快取到「未登入」造成跳轉迴圈
     if (isPublicClientRoute(path) || isAuthRoute(path)) return;
-
     let cancelled = false;
-    setAuthChecked(false);
     api
       .me()
       .then((me) => {
@@ -116,7 +141,7 @@ export default function AppShell({ children }) {
   }, [path]);
 
   const initials = useMemo(() => viewerInitials(viewerTitle), [viewerTitle]);
-  const desktopNav = useMemo(() => navForRole(viewerRole), [viewerRole]);
+  const groups = useMemo(() => groupsForRole(viewerRole), [viewerRole]);
   const mobileNav = useMemo(() => mobileNavForRole(viewerRole), [viewerRole]);
 
   const toggleCollapsed = () => {
@@ -131,26 +156,11 @@ export default function AppShell({ children }) {
     });
   };
 
-  // Hover-to-expand behavior: when collapsed, hovering the left nav reveals the full sidebar.
-  const showSidebar = !navCollapsed || navHover;
-  const showRail = navCollapsed && !navHover;
-
-  if (isPublicClientRoute(path)) {
+  if (isPublicClientRoute(path) || isAuthRoute(path)) {
     return <>{children}</>;
   }
 
-  if (isAuthRoute(path)) {
-    return <>{children}</>;
-  }
-
-  // Redirect only after we've actually checked /me, to avoid login->dashboard flicker.
-  if (
-    authChecked &&
-    !viewerTitle &&
-    typeof window !== 'undefined' &&
-    path !== '/login' &&
-    !path.startsWith('/activate')
-  ) {
+  if (authChecked && !viewerTitle && typeof window !== 'undefined') {
     window.location.href = `/login?next=${encodeURIComponent(path)}`;
     return null;
   }
@@ -158,27 +168,20 @@ export default function AppShell({ children }) {
   return (
     <div className="app-bg min-h-screen text-[var(--ink)] max-sm:flex max-sm:flex-col max-sm:min-h-[100dvh]">
       <div className={`flex w-full items-stretch max-sm:flex-1 max-sm:min-h-0 ${shellRowHeightClass}`}>
-        <div
-          className="studio-rail hidden sm:flex shrink-0 flex-col sticky top-0 self-start h-screen z-30"
-          onMouseEnter={() => setNavHover(true)}
-          onMouseLeave={() => setNavHover(false)}
-        >
-          {showRail ? (
-            <NavRail path={path} onExpand={toggleCollapsed} navItems={desktopNav} />
-          ) : (
-            <NavSidebar
-              path={path}
-              onCollapse={toggleCollapsed}
-              viewerTitle={viewerTitle}
-              viewerRole={viewerRole}
-              viewerInitials={initials}
-              navItems={desktopNav}
-            />
-          )}
+        <div className="studio-rail hidden sm:flex shrink-0 flex-col sticky top-0 self-start h-screen z-30 p-3 pr-0">
+          <NavPanel
+            path={path}
+            collapsed={navCollapsed}
+            onToggle={toggleCollapsed}
+            viewerTitle={viewerTitle}
+            viewerRole={viewerRole}
+            viewerInitials={initials}
+            groups={groups}
+          />
         </div>
 
-        <main className="relative flex flex-1 min-w-0 max-w-full flex-col overflow-x-clip px-4 py-5 md:px-8 md:py-6 pb-[calc(5.625rem+env(safe-area-inset-bottom,0px))] sm:pb-8">
-          {children}
+        <main className="relative flex flex-1 min-w-0 max-w-full flex-col overflow-x-clip px-4 py-5 md:px-10 md:py-8 pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] sm:pb-10">
+          {isAdminRoute(path) && viewerRole !== 'admin' ? (authChecked ? <AdminOnlyNotice /> : null) : children}
         </main>
       </div>
 
@@ -187,187 +190,200 @@ export default function AppShell({ children }) {
   );
 }
 
-/** 手機版：原左側導覽改為底部橫列 */
+/** 手機版：底部毛玻璃分頁列；放不下的頁面收在「更多」 */
 function MobileBottomNav({ path, navItems }) {
+  const { main, more } = navItems;
+  const [open, setOpen] = useState(false);
+  useEffect(() => setOpen(false), [path]);
+  const moreActive = more.some((n) => navItemActive(path, n.href));
   return (
-    <nav
-      className="studio-rail fixed bottom-0 left-0 right-0 z-50 sm:hidden"
-      style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
-      aria-label="主要導覽"
-    >
-      <div className="flex items-stretch justify-around max-w-lg mx-auto min-h-[5.625rem]">
-        {navItems.map((n) => {
-          const active = navItemActive(path, n.href);
-          const Icon = n.icon;
-          const label = n.mobileLabel || n.label;
-          return (
-            <Link
-              key={n.href}
-              href={n.href}
-              className={[
-                'relative flex flex-1 flex-col items-center justify-center gap-1 min-w-0 min-h-[5.625rem] py-3 px-1 transition-colors',
-                active ? 'text-slate-900' : 'text-slate-500 active:text-slate-700',
-              ].join(' ')}
-              aria-current={active ? 'page' : undefined}
-            >
-              {active ? (
-                <span className="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-0.5 rounded-full bg-slate-800" />
-              ) : null}
-              <span
-                className="h-9 w-9 shrink-0 grid place-items-center [&_svg]:h-5 [&_svg]:w-5"
-              >
-                <Icon />
-              </span>
-              <span
-                className={`text-[10px] font-semibold leading-none truncate max-w-full ${
-                  active ? 'text-slate-900' : 'text-slate-600'
-                }`}
-              >
-                {label}
-              </span>
-            </Link>
-          );
-        })}
-      </div>
-    </nav>
-  );
-}
-
-/** Collapsed: light glass icon rail */
-function NavRail({ path, onExpand, navItems }) {
-  return (
-    <aside
-      className={`nav-light flex h-full min-h-full flex-col items-center ${NAV_STYLE.railWidth} px-2 py-3`}
-    >
-      <button
-        type="button"
-        onClick={onExpand}
-        className="glass-well h-11 w-11 rounded-full grid place-items-center text-[var(--ink)] transition-apple shrink-0"
-        aria-label="展開導覽"
-        title="展開導覽"
-      >
-        <CompanyLogo size={22} />
-      </button>
-      <div className="my-3 h-px w-8 bg-[rgba(90,100,120,0.18)] shrink-0" />
-      <nav className="flex flex-1 flex-col items-center gap-1.5 overflow-y-auto overscroll-contain w-full">
-        {navItems.map((n) => {
-          const Icon = n.icon;
-          return (
-            <RailItem
-              key={n.href}
-              active={navItemActive(path, n.href)}
-              href={n.href}
-              label={n.label}
-            >
-              <Icon />
-            </RailItem>
-          );
-        })}
-      </nav>
-      <div className="mt-auto pt-2">
-        <RailItem href="/settings" active={path.startsWith('/settings')} label="設定">
-          <IconGear />
-        </RailItem>
-      </div>
-    </aside>
-  );
-}
-
-/** Expanded: light glass workspace sidebar */
-function NavSidebar({ path, onCollapse, viewerTitle, viewerRole, viewerInitials, navItems }) {
-  return (
-    <aside
-      className={`nav-light flex h-full min-h-full flex-col ${NAV_STYLE.sidebarWidth} px-3 py-4`}
-    >
-      <div className="flex items-center gap-2.5 shrink-0 px-1 mb-5">
-        <span className="h-8 w-8 grid place-items-center shrink-0">
-          <CompanyLogo size={20} />
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-[13px] font-semibold text-[var(--ink)] leading-tight">
-            {STUDIO_NAME}
-          </p>
-          <p className="truncate text-[11px] text-[var(--mist)]">
-            {viewerTitle || '工作室'}
-          </p>
+    <>
+      {open && (
+        <div className="fixed inset-0 z-40 sm:hidden modal-backdrop" onClick={() => setOpen(false)} aria-hidden />
+      )}
+      {open && (
+        <div
+          className="fixed left-3 right-3 z-50 sm:hidden rounded-[22px] bg-white/95 p-2 shadow-[var(--shadow-float)]"
+          style={{ bottom: 'calc(84px + env(safe-area-inset-bottom, 0px))' }}
+          role="menu"
+        >
+          {more.map((n) => {
+            const Icon = n.icon;
+            const active = navItemActive(path, n.href);
+            return (
+              <Link key={n.href} href={n.href} role="menuitem" className={`nav-link ${active ? 'is-active' : ''}`}>
+                <span className="nav-ico h-5 w-5 grid place-items-center [&_svg]:h-5 [&_svg]:w-5">
+                  <Icon />
+                </span>
+                {n.label}
+              </Link>
+            );
+          })}
         </div>
+      )}
+      <nav
+        className="mobile-tabbar fixed left-3 right-3 z-50 sm:hidden rounded-[22px]"
+        style={{ bottom: 'calc(10px + env(safe-area-inset-bottom, 0px))' }}
+        aria-label="主要導覽"
+      >
+        <div className="flex items-stretch justify-around max-w-lg mx-auto h-16">
+          {main.map((n) => {
+            const active = navItemActive(path, n.href);
+            const Icon = n.icon;
+            return (
+              <Link
+                key={n.href}
+                href={n.href}
+                className={`relative flex flex-1 flex-col items-center justify-center gap-1 min-w-0 ${
+                  active ? 'text-[var(--ink)]' : 'text-[var(--mist)]'
+                }`}
+                aria-current={active ? 'page' : undefined}
+              >
+                <span className={`h-5 w-5 grid place-items-center [&_svg]:h-5 [&_svg]:w-5 ${active ? 'text-[var(--accent)]' : ''}`}>
+                  <Icon />
+                </span>
+                <span className={`text-[11px] leading-none ${active ? 'font-semibold' : 'font-medium'}`}>
+                  {n.mobileLabel || n.label}
+                </span>
+              </Link>
+            );
+          })}
+          <button
+            type="button"
+            onClick={() => setOpen((v) => !v)}
+            aria-expanded={open}
+            className={`relative flex flex-1 flex-col items-center justify-center gap-1 min-w-0 ${
+              moreActive || open ? 'text-[var(--ink)]' : 'text-[var(--mist)]'
+            }`}
+          >
+            <span className={`h-5 w-5 grid place-items-center ${moreActive ? 'text-[var(--accent)]' : ''}`}>
+              <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor">
+                <circle cx="5" cy="12" r="1.8" />
+                <circle cx="12" cy="12" r="1.8" />
+                <circle cx="19" cy="12" r="1.8" />
+              </svg>
+            </span>
+            <span className={`text-[11px] leading-none ${moreActive ? 'font-semibold' : 'font-medium'}`}>更多</span>
+          </button>
+        </div>
+      </nav>
+    </>
+  );
+}
+
+/** 桌面：浮動毛玻璃側欄，可收合成圖示列 */
+function NavPanel({ path, collapsed, onToggle, viewerTitle, viewerRole, viewerInitials, groups }) {
+  const roleLabel = viewerRole === 'admin' ? '管理者' : viewerRole === 'artist' ? '成員' : viewerRole || '';
+  return (
+    <aside
+      className={`nav-light flex h-full flex-col ${collapsed ? 'w-[68px] items-center px-2' : 'w-[232px] px-3'} py-4 transition-[width] duration-200`}
+    >
+      <div className={`flex items-center gap-2.5 shrink-0 mb-4 ${collapsed ? 'flex-col' : 'px-1'}`}>
         <button
           type="button"
-          onClick={onCollapse}
-          className="h-8 w-8 grid place-items-center text-[var(--mist)] hover:text-[var(--ink)] shrink-0"
-          aria-label="收合導覽"
-          title="收合導覽"
+          onClick={collapsed ? onToggle : undefined}
+          className="h-10 w-10 rounded-2xl bg-white/80 grid place-items-center shrink-0 shadow-sm"
+          aria-label={collapsed ? '展開導覽' : STUDIO_NAME}
+          title={collapsed ? '展開導覽' : STUDIO_NAME}
+          tabIndex={collapsed ? 0 : -1}
         >
-          <span className="h-4 w-4">
-            <IconCollapse />
-          </span>
+          <CompanyLogo size={20} />
         </button>
+        {!collapsed && (
+          <>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[13px] font-semibold leading-tight" title={STUDIO_NAME}>{STUDIO_NAME}</p>
+              <p className="truncate text-[12px] text-[var(--mist)]">專案管理</p>
+            </div>
+            <button
+              type="button"
+              onClick={onToggle}
+              className="h-8 w-8 rounded-xl grid place-items-center text-[var(--mist)] hover:text-[var(--ink)] hover:bg-white/60 shrink-0"
+              aria-label="收合導覽"
+              title="收合導覽"
+            >
+              <span className="h-4 w-4">
+                <IconCollapse />
+              </span>
+            </button>
+          </>
+        )}
       </div>
 
-      <nav className="flex flex-col gap-0.5 flex-1 min-h-0 overflow-y-auto overscroll-contain">
-        {navItems.map((n) => {
-          const active = navItemActive(path, n.href);
-          const Icon = n.icon;
-          return (
-            <SidebarLink
-              key={n.href}
-              href={n.href}
-              label={n.label}
-              active={active}
-              icon={<Icon />}
-            />
-          );
-        })}
+      <nav className="flex flex-col flex-1 min-h-0 w-full overflow-y-auto overscroll-contain" aria-label="導覽">
+        {groups.map((g) => (
+          <div key={g.key} className="flex flex-col gap-0.5">
+            {g.label ? (
+              collapsed ? (
+                <div className="mx-auto my-2 h-px w-6 bg-[var(--line-strong)]" />
+              ) : (
+                <p className="nav-section">{g.label}</p>
+              )
+            ) : null}
+            {g.items.map((n) => (
+              <NavLink
+                key={n.href}
+                href={n.href}
+                label={n.label}
+                active={navItemActive(path, n.href)}
+                collapsed={collapsed}
+                icon={<n.icon />}
+              />
+            ))}
+          </div>
+        ))}
       </nav>
 
-      <div className="mt-auto pt-3 border-t border-[var(--line)]">
-        <p className="px-2 pb-2 text-[12px] text-[var(--mist)] truncate">
-          {viewerInitials ? `${viewerInitials} · ` : ''}
-          {viewerRole || '工作室'}
-        </p>
-        <SidebarLink
+      <div className="mt-auto pt-3 w-full flex flex-col gap-1">
+        <NavLink
           href="/settings"
           label="設定"
           active={path.startsWith('/settings')}
+          collapsed={collapsed}
           icon={<IconGear />}
         />
+        <div
+          className={`flex items-center gap-2.5 rounded-2xl bg-white/55 p-2 ${collapsed ? 'justify-center' : ''}`}
+          title={viewerTitle}
+        >
+          <span className="h-8 w-8 rounded-full grid place-items-center text-[12px] font-semibold text-white shrink-0 bg-gradient-to-br from-[#ff9a6b] to-[#a58bf5]">
+            {viewerInitials || '·'}
+          </span>
+          {!collapsed && (
+            <div className="min-w-0">
+              <p className="truncate text-[13px] font-semibold leading-tight">{viewerTitle || '—'}</p>
+              <p className="truncate text-[12px] text-[var(--mist)]">{roleLabel}</p>
+            </div>
+          )}
+        </div>
       </div>
     </aside>
   );
 }
 
-function RailItem({ children, href, active, label }) {
+function NavLink({ href, label, icon, active, collapsed }) {
   return (
     <Link
       href={href}
-      aria-label={label}
-      title={label}
-      className={[
-        'relative h-9 w-9 rounded-md grid place-items-center',
-        active
-          ? 'bg-[var(--paper-2)] text-[var(--ink)]'
-          : 'text-[var(--mist)] hover:bg-[var(--paper-2)] hover:text-[var(--ink)]',
-      ].join(' ')}
+      aria-current={active ? 'page' : undefined}
+      aria-label={collapsed ? label : undefined}
+      title={collapsed ? label : undefined}
+      className={`nav-link ${active ? 'is-active' : ''} ${collapsed ? 'justify-center !px-0 w-11' : ''}`}
     >
-      <span className="h-[18px] w-[18px]">{children}</span>
+      <span className="nav-ico h-[18px] w-[18px] grid place-items-center shrink-0 [&_svg]:h-[18px] [&_svg]:w-[18px]">
+        {icon}
+      </span>
+      {!collapsed && <span className="truncate">{label}</span>}
     </Link>
   );
 }
 
-function SidebarLink({ href, label, icon, active }) {
+function IconCheck() {
   return (
-    <Link
-      href={href}
-      className={[
-        'relative flex items-center gap-2 min-h-8 rounded-md px-2 py-1.5 text-[13px] font-medium',
-        active
-          ? 'bg-[var(--paper-2)] text-[var(--ink)]'
-          : 'text-[var(--ink-soft)] hover:bg-[var(--paper-2)]',
-      ].join(' ')}
-    >
-      <span className="h-4 w-4 grid place-items-center shrink-0">{icon}</span>
-      <span className="truncate">{label}</span>
-    </Link>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5">
+      <rect x="3.5" y="3.5" width="17" height="17" rx="5" />
+      <path d="m8.5 12.2 2.4 2.4 4.8-5" />
+    </svg>
   );
 }
 

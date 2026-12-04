@@ -1,27 +1,22 @@
 'use client';
-import { fmt, statusStyle, initials } from '../lib/utils';
+import { fmt, statusStyle, initials, TASK_STATUS_LABEL } from '../lib/utils';
 
 export default function TaskCard({ task, onEdit }) {
   const s = statusStyle(task.status);
-  const priorityColors = {
-    high: 'text-red-500',
-    medium: 'text-yellow-500',
-    low: 'text-green-500',
-  };
+  const PRIORITY = { high: '高', medium: '中', low: '低' };
+  const TYPE = { general: '一般', modeling: '建模', animation: '動畫', lighting: '燈光', rendering: '算圖', compositing: '合成', review: '審查' };
 
   return (
-    <div className="bg-white rounded-apple shadow-apple-sm border border-gray-100 p-4 hover:shadow-apple transition-all duration-200 group">
+    <div className="glass !rounded-[20px] p-4 transition-all duration-200 group">
       <div className="flex items-start justify-between gap-2">
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-1">
-            <span
-              className={`text-[10px] font-bold uppercase ${priorityColors[task.priority] || 'text-gray-400'}`}
-            >
-              {task.priority}
+            <span className={`text-[12px] font-medium ${task.priority === 'high' ? 'text-[var(--accent-ink)]' : 'text-[var(--mist)]'}`}>
+              {PRIORITY[task.priority] ? `${PRIORITY[task.priority]}優先` : task.priority}
             </span>
-            <span className="text-gray-200">·</span>
-            <span className="text-[10px] text-gray-400 uppercase font-medium">
-              {task.task_type}
+            <span className="text-[var(--faint)]">·</span>
+            <span className="text-[12px] text-[var(--mist)]">
+              {TYPE[task.task_type] || task.task_type}
             </span>
           </div>
           <button
@@ -36,16 +31,16 @@ export default function TaskCard({ task, onEdit }) {
           )}
         </div>
         <span
-          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium shrink-0 ${s.bg} ${s.text}`}
+          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[12px] font-medium shrink-0 ${s.bg} ${s.text}`}
         >
           <span className={`w-1.5 h-1.5 rounded-full ${s.dot}`} />
-          {task.status}
+          {TASK_STATUS_LABEL[task.status] || task.status}
         </span>
       </div>
 
       {/* Dates */}
       {(task.start_date || task.end_date) && (
-        <div className="flex items-center gap-2 mt-3 text-[11px] text-gray-400">
+        <div className="flex items-center gap-2 mt-3 text-[12px] text-gray-400">
           <svg
             width="12"
             height="12"
@@ -84,7 +79,7 @@ export default function TaskCard({ task, onEdit }) {
             </div>
           ))}
           {task.allocations.length > 4 && (
-            <span className="text-[10px] text-gray-400">+{task.allocations.length - 4}</span>
+            <span className="text-[12px] text-gray-400">+{task.allocations.length - 4}</span>
           )}
         </div>
       )}

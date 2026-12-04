@@ -113,8 +113,8 @@ function spanHasHoliday(start, end, holidayYmdSet) {
 }
 
 function rowSurfaceClass({ stripeIdx, wknd, hol, selected, today_ }) {
-  if (selected) return 'bg-indigo-100 ring-2 ring-inset ring-indigo-400';
-  if (today_) return 'ring-1 ring-inset ring-indigo-300';
+  if (selected) return 'bg-orange-50 ring-2 ring-inset ring-[var(--ember)]';
+  if (today_) return 'ring-1 ring-inset ring-[var(--ember)]';
   if (wknd) return 'gantt-weekend';
   if (hol) return 'gantt-holiday';
   return stripeIdx % 2 === 0 ? 'bg-white' : 'bg-slate-50/90';
@@ -256,7 +256,7 @@ export default function ProjectScheduleVerticalTimeline({ projectId, project, em
   if (!segments.length) {
     return (
       <div className="surface rounded-xl p-4 text-sm text-slate-500">
-        尚無項目。請在「項目」分頁套用公版或新增後再預覽。
+        還沒有階段。
       </div>
     );
   }
@@ -373,11 +373,8 @@ export default function ProjectScheduleVerticalTimeline({ projectId, project, em
                         key={seg.id}
                         className="relative flex items-center justify-center"
                         style={{
-                          backgroundColor: active
-                            ? seg.completed
-                              ? 'rgba(16, 185, 129, 0.45)'
-                              : color
-                            : 'transparent',
+                          backgroundColor: active ? color : 'transparent',
+                          opacity: active && seg.completed ? 0.55 : undefined,
                         }}
                         title={
                           node
@@ -415,11 +412,11 @@ export default function ProjectScheduleVerticalTimeline({ projectId, project, em
               國定假日
             </span>
             <span className="inline-flex items-center gap-1">
-              <span className="w-3 h-3 rounded-sm ring-2 ring-indigo-400 bg-indigo-50" />
+              <span className="w-3 h-3 rounded-sm ring-2 ring-[var(--ember)] bg-orange-50" />
               今天
             </span>
             <span className="inline-flex items-center gap-1">
-              <span className="w-3 h-3 rounded-sm bg-indigo-100 ring-2 ring-inset ring-indigo-400" />
+              <span className="w-3 h-3 rounded-sm bg-orange-50 ring-2 ring-inset ring-[var(--ember)]" />
               點選列
             </span>
           </div>

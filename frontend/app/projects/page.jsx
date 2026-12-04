@@ -26,7 +26,7 @@ import {
 import { matchSearchHaystack } from '../../lib/search-match';
 
 const listCtlClass =
-  'h-8 min-h-8 py-0 px-2.5 text-xs sm:text-sm leading-8 bg-white border border-gray-200 rounded-lg shadow-apple-sm focus:outline-none focus:ring-2 focus:ring-indigo-500';
+  'h-8 min-h-8 py-0 px-2.5 text-xs sm:text-sm leading-8 bg-white border border-gray-200 rounded-lg shadow-apple-sm focus:outline-none focus:ring-2 focus:ring-[var(--ember)]';
 
 const HIDDEN_STATUS_KEY = 'sp.projects.hiddenStatuses';
 const STATUS_CHIP_ORDER = ['規劃中', '進行中', '製作中', '收尾中', '暫停', '已完成', '已取消'];
@@ -48,7 +48,16 @@ import ProjectFormModal, {
   projectToForm,
 } from '../../components/ProjectFormModal';
 
+function useIsAdminUser() {
+  const [v, setV] = useState(false);
+  useEffect(() => {
+    api.me().then((m) => setV(m?.role === 'admin')).catch(() => setV(false));
+  }, []);
+  return v;
+}
+
 export default function ProjectsPage() {
+  const isAdminUser = useIsAdminUser();
   const [projects, setProjects] = useState([]);
   const [clients, setClients] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -290,7 +299,7 @@ export default function ProjectsPage() {
         </div>
         <button
           onClick={openCreate}
-          className="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-4 py-2.5 rounded-apple shadow-apple-sm transition-colors"
+          className="flex items-center gap-2 bg-[var(--ink)] hover:opacity-90 text-white text-sm font-medium px-4 py-2.5 rounded-apple shadow-apple-sm transition-colors"
         >
           <span>＋</span> 新增專案
         </button>
@@ -344,7 +353,7 @@ export default function ProjectsPage() {
         </div>
       </div>
       {statusChips.length > 0 && (
-        <div className="mt-2 flex flex-wrap items-center gap-1.5" role="group" aria-label="顯示哪些狀態">
+        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1" role="group" aria-label="顯示哪些狀態">
           {statusChips.map((chip) => {
             const on = !hiddenStatuses.has(chip.label);
             return (
@@ -353,14 +362,16 @@ export default function ProjectsPage() {
                 type="button"
                 aria-pressed={on}
                 onClick={() => toggleStatus(chip.label)}
-                className={`inline-flex items-center gap-1.5 h-8 px-2.5 rounded-full text-xs font-medium border transition-colors ${
+                className={`inline-flex items-baseline gap-1 h-7 text-[13px] font-medium border-b-2 transition-colors ${
                   on
-                    ? 'bg-[var(--ink)] text-[var(--paper)] border-[var(--ink)]'
-                    : 'bg-white text-[var(--mist)] border-[var(--line)]'
+                    ? 'text-[var(--ink)] border-[var(--ember)]'
+                    : 'text-[var(--mist)] border-transparent hover:text-[var(--ink)]'
                 }`}
               >
                 {chip.label}
-                <span className={`tabular-nums ${on ? 'text-[var(--paper)]/70' : ''}`}>{chip.count}</span>
+                <span className={`tabular-nums text-[12px] ${on ? 'text-[var(--ink-soft)]' : ''}`}>
+                  {chip.count}
+                </span>
               </button>
             );
           })}
@@ -368,7 +379,7 @@ export default function ProjectsPage() {
             <button
               type="button"
               onClick={() => rememberHidden(new Set())}
-              className="h-8 px-2 text-xs text-[var(--ink-soft)] hover:text-[var(--ink)]"
+              className="h-7 text-[12px] text-[var(--ink-soft)] hover:text-[var(--ink)]"
             >
               全部顯示
             </button>
@@ -380,7 +391,7 @@ export default function ProjectsPage() {
       <div className={pageFrameScrollInsetClass}>
       {loading && projects.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-3 py-20">
-          <div className="w-8 h-8 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin" />
+          <div className="w-8 h-8 border-2 border-[var(--ember)] border-t-transparent rounded-full animate-spin" />
           <p className="text-sm text-slate-500">載入中…</p>
         </div>
       ) : (
@@ -440,7 +451,7 @@ export default function ProjectsPage() {
           saveBusy={saveBusy}
           onClose={() => setModal(null)}
           onSubmit={save}
-          onDelete={modal && modal !== 'create' ? () => del(modal) : undefined}
+          onDelete={isAdminUser && modal && modal !== 'create' ? () => del(modal) : undefined}
         />
       )}
 
@@ -501,61 +512,64 @@ function ProjectRow({
     .join(' · ');
 
   return (
-    <article className="border-b border-[var(--line)] py-5 last:border-b-0">
+    <article className="border-b border-[var(--line)] py-3 last:border-b-0">
       <div className="flex items-baseline justify-between gap-4">
         <Link
           href={`/projects/${project.id}`}
-          className="min-w-0 text-xl font-medium tracking-tight text-[var(--ink)]"
+          className="min-w-0 text-[15px] font-medium tracking-tight text-[var(--ink)]"
         >
           {project.name}
         </Link>
         <button
           type="button"
           onClick={() => onEdit(project)}
-          className="shrink-0 text-sm text-[var(--mist)] hover:text-[var(--ink)]"
+          className="shrink-0 text-[12px] text-[var(--mist)] hover:text-[var(--ink)]"
         >
           編輯
         </button>
       </div>
-      <p className="mt-1 text-sm text-[var(--mist)]">{meta}</p>
+      <p className="mt-0.5 text-[12px] text-[var(--mist)]">{meta}</p>
       {sortedMs.length > 0 ? (
-        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5">
-          {sortedMs.map((ms, i) => (
-            <label
-              key={ms.id}
-              className={`inline-flex items-center gap-1.5 text-sm cursor-pointer ${
-                msBusyId === ms.id ? 'opacity-60 pointer-events-none' : ''
-              }`}
-            >
-              <input
-                type="checkbox"
-                checked={!!ms.completed}
-                disabled={!!msBusyId}
-                onChange={() => toggleMilestone(ms)}
-                className="rounded border-[var(--line)] text-[var(--ink)] focus:ring-[var(--ink)]"
-                aria-label={`階段 ${ms.label}`}
-              />
-              <span className="tabular-nums text-[var(--mist)]">{String(i + 1).padStart(2, '0')}</span>
-              <span
-                className={ms.completed ? 'line-through' : ''}
-                style={{
-                  color: ['#e07a2f', '#3d6bba', '#2f8f6b', '#c43d5a', '#7a5cc4', '#1f7a8c', '#b85c38', '#3f6f4a'][
-                    i % 8
-                  ],
-                }}
+        <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+          {sortedMs.map((ms, i) => {
+            const phaseColor = [
+              '#e07a2f',
+              '#3d6bba',
+              '#2f8f6b',
+              '#c43d5a',
+              '#7a5cc4',
+              '#1f7a8c',
+              '#b85c38',
+              '#3f6f4a',
+            ][i % 8];
+            return (
+              <label
+                key={ms.id}
+                className={`inline-flex items-center gap-1.5 text-[13px] cursor-pointer ${
+                  msBusyId === ms.id ? 'opacity-60 pointer-events-none' : ''
+                } ${ms.completed ? 'opacity-70' : ''}`}
               >
-                {ms.label}
-              </span>
-            </label>
-          ))}
+                <input
+                  type="checkbox"
+                  checked={!!ms.completed}
+                  disabled={!!msBusyId}
+                  onChange={() => toggleMilestone(ms)}
+                  className="rounded border-[var(--line)] text-[var(--ink)] focus:ring-[var(--ink)]"
+                  aria-label={`階段 ${ms.label}`}
+                />
+                <span className="tabular-nums text-[12px] text-[var(--mist)]">
+                  {String(i + 1).padStart(2, '0')}
+                </span>
+                <span className="h-1.5 w-1.5 rounded-full shrink-0" style={{ background: phaseColor }} aria-hidden />
+                <span className={ms.completed ? 'text-[var(--faint)]' : 'text-[var(--ink)]'}>
+                  {ms.label}
+                </span>
+              </label>
+            );
+          })}
         </div>
       ) : (
-        <p className="mt-3 text-sm text-[var(--mist)]">
-          還沒有階段 ·{' '}
-          <Link href={`/projects/${project.id}#milestones`} className="text-[var(--ink)]">
-            去命名
-          </Link>
-        </p>
+        <p className="mt-2 text-[13px] text-[var(--mist)]">還沒有階段。</p>
       )}
     </article>
   );

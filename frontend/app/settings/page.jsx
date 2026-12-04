@@ -127,19 +127,19 @@ export default function SettingsPage() {
   return (
     <div className={pageFrameClass}>
       <div className={pageFrameScrollClass}>
-        <div className={`${cardClass} max-w-3xl mx-auto mb-4 w-full`}>
+        <div className={`${cardClass} max-w-3xl mb-4 w-full`}>
           <h1 className="text-xl md:text-2xl font-bold text-gray-900 tracking-tight">設定</h1>
           <p className="text-gray-400 text-xs md:text-sm mt-2">
             系統相關設定。點下方項目進入細項管理。
           </p>
         </div>
 
-        <div className={`${cardClass} max-w-3xl mx-auto mb-4 w-full`}>
+        <div className={`${cardClass} max-w-3xl mb-4 w-full`}>
           <h2 className="text-base md:text-lg font-semibold text-gray-900">帳號</h2>
           <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0">
               <p className="text-sm font-semibold text-gray-900 truncate">{me?.display_name || me?.username || '—'}</p>
-              <p className="text-xs text-gray-500 mt-0.5">角色：{me?.role || '—'}</p>
+              <p className="text-xs text-gray-500 mt-0.5">角色：{{ admin: '管理者', pm: '專案經理', artist: '美術', finance: '財務' }[me?.role] || me?.role || '—'}</p>
             </div>
             <button
               type="button"
@@ -160,7 +160,7 @@ export default function SettingsPage() {
           </Link>
         </div>
 
-        <div className="grid gap-3 max-w-3xl mx-auto w-full">
+        <div className="grid gap-3 max-w-3xl w-full">
           {sections.map((s) => (
             <Link
               key={s.href}
@@ -179,7 +179,7 @@ export default function SettingsPage() {
         </div>
 
         {isAdmin && (
-          <div className={`${cardClass} max-w-3xl mx-auto mt-4 w-full`}>
+          <div className={`${cardClass} max-w-3xl mt-4 w-full`}>
             <h2 className="text-base md:text-lg font-semibold text-gray-900">使用者管理（Admin）</h2>
             <p className="text-xs text-gray-500 mt-1 leading-relaxed">
               建立帳號後會產生一次性「啟用連結」，使用者自行設定密碼。連結請不要貼進 git 或任何公開地方。
@@ -187,7 +187,7 @@ export default function SettingsPage() {
 
             {cfg && (
               <div className="mt-3 text-xs text-gray-500">
-                Session 時效：{cfg.session_ttl_hours} 小時 · 啟用連結時效：{cfg.activation_ttl_hours} 小時
+                登入有效：{cfg.session_ttl_hours} 小時 · 啟用連結時效：{cfg.activation_ttl_hours} 小時
                 <span className="text-gray-400">（目前由環境變數控制）</span>
               </div>
             )}
@@ -196,7 +196,7 @@ export default function SettingsPage() {
               <input
                 value={createForm.username}
                 onChange={(e) => setCreateForm((f) => ({ ...f, username: e.target.value }))}
-                placeholder="username（英數 . _ -）"
+                placeholder="帳號（英數 . _ -）"
                 className="h-10 px-3 rounded-lg border border-gray-200 text-sm"
               />
               <input
@@ -210,10 +210,10 @@ export default function SettingsPage() {
                 onChange={(e) => setCreateForm((f) => ({ ...f, role: e.target.value }))}
                 className="h-10 px-3 rounded-lg border border-gray-200 text-sm"
               >
-                <option value="pm">pm</option>
-                <option value="artist">artist</option>
-                <option value="finance">finance</option>
-                <option value="admin">admin</option>
+                <option value="pm">專案經理</option>
+                <option value="artist">美術</option>
+                <option value="finance">財務</option>
+                <option value="admin">管理者</option>
               </select>
               <button
                 type="button"
@@ -230,7 +230,7 @@ export default function SettingsPage() {
                 <p className="text-xs font-semibold text-indigo-800">啟用連結（已嘗試自動複製）</p>
                 <p className="text-xs text-indigo-700 mt-1 break-all">{created.activation_url}</p>
                 {created.expires_at && (
-                  <p className="text-[11px] text-indigo-700/80 mt-1">有效至：{String(created.expires_at)}</p>
+                  <p className="text-[12px] text-indigo-700/80 mt-1">有效至：{String(created.expires_at)}</p>
                 )}
                 <button
                   type="button"
@@ -243,7 +243,7 @@ export default function SettingsPage() {
             )}
 
             <div className="mt-4 overflow-x-auto">
-              <table className="min-w-full text-sm">
+              <table className="w-full min-w-[640px] text-sm whitespace-nowrap">
                 <thead>
                   <tr className="text-left text-xs text-gray-500">
                     <th className="py-2 pr-4">帳號</th>
@@ -277,10 +277,10 @@ export default function SettingsPage() {
                             onChange={(e) => onUpdateUser(u.id, { role: e.target.value })}
                             className="h-9 px-2 rounded-lg border border-gray-200 text-sm"
                           >
-                            <option value="pm">pm</option>
-                            <option value="artist">artist</option>
-                            <option value="finance">finance</option>
-                            <option value="admin">admin</option>
+                            <option value="pm">專案經理</option>
+                            <option value="artist">美術</option>
+                            <option value="finance">財務</option>
+                            <option value="admin">管理者</option>
                           </select>
                         </td>
                         <td className="py-2 pr-4 text-xs">

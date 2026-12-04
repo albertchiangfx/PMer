@@ -77,7 +77,7 @@ export default function ClientSchedulePanel({ projectId, project }) {
   };
 
   return (
-    <section className="client-schedule-panel border border-slate-200/80 rounded-2xl p-4 md:p-5 bg-slate-50/50 print:bg-white print:border-0">
+    <section className="client-schedule-panel print:bg-white">
       <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
         <div>
           <h2 className="text-base font-semibold text-slate-900">客戶時程表</h2>
@@ -86,7 +86,7 @@ export default function ClientSchedulePanel({ projectId, project }) {
           <button
             type="button"
             onClick={onCopyLink}
-            className="text-sm px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 font-medium text-slate-800"
+            className="btn-glass !min-h-[34px] !text-[12px]"
           >
             分享連結
           </button>
@@ -120,14 +120,14 @@ export default function ClientSchedulePanel({ projectId, project }) {
         <p className="text-sm text-slate-400 py-6 text-center">載入階段…</p>
       ) : rows.length === 0 ? (
         <p className="text-sm text-slate-400 py-6 text-center">
-          還沒有階段。請到「階段」取名。
+          還沒有階段。
         </p>
       ) : (
-        <ol className="space-y-2">
+        <ol className="row-list">
           {rows.map((m, i) => (
             <li
               key={m.id || i}
-              className="flex flex-wrap items-center gap-3 rounded-xl bg-white border border-slate-100 px-3 py-2.5"
+              className="flex flex-wrap items-center gap-3 px-1 py-3"
             >
               <span
                 className="w-2.5 h-2.5 rounded-full shrink-0"
@@ -135,9 +135,8 @@ export default function ClientSchedulePanel({ projectId, project }) {
               />
               <span
                 className={`flex-1 min-w-[8rem] text-sm font-medium ${
-                  m.completed ? 'line-through' : ''
+                  m.completed ? 'text-[var(--faint)]' : 'text-[var(--ink)]'
                 }`}
-                style={{ color: PHASE_COLORS[i % PHASE_COLORS.length] }}
               >
                 {m.label}
               </span>

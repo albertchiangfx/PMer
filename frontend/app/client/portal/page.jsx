@@ -139,17 +139,35 @@ export default function ClientPortalPage() {
                 <div className="h-full bg-slate-800" style={{ width: `${percent}%` }} />
               </div>
               <ol className="space-y-2 mt-3">
-                {milestones.map((m) => (
-                  <li key={m.id} className="flex flex-wrap gap-2 text-sm items-center">
-                    <span
-                      className={`w-2 h-2 rounded-full ${m.completed ? 'bg-emerald-500' : 'bg-slate-300'}`}
-                    />
-                    <span className={m.completed ? 'text-slate-400 line-through' : ''}>{m.label}</span>
-                    <span className="text-xs text-slate-500 ml-auto">
-                      {m.timeline_end_date ? fmt(m.timeline_end_date) : ''}
-                    </span>
-                  </li>
-                ))}
+                {milestones.map((m, i) => {
+                  const phaseColor = [
+                    '#e07a2f',
+                    '#3d6bba',
+                    '#2f8f6b',
+                    '#c43d5a',
+                    '#7a5cc4',
+                    '#1f7a8c',
+                    '#b85c38',
+                    '#3f6f4a',
+                  ][i % 8];
+                  return (
+                    <li key={m.id} className="flex flex-wrap gap-2 text-sm items-center">
+                      <span
+                        className={`w-2 h-2 rounded-full shrink-0 ${m.completed ? 'opacity-70' : ''}`}
+                        style={{ backgroundColor: phaseColor }}
+                      />
+                      <span
+                        className={m.completed ? 'line-through opacity-70' : ''}
+                        style={{ color: phaseColor }}
+                      >
+                        {m.label}
+                      </span>
+                      <span className="text-xs text-slate-500 ml-auto">
+                        {m.timeline_end_date ? fmt(m.timeline_end_date) : ''}
+                      </span>
+                    </li>
+                  );
+                })}
               </ol>
               {detail.project?.id && projects.find((p) => String(p.id) === selectedId)?.hub_token ? (
                 <a
@@ -162,7 +180,7 @@ export default function ClientPortalPage() {
             </section>
 
             <section className="rounded-2xl bg-white/90 border border-white p-4 md:p-5 space-y-3">
-              <h2 className="text-base font-semibold">Feedback</h2>
+              <h2 className="text-base font-semibold">意見回饋</h2>
               {error ? <p className="text-sm text-rose-600">{error}</p> : null}
               <textarea
                 value={feedbackText}
@@ -183,7 +201,7 @@ export default function ClientPortalPage() {
                 {feedback.map((f) => (
                   <li key={f.id} className="text-sm">
                     <p className="text-slate-800 whitespace-pre-wrap">{f.body}</p>
-                    <p className="text-[11px] text-slate-400 mt-0.5">
+                    <p className="text-[12px] text-slate-400 mt-0.5">
                       {f.author_label || '客戶'} · {fmt(f.created_at) || String(f.created_at || '').slice(0, 16)}
                     </p>
                   </li>

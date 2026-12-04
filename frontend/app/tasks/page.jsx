@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import BackToDashboard from '../../components/BackToDashboard';
+import DailyTasksCard from '../../components/DailyTasksCard';
 import {
   pageFrameClass,
   pageFrameHeaderClass,
@@ -30,11 +30,16 @@ export default function MyTasksPage() {
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [syncTick, setSyncTick] = useState(0);
+  const [projects, setProjects] = useState([]);
 
   const isAdmin = me?.role === 'admin';
 
   useEffect(() => {
     api.me().then(setMe).catch(() => setMe(null));
+    api
+      .getProjects()
+      .then((p) => setProjects(Array.isArray(p) ? p : []))
+      .catch(() => setProjects([]));
   }, []);
 
   useEffect(() => {
@@ -92,67 +97,115 @@ export default function MyTasksPage() {
     [members, viewerId]
   );
 
+  const [todayYmd, setTodayYmd] = useState('');
+  useEffect(() => setTodayYmd(new Date().toLocaleDateString('sv-SE')), []);
+  const current = rows.filter((a) => String(a.end_date || '').slice(0, 10) >= todayYmd);
+  const past = rows.filter((a) => String(a.end_date || '').slice(0, 10) < todayYmd);
+
   return (
     <div className={pageFrameClass}>
-      <div className={pageFrameHeaderClass}>
-      <BackToDashboard className="mb-2 md:mb-4" />
-
-      <div className="flex items-start justify-between gap-4 flex-wrap">
+      <header className="flex flex-wrap items-end justify-between gap-4 mb-6 md:mb-8">
         <div>
-          <h1 className="text-xl md:text-3xl font-semibold tracking-tight text-slate-900">
-            我的工作
-          </h1>
-          <p className="mt-1 text-sm text-slate-500">
-            {viewer ? `${viewer.name} 被排到的時段。點一列進入該專案時程。` : '跨專案分配'}
+          <p className="eyebrow">{viewer ? viewer.name : '任務'}</p>
+          <h1 className="page-title mt-2">任務</h1>
+          <p className="mt-2 text-[14px] text-[var(--mist)]">
+            左邊是自己記的日常待辦；右邊是被排進專案的時段。
           </p>
         </div>
-      </div>
-      </div>
+        {isAdmin && members.length > 0 && (
+          <label className="flex items-center gap-2 text-[12px] text-[var(--mist)]">
+            <span>成員</span>
+            <select
+              value={viewerId}
+              onChange={(e) => {
+                setViewerId(e.target.value);
+                try {
+                  localStorage.setItem('sp.viewerMemberId', e.target.value);
+                } catch {
+                  // ignore
+                }
+              }}
+              className="h-9 px-3 text-[13px]"
+            >
+              {members.map((m) => (
+                <option key={m.id} value={String(m.id)}>
+                  {m.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+      </header>
 
-      <div className={`${pageFrameScrollClass} mt-0 md:mt-0`}>
-      <div className={`${surfaceSectionClass} ${surfacePadClass}`}>
-        {loading ? (
-          <div className="flex items-center justify-center py-24">
-            <div className="w-8 h-8 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin" />
-          </div>
-        ) : rows.length === 0 ? (
-          <div className="py-16 text-center text-sm text-slate-500">
-            <p>目前沒有分配。</p>
-            <Link href="/?focus=schedule#schedule" className="mt-2 inline-block font-semibold text-slate-800 underline">
-              回總覽看工作室時程
-            </Link>
-          </div>
-        ) : (
-          <div className="rounded-2xl bg-white/25 ring-1 ring-white/60 overflow-hidden">
-            <div className="divide-y divide-white/40">
-              {rows.map((a) => (
-                <Link
-                  key={a._rowKind === 'task' ? `t-${a.id}` : `p-${a.id}`}
-                  href={a.project_id ? `/projects/${a.project_id}?tab=schedule` : '/projects'}
-                  className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 hover:bg-white/40 transition"
-                >
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold text-slate-900 truncate">
-                      {a._rowKind === 'task'
-                        ? a.task_name || '（未命名任務）'
-                        : a.project_name || '（專案）'}
-                    </p>
-                    <p className="text-xs text-slate-500 truncate">
-                      {`分配 · ${fmtYmd(a.start_date)} → ${fmtYmd(a.end_date)}${
-                        a.project_client_name ? ` · ${a.project_client_name}` : ''
-                      }${a.notes ? ` · ${a.notes}` : ''}`}
-                    </p>
-                  </div>
-                  <span className="text-[11px] font-semibold whitespace-nowrap text-slate-600">
-                    時程
-                  </span>
-                </Link>
+      <div className="bento">
+        <DailyTasksCard className="col-span-12 lg:col-span-7" memberId={viewerId} projects={projects} />
+
+        <section className="glass col-span-12 lg:col-span-5 p-5 md:p-6 self-start">
+          <header className="flex items-baseline justify-between">
+            <h2 className="text-[17px] font-semibold">專案時段</h2>
+            <span className="text-[13px] text-[var(--mist)] tabular">{loading ? '…' : `${current.length} 段進行中`}</span>
+          </header>
+          {loading ? (
+            <div className="mt-4 space-y-3">
+              {[0, 1, 2].map((i) => (
+                <div key={i} className="skeleton h-10" />
               ))}
             </div>
-          </div>
-        )}
-      </div>
+          ) : rows.length === 0 ? (
+            <p className="mt-6 mb-2 text-[14px] text-[var(--mist)]">
+              還沒被排進任何專案。排時段在
+              <Link href="/projects" className="mx-1 font-semibold text-[var(--ink)] underline underline-offset-4">專案</Link>
+              的時程裡。
+            </p>
+          ) : (
+            <>
+              <AllocList rows={current} />
+              {past.length > 0 && (
+                <details className="mt-4">
+                  <summary className="cursor-pointer text-[13px] text-[var(--mist)] hover:text-[var(--ink)]">
+                    已結束的 {past.length} 段
+                  </summary>
+                  <AllocList rows={past} muted />
+                </details>
+              )}
+            </>
+          )}
+        </section>
       </div>
     </div>
   );
+}
+
+function AllocList({ rows, muted }) {
+  if (!rows.length) return <p className="mt-4 text-[14px] text-[var(--mist)]">目前沒有進行中的時段。</p>;
+  return (
+    <ul className={`mt-3 row-list ${muted ? 'opacity-60' : ''}`}>
+      {rows.map((a) => (
+        <li key={a.id}>
+          <Link
+            href={a.project_id ? `/projects/${a.project_id}?tab=schedule` : '/projects'}
+            className="flex items-center gap-3 py-3 -mx-2 px-2 rounded-xl row-hover"
+          >
+            <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ background: a.project_color || 'var(--mist)' }} />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[14px] font-medium">{a.project_name || '（專案）'}</span>
+              <span className="block truncate text-[12px] text-[var(--mist)]">
+                {a.notes ? `${a.notes} · ` : ''}
+                {a.project_client_name || '無客戶'}
+              </span>
+            </span>
+            <span className="text-[12px] text-[var(--mist)] tabular shrink-0">
+              {fmtMd(a.start_date)} – {fmtMd(a.end_date)}
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function fmtMd(d) {
+  if (!d) return '—';
+  const [, m, day] = String(d).slice(0, 10).split('-');
+  return `${Number(m)}/${Number(day)}`;
 }

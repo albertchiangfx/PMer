@@ -126,7 +126,7 @@ export default function ProjectFormModal({
                 </select>
                 <Link
                   href="/clients"
-                  className="shrink-0 px-3 py-2 text-xs font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 rounded-apple hover:bg-indigo-100 transition-colors whitespace-nowrap inline-flex items-center"
+                  className="btn-ghost shrink-0 !text-[12px]"
                 >
                   客戶管理
                 </Link>

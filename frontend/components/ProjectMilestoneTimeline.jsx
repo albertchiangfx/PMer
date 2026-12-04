@@ -36,15 +36,13 @@ import {
   loadHolidayIndex,
   saveEnabledHolidayCountries,
 } from '../lib/public-holidays';
-import { GANTT_OFFSCREEN_DOT, barTouchesTimelineViewportLeft } from './ganttOffscreenDots';
 import { MAX_TIMELINE_DAYS, asUsableDate, cloneUsableDate, usableYmd } from '../lib/usable-date';
 
 const DEFAULT_DAY_W = 16;
 const MIN_DAY_W = 12;
 const MAX_DAY_W = 80;
 const LABEL_W = 156;
-const INDICATOR_GUTTER_W = 14;
-const PINNED_LEFT_W = LABEL_W + INDICATOR_GUTTER_W;
+const PINNED_LEFT_W = LABEL_W;
 const ROW_MONTH_H = 22;
 const ROW_DATE_H = 36;
 const ROW_PROJECT_H = 30;
@@ -1311,7 +1309,7 @@ export default function ProjectMilestoneTimeline({
   if (milestonesLoading) {
     return (
       <div className="flex items-center justify-center gap-3 py-16">
-        <div className="w-7 h-7 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin" />
+        <div className="w-7 h-7 border-2 border-[var(--ember)] border-t-transparent rounded-full animate-spin" />
         <p className="text-sm text-slate-500">載入階段時程…</p>
       </div>
     );
@@ -1320,7 +1318,7 @@ export default function ProjectMilestoneTimeline({
   if (!milestones.length) {
     return (
       <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600">
-        尚未建立階段。請到「階段」取名。
+        還沒有階段。
       </div>
     );
   }
@@ -1334,27 +1332,19 @@ export default function ProjectMilestoneTimeline({
     projEnd = pd.previewEnd;
   }
 
-  const tw = timelineViewportW;
-  const visT1 = Math.min(chartMinW, scrollLeft + Math.max(0, tw));
   const todayPx = dateToX(today) + dayW / 2;
 
   const rowLabelCls =
     'flex items-center justify-between gap-1.5 px-2.5 text-[11px] font-semibold text-slate-700 border-b border-slate-200 bg-slate-50 shrink-0 w-full';
   const rowLabelWdCls =
     'text-[9px] text-slate-500 font-normal tabular-nums whitespace-nowrap shrink-0 text-right';
-  const rowLabelHlCls = 'bg-indigo-50/90 ring-1 ring-inset ring-indigo-200/60';
+  const rowLabelHlCls = 'bg-orange-50/90 ring-1 ring-inset ring-[var(--ember)]/40';
   const projBarLayout = barLayoutInChart(projStart, projEnd, dateToX, dayW, chartMinW);
   const projBarLeft = projBarLayout?.left ?? 0;
   const projBarW = projBarLayout?.width ?? 0;
   const projBarRadius = projBarLayout
     ? barBorderRadius(projBarLayout.roundLeft, projBarLayout.roundRight)
     : undefined;
-  const showProjDotLeft = barTouchesTimelineViewportLeft(
-    projBarLayout?.rawLeft ?? dateToX(projStart),
-    scrollLeft,
-    PINNED_LEFT_W
-  );
-  const showProjDotRight = tw > 0 && (projBarLayout?.rawLeft ?? 0) >= visT1;
   const projectWorkingDays =
     projStart && projEnd ? countWorkingDaysInclusive(projStart, projEnd, holidayYmdSet) : null;
 
@@ -1465,7 +1455,7 @@ export default function ProjectMilestoneTimeline({
         })();
       }}
       disabled={!canonical.length}
-      className={`rounded-lg border border-indigo-200 bg-indigo-600 font-semibold text-white shadow-sm hover:bg-indigo-700 disabled:opacity-40 disabled:cursor-not-allowed ${
+      className={`rounded-lg border border-slate-800 bg-slate-900 font-semibold text-white hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed ${
         compactChrome ? 'px-2 py-1 text-[11px]' : 'px-3 py-1.5 text-xs'
       }`}
       title="產生含專案、客戶、時間軸、項目、節點與預算的 HTML，可轉 PDF 寄給客戶"
@@ -1526,7 +1516,7 @@ export default function ProjectMilestoneTimeline({
               compactChrome ? 'px-1.5 py-0.5' : 'px-2 py-0.5'
             } ${
               activeSegId === seg.id
-                ? 'border-indigo-500 bg-indigo-50 text-indigo-900'
+                ? 'border-[var(--ember)] bg-orange-50 text-[var(--ink)]'
                 : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
             } ${seg.completed ? 'line-through opacity-70' : ''}`}
             style={{
@@ -1590,8 +1580,8 @@ export default function ProjectMilestoneTimeline({
                     disabled={readOnly}
                     onClick={() => void toggleMilestoneCompleted(seg.id)}
                     className={`${rowLabelCls} ${readOnly ? 'cursor-default' : 'cursor-pointer hover:bg-slate-100'} ${
-                      seg.completed ? 'line-through' : ''
-                    } ${activeSegId === seg.id ? 'ring-1 ring-inset ring-indigo-400' : ''} ${
+                      seg.completed ? 'line-through opacity-70' : ''
+                    } ${activeSegId === seg.id ? 'ring-1 ring-inset ring-[var(--ember)]' : ''} ${
                       gridHover.row === seg.id ? rowLabelHlCls : ''
                     }`}
                     style={{ height: ROW_MS_ROW_H }}
@@ -1616,33 +1606,6 @@ export default function ProjectMilestoneTimeline({
                   </button>
                 ))}
               </div>
-              <div
-                className="flex flex-col shrink-0 border-l border-slate-200 bg-white"
-                style={{ width: INDICATOR_GUTTER_W }}
-              >
-                <div style={{ height: ROW_MONTH_H }} />
-                <div style={{ height: ROW_DATE_H }} />
-                <div
-                  style={{ height: ROW_PROJECT_H }}
-                  className="flex items-center justify-center"
-                >
-                  {showProjDotLeft && (
-                    <span
-                      aria-hidden
-                      style={{
-                        width: GANTT_OFFSCREEN_DOT.width,
-                        height: GANTT_OFFSCREEN_DOT.height,
-                        borderRadius: GANTT_OFFSCREEN_DOT.borderRadius,
-                        backgroundColor: GANTT_OFFSCREEN_DOT.backgroundColor,
-                        boxShadow: GANTT_OFFSCREEN_DOT.boxShadow,
-                      }}
-                    />
-                  )}
-                </div>
-                {displaySegs.map((seg) => (
-                  <div key={`gut-${seg.id}`} style={{ height: ROW_MS_ROW_H }} />
-                ))}
-              </div>
             </div>
             <div
               className="relative shrink-0 overflow-hidden z-[1]"
@@ -1652,7 +1615,7 @@ export default function ProjectMilestoneTimeline({
               {gridHover.col != null ? (
                 <div
                   aria-hidden
-                  className="pointer-events-none absolute z-[2] bg-indigo-500/[0.06]"
+                  className="pointer-events-none absolute z-[2] bg-[var(--ember)]/[0.06]"
                   style={{
                     left: gridHover.col * dayW,
                     width: dayW,
@@ -1664,14 +1627,14 @@ export default function ProjectMilestoneTimeline({
               {hoverRowBand ? (
                 <div
                   aria-hidden
-                  className="pointer-events-none absolute z-[2] bg-indigo-500/[0.08] left-0 right-0"
+                  className="pointer-events-none absolute z-[2] bg-[var(--ember)]/[0.08] left-0 right-0"
                   style={{ top: hoverRowBand.top, height: hoverRowBand.height }}
                 />
               ) : null}
               {projectSpan ? (
                 <div
                   aria-hidden
-                  className="pointer-events-none absolute bg-indigo-50/35 border-x border-indigo-200/25"
+                  className="pointer-events-none absolute bg-orange-50/35 border-x border-orange-200/25"
                   style={{
                     left: projectSpan.startIdx * dayW,
                     width: (projectSpan.endIdx - projectSpan.startIdx + 1) * dayW,
@@ -1723,16 +1686,17 @@ export default function ProjectMilestoneTimeline({
                 {monthSpans.map((m) => (
                   <div
                     key={`${m.startIdx}-${m.label}`}
-                    className={`absolute flex items-center justify-center text-[10px] font-bold text-slate-600 whitespace-nowrap border-r border-slate-300 ${
-                      m.alt ? 'bg-slate-300' : 'bg-slate-200'
+                    className={`absolute flex items-center justify-start px-2 overflow-hidden text-[11px] font-semibold text-[var(--ink-soft)] whitespace-nowrap border-r border-[var(--line)] ${
+                      m.alt ? 'bg-[#f3f0ec]' : 'bg-[#faf8f5]'
                     }`}
                     style={{
                       left: m.startIdx * dayW,
                       width: m.span * dayW,
                       height: ROW_MONTH_H,
                     }}
+                    title={m.label}
                   >
-                    {m.label}
+                    {m.span * dayW < 84 ? m.label.replace(/^\d+年/, '') : m.label}
                   </div>
                 ))}
               </div>
@@ -1758,9 +1722,9 @@ export default function ProjectMilestoneTimeline({
                       onMouseEnter={() => setGridHover({ col: i, row: 'date' })}
                       className={`flex flex-col items-center justify-center shrink-0 border-r border-slate-200 cursor-default ${
                         colHl && rowHl
-                          ? 'bg-indigo-100/80'
+                          ? 'bg-orange-100/80'
                           : colHl
-                            ? 'bg-indigo-50/70'
+                            ? 'bg-orange-50/70'
                             : hol
                               ? 'gantt-holiday'
                               : wknd
@@ -1772,7 +1736,7 @@ export default function ProjectMilestoneTimeline({
                     >
                       <span
                         className={`text-[10px] font-bold leading-none ${
-                          isToday_ ? 'text-indigo-600' : 'text-slate-700'
+                          isToday_ ? 'text-[var(--ember)]' : 'text-slate-700'
                         }`}
                       >
                         {format(d, 'd')}
@@ -1803,7 +1767,7 @@ export default function ProjectMilestoneTimeline({
                         disabled={readOnly}
                         title={holTitle ? `${ymdCell} ${holTitle}` : undefined}
                         className={`shrink-0 border-r border-slate-200/50 bg-transparent cursor-default ${
-                          gridHover.col === i && gridHover.row === 'project' ? 'bg-indigo-100/50' : ''
+                          gridHover.col === i && gridHover.row === 'project' ? 'bg-orange-100/50' : ''
                         }`}
                         style={{ width: dayW, minWidth: dayW, height: '100%' }}
                         onMouseEnter={() => setGridHover({ col: i, row: 'project' })}
@@ -1856,22 +1820,6 @@ export default function ProjectMilestoneTimeline({
                     }}
                   />
                 </div>
-                {showProjDotRight && (
-                  <span
-                    aria-hidden
-                    className="pointer-events-none absolute z-[25]"
-                    style={{
-                      left: visT1 - 6,
-                      top: ROW_PROJECT_H / 2,
-                      transform: 'translate(-50%, -50%)',
-                      width: GANTT_OFFSCREEN_DOT.width,
-                      height: GANTT_OFFSCREEN_DOT.height,
-                      borderRadius: GANTT_OFFSCREEN_DOT.borderRadius,
-                      backgroundColor: GANTT_OFFSCREEN_DOT.backgroundColor,
-                      boxShadow: GANTT_OFFSCREEN_DOT.boxShadow,
-                    }}
-                  />
-                )}
               </div>
               {/* 里程碑：一列一個，節點疊在色條日格上 */}
               {displaySegs.map((seg, rowIdx) => {
@@ -1891,8 +1839,6 @@ export default function ProjectMilestoneTimeline({
                 }
                 const { left, width, rawLeft, roundLeft, roundRight } = bar;
                 const barRadius = barBorderRadius(roundLeft, roundRight);
-                const showDotL = barTouchesTimelineViewportLeft(rawLeft, scrollLeft, PINNED_LEFT_W);
-                const showDotR = tw > 0 && rawLeft >= visT1;
                 const bg = MILESTONE_COLORS[rowIdx % MILESTONE_COLORS.length];
                 const detailNodes = Array.isArray(seg.detailNodes) ? seg.detailNodes : [];
                 return (
@@ -1952,7 +1898,7 @@ export default function ProjectMilestoneTimeline({
                                 : 'bg-transparent cursor-default'
                             } ${
                               gridHover.col === i && gridHover.row === seg.id
-                                ? 'bg-indigo-100/40'
+                                ? 'bg-orange-100/40'
                                 : ''
                             }`}
                             style={{
@@ -2001,50 +1947,19 @@ export default function ProjectMilestoneTimeline({
                         onSegMouseDown(e, rowIdx, 'resize-right');
                       }}
                     />
-                    {showDotL && (
-                      <span
-                        aria-hidden
-                        className="pointer-events-none absolute z-[15]"
-                        style={{
-                          left: 0,
-                          top: ROW_MS_ROW_H / 2,
-                          transform: 'translateY(-50%)',
-                          width: GANTT_OFFSCREEN_DOT.width,
-                          height: GANTT_OFFSCREEN_DOT.height,
-                          borderRadius: GANTT_OFFSCREEN_DOT.borderRadius,
-                          backgroundColor: GANTT_OFFSCREEN_DOT.backgroundColor,
-                          boxShadow: GANTT_OFFSCREEN_DOT.boxShadow,
-                        }}
-                      />
-                    )}
-                    {showDotR && (
-                      <span
-                        aria-hidden
-                        className="pointer-events-none absolute z-[15]"
-                        style={{
-                          left: visT1 - 6,
-                          top: ROW_MS_ROW_H / 2,
-                          transform: 'translate(-50%, -50%)',
-                          width: GANTT_OFFSCREEN_DOT.width,
-                          height: GANTT_OFFSCREEN_DOT.height,
-                          borderRadius: GANTT_OFFSCREEN_DOT.borderRadius,
-                          backgroundColor: GANTT_OFFSCREEN_DOT.backgroundColor,
-                          boxShadow: GANTT_OFFSCREEN_DOT.boxShadow,
-                        }}
-                      />
-                    )}
                   </div>
                 );
               })}
               {/* 今日線 */}
               {todayPx >= 0 && todayPx <= chartMinW && (
                 <div
-                  className="pointer-events-none absolute z-[20] bg-indigo-400/70"
+                  className="pointer-events-none absolute z-[20]"
                   style={{
                     left: todayPx,
                     top: 0,
                     width: 1.5,
                     height: chartBodyH,
+                    background: 'var(--ember)',
                   }}
                 />
               )}
@@ -2075,9 +1990,9 @@ export default function ProjectMilestoneTimeline({
                       disabled={readOnly}
                       className={`text-[10px] px-2 py-0.5 rounded-md border ${
                         activeSegId === n.segId
-                          ? 'border-indigo-500 bg-indigo-50 text-indigo-900'
-                          : 'border-indigo-200 bg-white text-slate-700'
-                      } ${readOnly ? '' : 'hover:bg-indigo-50'}`}
+                          ? 'border-[var(--ember)] bg-orange-50 text-[var(--ink)]'
+                          : 'border-slate-200 bg-white text-slate-700'
+                      } ${readOnly ? '' : 'hover:bg-slate-50'}`}
                       title={n.milestoneLabel}
                       onClick={() => !readOnly && setActiveSegId(n.segId)}
                     >
@@ -2085,7 +2000,7 @@ export default function ProjectMilestoneTimeline({
                         className="inline-block w-1.5 h-1.5 rounded-sm mr-0.5 align-middle"
                         style={{ backgroundColor: nodeKindMeta(n.kind).color }}
                       />
-                      <span className="text-indigo-600 tabular-nums">{n.date}</span>
+                      <span className="text-slate-600 tabular-nums">{n.date}</span>
                       <span className="text-slate-400 mx-1">·</span>
                       <span className="font-medium">{n.label}</span>
                       <span className="text-slate-400 ml-1">({n.milestoneLabel})</span>
@@ -2107,9 +2022,9 @@ export default function ProjectMilestoneTimeline({
                       disabled={readOnly}
                       className={`text-[10px] px-2 py-0.5 rounded-md border ${
                         activeSegId === n.segId
-                          ? 'border-indigo-500 bg-indigo-50 text-indigo-900'
-                          : 'border-indigo-200 bg-white text-slate-700'
-                      } ${readOnly ? '' : 'hover:bg-indigo-50'}`}
+                          ? 'border-[var(--ember)] bg-orange-50 text-[var(--ink)]'
+                          : 'border-slate-200 bg-white text-slate-700'
+                      } ${readOnly ? '' : 'hover:bg-slate-50'}`}
                       title={n.milestoneLabel}
                       onClick={() => !readOnly && setActiveSegId(n.segId)}
                     >
@@ -2117,7 +2032,7 @@ export default function ProjectMilestoneTimeline({
                         className="inline-block w-1.5 h-1.5 rounded-sm mr-0.5 align-middle"
                         style={{ backgroundColor: nodeKindMeta(n.kind).color }}
                       />
-                      <span className="text-indigo-600 tabular-nums">{n.date}</span>
+                      <span className="text-slate-600 tabular-nums">{n.date}</span>
                       <span className="text-slate-400 mx-1">·</span>
                       <span className="font-medium">{n.label}</span>
                       <span className="text-slate-400 ml-1">({n.milestoneLabel})</span>
@@ -2189,7 +2104,7 @@ export default function ProjectMilestoneTimeline({
                         onClick={() => setNodeCreateModal((m) => (m ? { ...m, kind: k.id } : m))}
                         className={`flex items-center gap-2 rounded-xl border-2 px-3 py-2.5 text-left text-sm transition-all ${
                           selected
-                            ? 'border-indigo-500 bg-indigo-50/80 shadow-sm ring-1 ring-indigo-200'
+                            ? 'border-[var(--ember)] bg-orange-50/80 shadow-sm ring-1 ring-orange-200'
                             : 'border-slate-200 bg-slate-50/80 hover:border-slate-300 hover:bg-white'
                         }`}
                       >
@@ -2197,7 +2112,7 @@ export default function ProjectMilestoneTimeline({
                           className="w-3 h-3 rounded-sm shrink-0 border border-black/10"
                           style={{ backgroundColor: k.color }}
                         />
-                        <span className={`font-medium ${selected ? 'text-indigo-900' : 'text-slate-700'}`}>
+                        <span className={`font-medium ${selected ? 'text-[var(--ink)]' : 'text-slate-700'}`}>
                           {k.label}
                         </span>
                       </button>
@@ -2225,7 +2140,7 @@ export default function ProjectMilestoneTimeline({
                     }
                   }}
                   placeholder="例如：客戶確認版、內部審查通過…"
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[var(--ember)] focus:border-transparent"
                 />
               </div>
 
@@ -2244,7 +2159,7 @@ export default function ProjectMilestoneTimeline({
                 type="button"
                 disabled={nodeCreateSaving || !nodeCreateModal.label.trim()}
                 onClick={() => void submitNodeCreate()}
-                className="flex-1 rounded-xl bg-indigo-600 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                className="flex-1 rounded-xl bg-[var(--ink)] py-2.5 text-sm font-semibold text-white shadow-sm hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
               >
                 {nodeCreateSaving ? '儲存中…' : '建立節點'}
               </button>

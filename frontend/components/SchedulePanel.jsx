@@ -8,7 +8,6 @@ import { commitAllocationDates } from '../lib/schedule/commit-allocation';
 import Gantt from './Gantt';
 import StudioProjectsGantt from './StudioProjectsGantt';
 import ScheduleMonthCalendar from './ScheduleMonthCalendar';
-import { GANTT_OFFSCREEN_DOT, GANTT_OFFSCREEN_DOT_STORAGE_KEY } from './ganttOffscreenDots';
 import {
   notifyScheduleDataChanged,
   MILESTONE_DATA_CHANGED_EVENT,
@@ -37,7 +36,6 @@ export default function SchedulePanel({
   const [presentation, setPresentation] = useState('timeline');
   /** 與甘特共用：依專案／依成員切換時保留同一時間列模式 */
   const [ganttTimelineMode, setGanttTimelineMode] = useState('auto');
-  const [offscreenDotHex, setOffscreenDotHex] = useState(GANTT_OFFSCREEN_DOT.backgroundColor);
   const [allocModalOpen, setAllocModalOpen] = useState(false);
   const [editingAllocation, setEditingAllocation] = useState(null);
   const [allocForm, setAllocForm] = useState(defaultAllocForm());
@@ -93,15 +91,6 @@ export default function SchedulePanel({
   // refreshes (e.g. after dragging a bar) should silently update data without
   // unmounting the Gantt — otherwise the Gantt would be remounted and lose
   // its internal scroll/zoom state.
-  useEffect(() => {
-    try {
-      const stored = localStorage.getItem(GANTT_OFFSCREEN_DOT_STORAGE_KEY);
-      if (stored && /^#[0-9a-fA-F]{6}$/.test(stored)) setOffscreenDotHex(stored);
-    } catch (_) {
-      /* ignore */
-    }
-  }, []);
-
   useEffect(() => {
     let cancelled = false;
     load()
@@ -307,88 +296,51 @@ export default function SchedulePanel({
 
   return (
     <div className={embedded ? 'flex min-w-0 max-w-full flex-col' : 'min-w-0 max-w-full'}>
-      {title ? (
-        <div className={`shrink-0 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between ${headerMb}`}>
-          <div>
-            <h2 className="text-lg font-semibold text-slate-900 text-left">{title}</h2>
+      <div className={`shrink-0 flex flex-wrap items-center justify-between gap-3 ${tabsMb}`}>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          {title ? <h2 className="text-[17px] font-semibold text-[var(--ink)]">{title}</h2> : null}
+          <div className="seg" role="group" aria-label="看哪一種列">
+            {[
+              ['studio', '依專案'],
+              ['members', '依成員'],
+            ].map(([id, label]) => (
+              <button key={id} type="button" aria-pressed={scheduleTab === id} onClick={() => setScheduleTab(id)}>
+                {label}
+              </button>
+            ))}
           </div>
-          <div className="flex items-center gap-3 flex-wrap justify-start lg:justify-end" />
-        </div>
-      ) : null}
-
-      <div className={`shrink-0 flex flex-wrap items-center justify-between gap-2 ${tabsMb}`}>
-        <div className="flex items-center gap-4">
-          <button
-            type="button"
-            onClick={() => setScheduleTab('studio')}
-            className={[
-              'text-sm font-semibold pb-1 transition-colors border-b-2',
-              scheduleTab === 'studio'
-                ? 'text-[var(--ink)] border-[var(--ember)]'
-                : 'text-[var(--mist)] border-transparent hover:text-[var(--ink)]',
-            ].join(' ')}
-          >
-            依專案
-          </button>
-          <button
-            type="button"
-            onClick={() => setScheduleTab('members')}
-            className={[
-              'text-sm font-semibold pb-1 transition-colors border-b-2',
-              scheduleTab === 'members'
-                ? 'text-[var(--ink)] border-[var(--ember)]'
-                : 'text-[var(--mist)] border-transparent hover:text-[var(--ink)]',
-            ].join(' ')}
-          >
-            依成員
-          </button>
-          <span className="mx-1 h-4 w-px bg-slate-200" aria-hidden />
-          <button
-            type="button"
-            onClick={() => setPresentation('timeline')}
-            className={[
-              'text-sm font-semibold pb-1 transition-colors border-b-2',
-              presentation === 'timeline'
-                ? 'text-[var(--ink)] border-[var(--ember)]'
-                : 'text-[var(--mist)] border-transparent hover:text-[var(--ink)]',
-            ].join(' ')}
-          >
-            時間軸
-          </button>
-          <button
-            type="button"
-            onClick={() => setPresentation('month')}
-            className={[
-              'text-sm font-semibold pb-1 transition-colors border-b-2',
-              presentation === 'month'
-                ? 'text-[var(--ink)] border-[var(--ember)]'
-                : 'text-[var(--mist)] border-transparent hover:text-[var(--ink)]',
-            ].join(' ')}
-          >
-            月曆
-          </button>
+          <div className="seg" role="group" aria-label="看法">
+            {[
+              ['timeline', '時間軸'],
+              ['month', '月曆'],
+            ].map(([id, label]) => (
+              <button key={id} type="button" aria-pressed={presentation === id} onClick={() => setPresentation(id)}>
+                {label}
+              </button>
+            ))}
+          </div>
         </div>
         <div className="flex flex-wrap items-center justify-end gap-2 sm:gap-3">
-            {presentation === 'timeline' && scheduleTab === 'members' && !lookOnly ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setEditingAllocation(null);
-                  setAllocForm(defaultAllocForm());
-                  setAllocModalOpen(true);
-                }}
-                className="rounded-lg bg-slate-800 px-2.5 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-slate-900"
-              >
-                ＋ 新增分配
-              </button>
-            ) : null}
+          {presentation === 'timeline' && scheduleTab === 'members' && !lookOnly ? (
+            <button
+              type="button"
+              onClick={() => {
+                setEditingAllocation(null);
+                setAllocForm(defaultAllocForm());
+                setAllocModalOpen(true);
+              }}
+              className="btn-ink px-2.5 py-1.5 text-xs"
+            >
+              ＋ 新增分配
+            </button>
+          ) : null}
         </div>
       </div>
 
       <div>
         {loading ? (
           <div className="flex items-center justify-center py-16">
-            <div className="w-8 h-8 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin" />
+            <div className="w-8 h-8 border-2 border-[var(--ember)] border-t-transparent rounded-full animate-spin" />
           </div>
         ) : presentation === 'month' ? (
           <ScheduleMonthCalendar
@@ -415,7 +367,6 @@ export default function SchedulePanel({
             rangeWeeks={rangeWeeks}
             timelineMode={ganttTimelineMode}
             onTimelineModeChange={setGanttTimelineMode}
-            offscreenDotColor={offscreenDotHex}
             enableProjectBarDrag={!lookOnly}
             embedded={embedded}
           />
@@ -441,10 +392,9 @@ export default function SchedulePanel({
                   }
             }
             allowDrag={!lookOnly}
-            emptyHint={lookOnly ? '尚無分配' : '尚無分配'}
+            emptyHint="還沒有時間分配。"
             timelineMode={ganttTimelineMode}
             onTimelineModeChange={setGanttTimelineMode}
-            offscreenDotColor={offscreenDotHex}
             scheduleBoundaryForAllocation={scheduleBoundaryForAllocation}
             embedded={embedded}
           />
@@ -512,7 +462,7 @@ export default function SchedulePanel({
             <div className="flex gap-3 pt-2">
               <button
                 type="submit"
-                className="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium py-2.5 rounded-apple"
+                className="flex-1 bg-[var(--ink)] hover:opacity-90 text-white text-sm font-medium py-2.5 rounded-apple"
               >
                 {editingAllocation ? '儲存' : '建立'}
               </button>
@@ -593,7 +543,7 @@ function Input({ type = 'text', value, onChange, required, min, max }) {
       required={required}
       min={min}
       max={max}
-      className="w-full bg-gray-50 border border-gray-200 rounded-apple px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+      className="w-full bg-gray-50 border border-gray-200 rounded-apple px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--ember)]"
     />
   );
 }
@@ -603,7 +553,7 @@ function Select({ value, onChange, options, required }) {
       value={value}
       onChange={(e) => onChange(e.target.value)}
       required={required}
-      className="w-full bg-gray-50 border border-gray-200 rounded-apple px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+      className="w-full bg-gray-50 border border-gray-200 rounded-apple px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--ember)]"
     >
       <option value="">請選擇</option>
       {options.map((o) => (

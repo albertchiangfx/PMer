@@ -17,7 +17,7 @@ const QUOTE_STATUS_LABEL = {
   sent: '已寄出',
   viewed: '客戶已看',
   accepted: '已接受',
-  rejected: '已婉拒',
+  rejected: '已拒絕',
   expired: '已過期',
 };
 
@@ -189,7 +189,7 @@ export default function ClientHubPanel({
     return (
       <div
         className="rounded-2xl border p-4 text-sm"
-        style={{ borderColor: `${accent}33`, background: `${accent}0d`, color: accent }}
+        style={{ borderColor: 'var(--line)', color: 'var(--mist)' }}
       >
         載入客戶協作頁…
       </div>
@@ -210,8 +210,7 @@ export default function ClientHubPanel({
             type="button"
             disabled={busy}
             onClick={copyLink}
-            className="px-3 py-1.5 text-xs font-semibold rounded-lg text-white hover:opacity-90 disabled:opacity-50"
-            style={{ backgroundColor: accent }}
+            className="btn-glass !min-h-[34px] !text-[12px]"
           >
             {copied ? '已複製' : '複製客戶連結'}
           </button>
@@ -220,7 +219,7 @@ export default function ClientHubPanel({
               href={hubUrl(hub.public_token)}
               target="_blank"
               rel="noopener noreferrer"
-              className="px-3 py-1.5 text-xs font-medium rounded-lg border border-gray-200 text-gray-700 hover:bg-gray-50"
+              className="btn-glass !min-h-[34px] !text-[12px]"
             >
               預覽客戶頁
             </a>
@@ -230,7 +229,7 @@ export default function ClientHubPanel({
               type="button"
               disabled={busy}
               onClick={regenerateToken}
-              className="px-3 py-1.5 text-xs font-medium rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 disabled:opacity-50"
+              className="btn-ghost !min-h-[34px] !text-[12px]"
             >
               重設連結
             </button>
@@ -250,8 +249,7 @@ export default function ClientHubPanel({
         type="button"
         disabled={busy}
         onClick={saveWelcome}
-        className="text-xs font-semibold hover:opacity-80 mb-4"
-        style={{ color: accent }}
+        className="btn-glass !min-h-[32px] !text-[12px] mb-4"
       >
         儲存歡迎訊息
       </button>
@@ -260,12 +258,12 @@ export default function ClientHubPanel({
         <div className="flex flex-wrap items-baseline justify-between gap-2 mb-2">
           <div>
             <h3 className="text-xs font-semibold text-gray-800">本專案報價方案</h3>
-            <p className="text-[11px] text-gray-500 mt-0.5">
+            <p className="text-[12px] text-gray-500 mt-0.5">
               僅列出此專案的報價；公開後客戶頁可左右滑動比較多份方案。
             </p>
           </div>
           {quotations.length > 0 && (
-            <span className="text-[11px] font-medium text-gray-500">
+            <span className="text-[12px] font-medium text-gray-500">
               {publishedCount} / {quotations.length} 已公開
             </span>
           )}
@@ -275,14 +273,13 @@ export default function ClientHubPanel({
             type="button"
             disabled={busy || !clientId}
             onClick={() => setQuoteOpen(true)}
-            className="text-xs font-semibold px-3 py-1.5 rounded-lg text-white disabled:opacity-40"
-            style={{ backgroundColor: accent }}
+            className="btn-glass !min-h-[34px] !text-[12px] disabled:opacity-40"
             title={!clientId ? '請先為專案綁定客戶' : '快速建立報價'}
           >
             + 快速報價
           </button>
           {!clientId && (
-            <p className="text-[11px] text-amber-700 mt-1">專案尚未綁定客戶，無法建立報價。</p>
+            <p className="text-[12px] text-amber-700 mt-1">專案尚未綁定客戶，無法建立報價。</p>
           )}
         </div>
         {quotations.length === 0 ? (
@@ -298,8 +295,7 @@ export default function ClientHubPanel({
               return (
                 <div
                   key={q.id}
-                  className="flex flex-col text-sm bg-white rounded-lg px-3 py-2.5 border border-gray-100 shrink-0 snap-start min-w-[14.5rem] max-w-[17rem] flex-[0_0_14.5rem] min-h-[8.75rem]"
-                  style={{ borderLeftWidth: 3, borderLeftColor: accent }}
+                  className="flex flex-col text-sm rounded-2xl border border-[var(--line)] px-3.5 py-3 shrink-0 snap-start min-w-[14.5rem] max-w-[17rem] flex-[0_0_14.5rem] min-h-[8.75rem]"
                 >
                   <div className="min-w-0 flex-1">
                     <button
@@ -316,16 +312,16 @@ export default function ClientHubPanel({
                     >
                       {title}
                     </button>
-                    <p className="text-[11px] font-mono text-gray-500 mt-0.5 truncate">
+                    <p className="text-[12px] font-mono text-gray-500 mt-0.5 truncate">
                       {q.quote_number}
                     </p>
                     {q.total != null && (
-                      <p className="text-[11px] text-gray-600 mt-0.5 tabular-nums">
+                      <p className="text-[12px] text-gray-600 mt-0.5 tabular-nums">
                         {fmtCurrency(q.total, q.currency)}
                       </p>
                     )}
                     <p className="min-h-[1.35rem] mt-1">
-                      <span className="inline-block text-[10px] px-1.5 py-0.5 rounded bg-gray-100 text-gray-600 whitespace-nowrap">
+                      <span className="inline-block text-[12px] px-1.5 py-0.5 rounded bg-gray-100 text-gray-600 whitespace-nowrap">
                         {statusLabel}
                       </span>
                     </p>
@@ -336,8 +332,8 @@ export default function ClientHubPanel({
                     onClick={() => togglePublish(q)}
                     className={`text-xs font-semibold px-2.5 py-1 rounded-md w-full mt-auto shrink-0 ${
                       q.client_visible
-                        ? 'bg-emerald-100 text-emerald-700'
-                        : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                        ? 'bg-[var(--ok-soft)] text-[var(--ok)]'
+                        : 'bg-[var(--paper-2)] text-[var(--ink-soft)] hover:bg-white'
                     }`}
                   >
                     {q.client_visible ? '已公開' : '公開給客戶'}
@@ -350,8 +346,7 @@ export default function ClientHubPanel({
         {clientId ? (
           <Link
             href={`/clients/${clientId}`}
-            className="inline-block mt-2 text-[11px] font-medium hover:opacity-80"
-            style={{ color: accent }}
+            className="inline-block mt-2 text-[12px] font-medium text-[var(--ink-soft)] hover:text-[var(--ink)]"
           >
             合約與發票在客戶詳情 →
           </Link>
@@ -417,7 +412,7 @@ export default function ClientHubPanel({
       )}
 
       <div className="border-t border-gray-100 pt-3 mb-3">
-        <h3 className="text-xs font-semibold text-gray-700 mb-2">客戶 Feedback</h3>
+        <h3 className="text-xs font-semibold text-gray-700 mb-2">客戶意見</h3>
         {feedback.length === 0 ? (
           <p className="text-xs text-gray-400">尚無留言（客戶登入入口可於／client/login 留下意見）。</p>
         ) : (
@@ -425,7 +420,7 @@ export default function ClientHubPanel({
             {feedback.map((f) => (
               <li key={f.id} className="text-xs bg-white border border-gray-100 rounded-lg px-2.5 py-2">
                 <p className="text-gray-800 whitespace-pre-wrap">{f.body}</p>
-                <p className="text-[10px] text-gray-400 mt-1">
+                <p className="text-[12px] text-gray-400 mt-1">
                   {f.author_label || f.client_email || '客戶'} ·{' '}
                   {String(f.created_at || '').slice(0, 16).replace('T', ' ')}
                 </p>
@@ -447,8 +442,7 @@ export default function ClientHubPanel({
               target="_blank"
               rel="noopener noreferrer"
               className="truncate hover:opacity-80"
-              style={{ color: accent }}
-            >
+              >
               {lnk.label}
             </a>
             <button
@@ -477,8 +471,7 @@ export default function ClientHubPanel({
             type="button"
             disabled={busy}
             onClick={addLink}
-            className="text-xs font-semibold hover:opacity-80"
-            style={{ color: accent }}
+            className="btn-glass !min-h-[30px] !px-3 !text-[12px]"
           >
             新增
           </button>

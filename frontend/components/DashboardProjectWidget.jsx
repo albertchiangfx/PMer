@@ -134,10 +134,10 @@ export default function DashboardProjectWidget({
 
   const sectionTitle = (
     <div className="pb-3 flex flex-wrap items-baseline justify-between gap-2 md:gap-3">
-      <h1 className="text-base font-medium tracking-tight text-[var(--ink-soft)]">今天先看這幾件</h1>
+      <h2 className="text-[17px] font-semibold">今天先看這幾件</h2>
       {viewerId ? (
-        <Link href="/tasks" className="text-sm text-slate-700 underline-offset-4 hover:underline">
-          我的工作
+        <Link href="/tasks" className="text-[13px] text-[var(--mist)] hover:text-[var(--ink)]">
+          全部任務 →
         </Link>
       ) : null}
     </div>
@@ -190,19 +190,19 @@ export default function DashboardProjectWidget({
                 <Link
                   href={`/projects/${p.id}`}
                   draggable={false}
-                  className="flex items-stretch gap-4 cursor-pointer py-3"
+                  className="flex items-stretch gap-3 cursor-pointer py-2.5"
                 >
-                  <div className="flex items-start gap-4 min-w-0 flex-1">
+                  <div className="flex items-start gap-3 min-w-0 flex-1">
                     <div className="min-w-0 flex-1">
                       <div className="flex items-baseline justify-between gap-3">
-                        <h3 className="truncate text-base font-medium text-[var(--ink)]">
+                        <h3 className="truncate text-[15px] font-medium text-[var(--ink)]">
                           {p.name}
                         </h3>
-                        <span className="shrink-0 text-lg tabular-nums text-[var(--ink)]">
+                        <span className="shrink-0 text-base tabular-nums text-[var(--ink)]">
                           {msLoading ? '…' : empty ? '—' : pct}
                         </span>
                       </div>
-                      <p className="mt-1 text-sm text-[var(--mist)] truncate">{metaLine}</p>
+                      <p className="mt-0.5 text-[12px] text-[var(--mist)] truncate">{metaLine}</p>
                     </div>
                   </div>
                 </Link>
@@ -218,7 +218,7 @@ export default function DashboardProjectWidget({
                           <p className="text-sm font-semibold text-slate-900 truncate">
                             {row.title}
                           </p>
-                          <p className="text-[11px] text-stone-500 mt-0.5">
+                          <p className="text-[12px] text-stone-500 mt-0.5">
                             {row.remainingWord !== '—' && row.remainingAbs != null
                               ? `${row.remainingWord} ${row.remainingAbs} 工作日 · `
                               : ''}
@@ -240,13 +240,13 @@ export default function DashboardProjectWidget({
                           >
                             {t.title}
                           </p>
-                          <p className="text-[11px] text-stone-500 mt-0.5">個人任務</p>
+                          <p className="text-[12px] text-stone-500 mt-0.5">個人任務</p>
                         </Link>
                       </li>
                     ))}
                   </ul>
                 ) : (
-                  <p className="px-2.5 py-2 text-[11px] text-stone-400 border-b border-slate-100">
+                  <p className="px-2.5 py-2 text-[12px] text-stone-400 border-b border-slate-100">
                     今日此專案無任務列
                   </p>
                 )}
@@ -256,21 +256,21 @@ export default function DashboardProjectWidget({
           }
 
           return (
-            <div key={p.id} className="py-3">
-              <div className="grid grid-cols-[1fr_auto] items-baseline gap-4 py-1">
+            <div key={p.id} className="py-2.5">
+              <div className="grid grid-cols-[1fr_auto] items-baseline gap-3 py-0.5">
                 <div className="min-w-0">
                   <Link
                     href={`/projects/${p.id}`}
-                    className="truncate text-lg font-medium tracking-tight text-[var(--ink)]"
+                    className="truncate text-[15px] font-medium tracking-tight text-[var(--ink)]"
                   >
                     {p.name}
                   </Link>
-                  <p className="mt-1 text-sm text-[var(--mist)]">{metaLine}</p>
+                  <p className="mt-0.5 text-[12px] text-[var(--mist)]">{metaLine}</p>
                   {!msLoading && empty && (
-                    <p className="mt-1 text-sm text-[var(--mist)]">這案還沒有階段</p>
+                    <p className="mt-0.5 text-[12px] text-[var(--mist)]">這案還沒有階段</p>
                   )}
                 </div>
-                <span className="text-3xl tabular-nums tracking-tight text-[var(--ink)]">
+                <span className="text-2xl tabular-nums tracking-tight text-[var(--ink)]">
                   {msLoading ? '…' : empty ? '—' : pct}
                 </span>
               </div>
@@ -281,18 +281,18 @@ export default function DashboardProjectWidget({
                     {taskRows.map((row) => (
                       <div
                         key={row.key}
-                        className="text-[11px] leading-snug min-w-0 max-w-[11rem] sm:max-w-[14rem]"
+                        className="text-[12px] leading-snug min-w-0 max-w-[11rem] sm:max-w-[14rem]"
                       >
                         <div className="flex items-center gap-1.5 min-w-0">
                           <Link
                             href={row.projectId ? `/projects/${row.projectId}` : row.href}
-                            className="font-semibold text-slate-900 hover:text-indigo-700 truncate cursor-pointer"
+                            className="font-semibold text-slate-900 hover:text-[var(--ember)] truncate cursor-pointer"
                             style={{ fontFamily: "'Noto Sans TC', sans-serif" }}
                           >
                             {row.title}
                           </Link>
                         </div>
-                        <p className="mt-0.5 pl-3 text-[10px] text-stone-400 truncate">
+                        <p className="mt-0.5 pl-3 text-[12px] text-stone-400 truncate">
                           {row.remainingWord !== '—' && row.remainingAbs != null
                             ? `${row.remainingWord} ${row.remainingAbs} 個工作日 · `
                             : ''}
@@ -303,7 +303,7 @@ export default function DashboardProjectWidget({
                     {personalForProject.map((t) => (
                       <div
                         key={`pt-${t.id}`}
-                        className="text-[11px] leading-snug min-w-0 max-w-[11rem] sm:max-w-[14rem]"
+                        className="text-[12px] leading-snug min-w-0 max-w-[11rem] sm:max-w-[14rem]"
                       >
                         <div className="flex items-center gap-1.5 min-w-0">
                           <Link
@@ -318,7 +318,7 @@ export default function DashboardProjectWidget({
                             {t.title}
                           </Link>
                         </div>
-                        <p className="mt-0.5 pl-3 text-[10px] text-stone-400">個人任務</p>
+                        <p className="mt-0.5 pl-3 text-[12px] text-stone-400">個人任務</p>
                       </div>
                     ))}
                   </div>

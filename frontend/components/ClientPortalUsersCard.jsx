@@ -54,9 +54,9 @@ export default function ClientPortalUsersCard({ clientId, enabled }) {
 
   return (
     <div className={`${cardClass} mb-3 md:mb-4`}>
-      <h2 className="text-sm font-bold text-slate-900 mb-1">客戶登入帳號</h2>
-      <p className="text-[11px] text-slate-500 mb-3">
-        建立後客戶可於 <code className="text-[10px] bg-slate-100 px-1 rounded">/client/login</code>{' '}
+      <h2 className="text-[15px] font-semibold mb-1">客戶登入帳號</h2>
+      <p className="text-[12px] text-slate-500 mb-3">
+        建立後客戶可於 <code className="text-[12px] bg-slate-100 px-1 rounded">/client/login</code>{' '}
         查看進度並留下 feedback。
       </p>
       <ul className="space-y-1 mb-3">
@@ -69,7 +69,11 @@ export default function ClientPortalUsersCard({ clientId, enabled }) {
         ))}
         {users.length === 0 && <li className="text-xs text-slate-400">尚未建立客戶帳號</li>}
       </ul>
-      <form onSubmit={onCreate} className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+      <details className="group">
+        <summary className="cursor-pointer list-none text-[13px] font-medium text-[var(--ink-soft)] hover:text-[var(--ink)]">
+          ＋ 建立或重設客戶帳號
+        </summary>
+      <form onSubmit={onCreate} className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
         <input
           required
           type="email"
@@ -96,12 +100,13 @@ export default function ClientPortalUsersCard({ clientId, enabled }) {
         <button
           type="submit"
           disabled={busy}
-          className="sm:col-span-2 text-sm font-semibold bg-slate-900 text-white rounded-lg py-2 disabled:opacity-50"
+          className="btn-glass sm:col-span-2"
         >
           {busy ? '儲存中…' : '建立／重設客戶帳號'}
         </button>
       </form>
-      {msg ? <p className="text-[11px] text-slate-600 mt-2">{msg}</p> : null}
+      </details>
+      {msg ? <p className="text-[12px] text-slate-600 mt-2">{msg}</p> : null}
     </div>
   );
 }

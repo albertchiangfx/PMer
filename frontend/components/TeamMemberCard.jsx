@@ -17,49 +17,39 @@ export default function TeamMemberCard({ member, onEdit }) {
           onEdit?.(member);
         }
       }}
-      className="surface rounded-xl md:rounded-[22px] p-3 md:p-5 surface-hover transition group cursor-pointer focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
+      className="surface rounded-xl md:rounded-[22px] p-3 md:p-5 surface-hover transition group cursor-pointer focus:outline-none focus:ring-2 focus:ring-[var(--accent)]"
     >
       <div className="flex items-start gap-4">
         <div
-          className="w-12 h-12 rounded-2xl flex items-center justify-center text-white text-base font-bold shrink-0 shadow-[0_12px_24px_rgba(15,23,42,0.12),inset_0_1px_0_rgba(255,255,255,0.35)]"
-          style={{ backgroundColor: bg }}
+          className="w-12 h-12 rounded-full flex items-center justify-center text-[15px] font-semibold shrink-0 text-[var(--ink)]"
+          style={{ background: `color-mix(in srgb, ${bg} 22%, white)`, boxShadow: `inset 0 0 0 1.5px color-mix(in srgb, ${bg} 45%, transparent)` }}
         >
           {ini}
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <h3 className="text-sm font-semibold text-slate-900 truncate">{member.name}</h3>
+              <h3 className="text-[15px] font-semibold text-[var(--ink)] truncate">{member.name}</h3>
               <p className="text-xs text-slate-500 mt-0.5 truncate">{member.role}</p>
             </div>
-            <div className="flex flex-col items-end gap-1 shrink-0">
-              <span
-                className={`text-[10px] px-2 py-0.5 rounded-full font-medium
-                $                ${member.status === 'active' ? 'bg-emerald-500/15 text-emerald-700 ring-1 ring-emerald-200/60' : 'bg-slate-900/5 text-slate-600 ring-1 ring-white/60'}`}
-              >
-                {member.status === 'active' ? '活躍' : '暫停'}
-              </span>
-              <span
-                className={`text-[10px] px-2 py-0.5 rounded-full font-medium
-                ${isFreelance ? 'bg-amber-500/15 text-amber-700 ring-1 ring-amber-200/60' : 'bg-indigo-500/15 text-indigo-700 ring-1 ring-indigo-200/60'}`}
-              >
-                {isFreelance ? '外聘' : '固定'}
-              </span>
-            </div>
+            <p className="shrink-0 text-[12px] text-[var(--mist)] text-right">
+              {isFreelance ? '外聘' : '固定'}
+              {member.status === 'active' ? '' : ' · 暫停'}
+            </p>
           </div>
 
-          <div className={`mt-3 grid gap-2 ${member.hourly_rate != null ? 'grid-cols-2' : 'grid-cols-1'}`}>
+          <div className={`mt-3 pt-3 border-t border-[var(--line)] grid gap-2 ${member.hourly_rate != null ? 'grid-cols-2' : 'grid-cols-1'}`}>
             {member.hourly_rate != null && (
-              <div className="rounded-2xl bg-white/35 ring-1 ring-white/60 p-2.5 inset-highlight">
-                <p className="text-[10px] text-slate-500">時薪</p>
-                <p className="text-sm font-semibold text-slate-900">
+              <div>
+                <p className="text-[12px] text-[var(--mist)]">時薪</p>
+                <p className="text-[14px] font-semibold tabular">
                   {fmtCurrency(member.hourly_rate)}/h
                 </p>
               </div>
             )}
-            <div className="rounded-2xl bg-white/35 ring-1 ring-white/60 p-2.5 inset-highlight">
-              <p className="text-[10px] text-slate-500">進行中</p>
-              <p className="text-sm font-semibold text-slate-900">
+            <div>
+              <p className="text-[12px] text-[var(--mist)]">進行中</p>
+              <p className="text-[14px] font-semibold tabular">
                 {member.active_allocations || 0} 任務
               </p>
             </div>
@@ -68,7 +58,7 @@ export default function TeamMemberCard({ member, onEdit }) {
           {(member.email || member.phone) && (
             <div className="mt-3 space-y-1">
               {member.email && (
-                <div className="flex items-center gap-1.5 text-[11px] text-slate-500">
+                <div className="flex items-center gap-1.5 text-[12px] text-slate-500">
                   <svg
                     width="11"
                     height="11"
@@ -85,7 +75,7 @@ export default function TeamMemberCard({ member, onEdit }) {
                 </div>
               )}
               {member.phone && (
-                <div className="flex items-center gap-1.5 text-[11px] text-slate-500">
+                <div className="flex items-center gap-1.5 text-[12px] text-slate-500">
                   <svg
                     width="11"
                     height="11"

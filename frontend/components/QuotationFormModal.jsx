@@ -297,7 +297,7 @@ export default function QuotationFormModal({
         <div className="surface rounded-apple-xl w-full max-w-5xl animate-slide-up flex flex-col self-start">
         <div className="sticky top-0 z-10 flex items-center justify-between px-6 py-4 border-b border-slate-200/80 bg-white/90 backdrop-blur-md rounded-t-apple-xl">
           <div>
-            <p className="v2-eyebrow mb-1">Quotation</p>
+            <p className="v2-eyebrow mb-1">報價單</p>
             <h2 className="text-lg font-semibold tracking-tight text-slate-900">
               {mode === 'create' ? '新增報價單' : `編輯報價單 ${initial?.quote_number || ''}`}
             </h2>
@@ -442,7 +442,7 @@ export default function QuotationFormModal({
               ) : (
                 groupedServices.map(([sect, list]) => (
                   <div key={sect} className="">
-                    <div className="px-4 py-1.5 bg-gray-50/60 text-[11px] font-semibold text-gray-500">
+                    <div className="px-4 py-1.5 bg-gray-50/60 text-[12px] font-semibold text-gray-500">
                       {sect}
                     </div>
                     {list.map((svc) => {
@@ -487,7 +487,7 @@ export default function QuotationFormModal({
                 <div className="text-sm font-semibold text-slate-800">
                   報價內容 <span className="text-slate-400 font-normal">({items.length})</span>
                 </div>
-                <p className="text-[11px] text-slate-500 mt-0.5">數量、單價欄位已加寬，金額完整顯示</p>
+                <p className="text-[12px] text-slate-500 mt-0.5">數量、單價欄位已加寬，金額完整顯示</p>
               </div>
               <button
                 type="button"
@@ -525,7 +525,7 @@ export default function QuotationFormModal({
                               value={it.section_label}
                               onChange={(e) => updateItem(idx, { section_label: e.target.value })}
                               placeholder="分區"
-                              className="w-full max-w-[10rem] bg-slate-100/90 hover:bg-slate-200/60 focus:bg-white focus:ring-1 focus:ring-indigo-300 border-0 rounded-full px-2.5 py-0.5 text-[11px] text-slate-600 focus:outline-none"
+                              className="w-full max-w-[10rem] bg-slate-100/90 hover:bg-slate-200/60 focus:bg-white focus:ring-1 focus:ring-indigo-300 border-0 rounded-full px-2.5 py-0.5 text-[12px] text-slate-600 focus:outline-none"
                             />
                             <input
                               value={it.name}
@@ -599,10 +599,10 @@ export default function QuotationFormModal({
             )}
             {items.length > 0 ? (
               <div className="bg-gray-50 px-4 py-3 grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
-                <SummaryCell label="Subtotal" value={fmtCurrency(totals.subtotal, form.currency)} />
-                <SummaryCell label="Tax rate" value={`${(num(form.tax_rate, 0) * 100).toFixed(2).replace(/\.00$/, '')}%`} />
-                <SummaryCell label="Tax due" value={fmtCurrency(totals.tax, form.currency)} />
-                <SummaryCell label="TOTAL" value={fmtCurrency(totals.total, form.currency)} highlight />
+                <SummaryCell label="小計" value={fmtCurrency(totals.subtotal, form.currency)} />
+                <SummaryCell label="稅率" value={`${(num(form.tax_rate, 0) * 100).toFixed(2).replace(/\.00$/, '')}%`} />
+                <SummaryCell label="稅額" value={fmtCurrency(totals.tax, form.currency)} />
+                <SummaryCell label="總計" value={fmtCurrency(totals.total, form.currency)} highlight />
               </div>
             ) : null}
           </div>
@@ -640,7 +640,7 @@ export default function QuotationFormModal({
           </button>
           <div className="flex-1" />
           <div className="text-right pr-3 hidden sm:block">
-            <div className="text-[10px] text-gray-400">TOTAL</div>
+            <div className="text-[12px] text-gray-400">總計</div>
             <div className="text-base font-bold tabular-nums">
               {fmtCurrency(totals.total, form.currency)}
             </div>
@@ -664,7 +664,7 @@ export default function QuotationFormModal({
 function SummaryCell({ label, value, highlight = false }) {
   return (
     <div className={highlight ? 'rounded-md bg-indigo-50 px-2 py-1' : ''}>
-      <div className="text-[10px] text-gray-500 uppercase tracking-wide">{label}</div>
+      <div className="text-[12px] text-[var(--mist)]">{label}</div>
       <div
         className={`tabular-nums font-semibold ${
           highlight ? 'text-indigo-700' : 'text-gray-900'
@@ -688,7 +688,7 @@ const inpNum =
 
 function L({ children }) {
   return (
-    <label className="block text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500 mb-1">
+    <label className="block text-[12px] font-medium text-[var(--mist)] mb-1">
       {children}
     </label>
   );
@@ -697,7 +697,7 @@ function L({ children }) {
 function LineHead({ children, align = 'left' }) {
   return (
     <div
-      className={`text-[10px] font-semibold uppercase tracking-[0.1em] text-slate-500 ${
+      className={`text-[12px] font-medium text-[var(--mist)] ${
         align === 'right' ? 'text-right' : ''
       }`}
     >
@@ -708,7 +708,7 @@ function LineHead({ children, align = 'left' }) {
 
 function MobileFieldLabel({ children }) {
   return (
-    <span className="md:hidden text-[11px] font-semibold text-slate-500 tabular-nums">{children}</span>
+    <span className="md:hidden text-[12px] font-semibold text-slate-500 tabular-nums">{children}</span>
   );
 }
 

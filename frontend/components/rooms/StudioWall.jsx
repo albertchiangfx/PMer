@@ -72,7 +72,6 @@ export default function StudioWall({ projects = [], allocations = [], members = 
         return {
           id: project.id,
           name: project.name || '未命名的案子',
-          color: project.color || '#6366f1',
           sentence: oneSentence(project),
           dates: datesAsWords(project.start_date, project.end_date),
           people: people.length ? people.join('、') : '還沒有人',
@@ -93,35 +92,28 @@ export default function StudioWall({ projects = [], allocations = [], members = 
           現在沒有還在進行的案子。
         </p>
       ) : (
-        <ul className="mt-4">
+        <ul className="mt-3">
           {rows.map((row) => (
             <li key={row.id}>
               <Link
                 href={`/projects/${row.id}`}
                 draggable={false}
-                className="group flex items-stretch gap-4 cursor-pointer border-b py-5"
+                className="group block cursor-pointer border-b py-3"
                 style={{ borderColor: 'rgba(18, 20, 26, 0.08)' }}
               >
+                <span className="block text-[15px] font-semibold leading-snug tracking-tight group-hover:underline decoration-[rgba(18,20,26,0.28)] underline-offset-[5px]">
+                  {row.name}
+                </span>
                 <span
-                  aria-hidden
-                  className="w-[3px] shrink-0 self-stretch"
-                  style={{ backgroundColor: row.color }}
-                />
-                <span className="min-w-0 flex-1">
-                  <span className="block text-lg md:text-xl font-semibold leading-snug tracking-tight group-hover:underline decoration-[rgba(18,20,26,0.28)] underline-offset-[6px]">
-                    {row.name}
-                  </span>
-                  <span
-                    className="mt-1 block text-sm leading-relaxed"
-                    style={{ color: 'var(--ink-soft)' }}
-                  >
-                    {row.sentence}
-                  </span>
-                  <span className="mt-2 block text-sm" style={{ color: 'var(--mist)' }}>
-                    {row.dates}
-                    <span aria-hidden> · </span>
-                    {row.people}
-                  </span>
+                  className="mt-0.5 block text-[13px] leading-snug"
+                  style={{ color: 'var(--ink-soft)' }}
+                >
+                  {row.sentence}
+                </span>
+                <span className="mt-1 block text-[12px]" style={{ color: 'var(--mist)' }}>
+                  {row.dates}
+                  <span aria-hidden> · </span>
+                  {row.people}
                 </span>
               </Link>
             </li>

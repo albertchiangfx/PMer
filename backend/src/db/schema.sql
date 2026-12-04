@@ -243,9 +243,11 @@ CREATE TABLE IF NOT EXISTS project_milestones (
 CREATE TABLE IF NOT EXISTS member_personal_tasks (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   team_member_id UUID NOT NULL REFERENCES team_members(id) ON DELETE CASCADE,
-  project_id UUID NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  project_id UUID REFERENCES projects(id) ON DELETE CASCADE,
   title VARCHAR(500) NOT NULL,
   urgent BOOLEAN NOT NULL DEFAULT false,
+  due_date DATE,
+  done_at TIMESTAMP,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );

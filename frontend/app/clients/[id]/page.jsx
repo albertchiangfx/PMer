@@ -113,9 +113,9 @@ function projectFinancialStates(projectId, projects, contracts, invoices) {
 }
 
 const ROW_TONE_ICON = {
-  ok: 'text-emerald-600',
-  pending: 'text-amber-600',
-  overdue: 'text-rose-600',
+  ok: 'text-[var(--faint)]',
+  pending: 'text-[var(--mist)]',
+  overdue: 'text-[var(--warn)]',
 };
 
 const ROW_STATE_LABEL = {
@@ -223,14 +223,14 @@ function finStatusInfo(kind, status) {
 }
 
 const TONE_TEXT = {
-  pending: 'text-amber-700',
-  done: 'text-emerald-600',
+  pending: 'text-[var(--warn)]',
+  done: 'text-[var(--ok)]',
   muted: 'text-slate-400',
 };
 
 const TONE_ICON = {
-  pending: 'text-amber-600',
-  done: 'text-emerald-600',
+  pending: 'text-[var(--mist)]',
+  done: 'text-[var(--faint)]',
   muted: 'text-slate-400',
 };
 
@@ -548,7 +548,7 @@ export default function ClientDetailPage() {
               />
             </div>
             <div className="flex gap-2">
-              <button type="submit" disabled={saving} className="flex-1 bg-indigo-600 text-white text-sm font-medium py-2 rounded-xl">
+              <button type="submit" disabled={saving} className="btn-ink flex-1">
                 儲存
               </button>
               <button
@@ -564,7 +564,7 @@ export default function ClientDetailPage() {
             </div>
             <div className="pt-4 mt-2 border-t border-slate-200">
               <p className="text-xs font-semibold text-slate-500 mb-2">進階</p>
-              <p className="text-[11px] text-slate-400 mb-3 leading-relaxed">
+              <p className="text-[12px] text-slate-400 mb-3 leading-relaxed">
                 封存會從列表隱藏但保留紀錄；永久刪除僅用於建立錯誤，且無合約綁定時才可執行。
               </p>
               <div className="flex flex-col sm:flex-row gap-2">
@@ -582,7 +582,7 @@ export default function ClientDetailPage() {
                     type="button"
                     disabled={saving}
                     onClick={archiveClient}
-                    className="text-sm font-semibold text-amber-800 bg-amber-50 border border-amber-200 py-2 px-3 rounded-xl hover:bg-amber-100 disabled:opacity-60"
+                    className="btn-glass disabled:opacity-60"
                   >
                     封存客戶
                   </button>
@@ -591,7 +591,7 @@ export default function ClientDetailPage() {
                   type="button"
                   disabled={saving}
                   onClick={delClient}
-                  className="text-sm font-semibold text-rose-700 bg-rose-50 border border-rose-200 py-2 px-3 rounded-xl hover:bg-rose-100 disabled:opacity-60"
+                  className="btn-ghost !text-[var(--bad)] disabled:opacity-60"
                 >
                   永久刪除…
                 </button>
@@ -619,7 +619,7 @@ export default function ClientDetailPage() {
               </div>
               <div className="flex flex-col items-end gap-1 shrink-0">
                 {client.archived_at ? (
-                  <span className="text-[10px] font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full">
+                  <span className="chip warn">
                     已封存
                   </span>
                 ) : null}
@@ -640,12 +640,12 @@ export default function ClientDetailPage() {
         <div className="flex flex-wrap items-center justify-between gap-2 mb-2 shrink-0">
           <div>
             <h2 className="text-sm font-bold text-slate-900">專案歷史</h2>
-            <p className="text-[10px] text-slate-400 mt-0.5">單擊選取 · 雙擊進入專案</p>
+            <p className="text-[12px] text-slate-400 mt-0.5">單擊選取 · 雙擊進入專案</p>
           </div>
           <button
             type="button"
             onClick={() => setProjectModal(true)}
-            className="text-xs font-semibold bg-indigo-600 text-white px-3 py-1.5 rounded-lg"
+            className="btn-ink !min-h-[32px] !px-3 !text-[12px]"
           >
             ＋ 新專案
           </button>
@@ -690,7 +690,7 @@ export default function ClientDetailPage() {
                       </span>
                       <ProjectStatusPair states={states} />
                       <span
-                        className={`justify-self-end text-[10px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap ${st.bg} ${st.text}`}
+                        className={`justify-self-end text-[12px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap ${st.bg} ${st.text}`}
                       >
                         {statusLabel(p.status)}
                       </span>
@@ -721,15 +721,15 @@ export default function ClientDetailPage() {
                 const stSel = statusStyle(selectedProject.status);
                 return (
                   <div className="mt-1.5 min-w-0">
-                    <p className="text-sm font-semibold text-indigo-800 flex items-center gap-2 flex-wrap">
+                    <div className="text-sm font-semibold text-[var(--ink)] flex items-center gap-2 flex-wrap">
                       <span className="truncate">{selectedProject.name}</span>
                       <ProjectStatusPair states={states} />
                       <span
-                        className={`shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded-full ${stSel.bg} ${stSel.text}`}
+                        className={`shrink-0 text-[12px] font-semibold px-2 py-0.5 rounded-full ${stSel.bg} ${stSel.text}`}
                       >
                         {statusLabel(selectedProject.status)}
                       </span>
-                    </p>
+                    </div>
                     <p className="text-sm text-slate-600 tabular-nums mt-1">
                       {meta.start} — {meta.end}
                       <span className="text-slate-400 mx-1.5">·</span>
@@ -758,25 +758,25 @@ export default function ClientDetailPage() {
               ))}
             </div>
             {selectedProject && isAdmin ? (
-              <div className="flex gap-1">
+              <div className="flex flex-wrap gap-1.5">
                 <button
                   type="button"
                   onClick={() => setQuotationModal('create')}
-                  className="text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200 px-2.5 py-1 rounded-md hover:bg-amber-100"
+                  className="btn-glass !min-h-[32px] !px-3 !text-[12px]"
                 >
                   ＋ 報價單
                 </button>
                 <button
                   type="button"
                   onClick={() => setContractModal('create')}
-                  className="text-xs font-semibold bg-sky-50 text-sky-700 border border-sky-200 px-2.5 py-1 rounded-md hover:bg-sky-100"
+                  className="btn-glass !min-h-[32px] !px-3 !text-[12px]"
                 >
                   ＋ 合約
                 </button>
                 <button
                   type="button"
                   onClick={() => setInvoiceModal('create')}
-                  className="text-xs font-semibold bg-violet-50 text-violet-700 border border-violet-200 px-2.5 py-1 rounded-md hover:bg-violet-100"
+                  className="btn-glass !min-h-[32px] !px-3 !text-[12px]"
                 >
                   ＋ 發票
                 </button>
@@ -795,10 +795,10 @@ export default function ClientDetailPage() {
               );
               if (!projQuotes.length) return null;
               return (
-                <div className="mb-3 rounded-lg border border-amber-100 bg-amber-50/40 p-2">
+                <div className="mb-3 border-t border-[var(--line)] pt-3">
                   <div className="flex items-center justify-between mb-1.5 px-1">
-                    <div className="text-[11px] font-semibold text-amber-800">
-                      報價單 <span className="text-amber-500">({projQuotes.length})</span>
+                    <div className="text-[12px] font-semibold text-[var(--ink-soft)]">
+                      報價單 <span className="text-[var(--mist)]">({projQuotes.length})</span>
                     </div>
                   </div>
                   <ul className="divide-y divide-amber-100">
@@ -807,7 +807,7 @@ export default function ClientDetailPage() {
                         key={q.id}
                         className="px-1.5 py-1.5 flex items-center gap-2 group hover:bg-white/60 rounded-md"
                       >
-                        <span className="text-[10px] font-mono text-amber-700 bg-amber-100 px-1.5 py-0.5 rounded shrink-0">
+                        <span className="text-[12px] font-mono text-[var(--mist)] shrink-0">
                           {q.status === 'accepted'
                             ? '已接受'
                             : q.status === 'sent'
@@ -839,7 +839,7 @@ export default function ClientDetailPage() {
                               {q.title || q.quote_number}
                             </div>
                           )}
-                          <div className="text-[10px] text-slate-500">
+                          <div className="text-[12px] text-slate-500">
                             {q.quote_number} · 開立 {fmt(q.issued_date)}
                             {q.valid_until ? ` · 有效至 ${fmt(q.valid_until)}` : ''}
                           </div>
@@ -857,7 +857,7 @@ export default function ClientDetailPage() {
                               alert(e.message || String(e));
                             }
                           }}
-                          className="text-[11px] text-emerald-600 hover:text-emerald-700 font-semibold shrink-0"
+                          className="text-[12px] text-emerald-600 hover:text-emerald-700 font-semibold shrink-0"
                         >
                           PDF
                         </button>
@@ -894,13 +894,7 @@ export default function ClientDetailPage() {
                   >
                     <div className="min-w-0 flex flex-wrap items-center gap-x-2 gap-y-1">
                       <span
-                        className={`shrink-0 text-[10px] font-bold uppercase px-1.5 py-0.5 rounded ${
-                          row.kind === 'invoice'
-                            ? 'bg-violet-100 text-violet-800'
-                            : row.kind === 'contract'
-                              ? 'bg-sky-100 text-sky-800'
-                              : 'bg-amber-100 text-amber-900'
-                        }`}
+                        className="chip shrink-0 !min-h-[22px] !px-2"
                       >
                         {row.kind === 'invoice' ? '收款' : row.kind === 'contract' ? '合約' : '待簽'}
                       </span>
@@ -1095,7 +1089,7 @@ export default function ClientDetailPage() {
               autoFocus
             />
             <div className="flex gap-2">
-              <button type="submit" disabled={saving} className="flex-1 bg-indigo-600 text-white text-sm py-2 rounded-xl">
+              <button type="submit" disabled={saving} className="btn-ink flex-1">
                 建立
               </button>
               <button type="button" onClick={() => setProjectModal(false)} className="text-sm text-gray-500 px-3">
