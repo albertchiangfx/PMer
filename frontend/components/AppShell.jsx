@@ -346,7 +346,7 @@ function NavPanel({ path, collapsed, onToggle, viewerTitle, viewerRole, viewerIn
           className={`flex items-center gap-2.5 rounded-2xl bg-white/55 p-2 ${collapsed ? 'justify-center' : ''}`}
           title={viewerTitle}
         >
-          <span className="h-8 w-8 rounded-full grid place-items-center text-[12px] font-semibold text-white shrink-0 bg-gradient-to-br from-[#ff9a6b] to-[#a58bf5]">
+          <span className="h-8 w-8 rounded-full grid place-items-center text-[12px] font-semibold text-white shrink-0 bg-gradient-to-br from-[#8fa3c4] to-[#33476e]">
             {viewerInitials || '·'}
           </span>
           {!collapsed && (

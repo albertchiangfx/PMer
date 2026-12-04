@@ -195,7 +195,7 @@ export default function DailyTasksCard({
             maxLength={500}
             disabled={!memberId}
           />
-          <button type="submit" className="btn-ink !min-h-[34px] !px-3" disabled={!text.trim()}>
+          <button type="submit" className={`${text.trim() ? 'btn-ink' : 'btn-ghost !opacity-60'} !min-h-[34px] !px-3`} disabled={!text.trim()}>
             新增
           </button>
         </div>

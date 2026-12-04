@@ -109,7 +109,7 @@ export default function DashboardProjectWidget({
       byKey.set(k, {
         id: t.project_id,
         name: t.project_name || '專案',
-        color: t.project_color || '#6366f1',
+        color: t.project_color || '#5b6f9a',
         end_date: null,
         status: 'planning',
         client_name: null,

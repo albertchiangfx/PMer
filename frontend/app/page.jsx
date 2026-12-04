@@ -275,7 +275,7 @@ export default function Dashboard() {
       const remainingAbs = remaining == null ? null : Math.abs(remaining);
       const remainingWord = remaining == null ? '—' : remaining >= 0 ? '剩餘' : '逾期';
 
-      const accentColor = raw.project_color || '#6366f1';
+      const accentColor = raw.project_color || '#5b6f9a';
       const notesTrim = typeof raw.notes === 'string' && raw.notes.trim() ? raw.notes.trim() : '';
       const title =
         kind === 'task'
@@ -353,7 +353,7 @@ export default function Dashboard() {
         href: t.project_id ? `/projects/${t.project_id}` : '/tasks',
         title: t.name || '（未命名任務）',
         subtitle: '',
-        accentColor: t.project_color || '#6366f1',
+        accentColor: t.project_color || '#5b6f9a',
         badge: t.status || '—',
         progressPct: allocationProgressPct(t.start_date, t.end_date, today),
         remainingTone: tone,
@@ -408,7 +408,7 @@ export default function Dashboard() {
         list.push({
           id: full.id,
           name: full.name,
-          color: full.color || '#6366f1',
+          color: full.color || '#5b6f9a',
           end_date: full.end_date,
           status: full.status,
           client_name: full.client_name,
@@ -417,7 +417,7 @@ export default function Dashboard() {
         list.push({
           id: rawFb.project_id,
           name: rawFb.project_name || '專案',
-          color: rawFb.project_color || '#6366f1',
+          color: rawFb.project_color || '#5b6f9a',
           end_date: null,
           status: 'planning',
           client_name: null,
@@ -426,7 +426,7 @@ export default function Dashboard() {
         list.push({
           id: fromPerson.project_id,
           name: fromPerson.project_name || '專案',
-          color: fromPerson.project_color || '#6366f1',
+          color: fromPerson.project_color || '#5b6f9a',
           end_date: null,
           status: 'planning',
           client_name: null,
@@ -469,7 +469,7 @@ export default function Dashboard() {
     <div className={pageFrameClass}>
       <div className="bento">
         {/* Hero：日期 + 三個數字（彩色玻璃，一頁只有這一張） */}
-        <section className="glass-tint col-span-12 lg:col-span-7 lg:row-span-2 p-6 md:p-8 flex flex-col">
+        <section className="glass-deep col-span-12 lg:col-span-7 lg:row-span-2 p-6 md:p-8 flex flex-col">
           <div className="flex items-start justify-between gap-4">
             <div>
               <p className="eyebrow">{weekdayLabel}</p>
@@ -571,9 +571,14 @@ function Stat({ label, value, href, tone }) {
     <>
       <dt className="text-[12px] md:text-[13px] text-[var(--mist)]">{label}</dt>
       <dd
-        className={`display-num mt-1.5 text-[34px] md:text-[44px] ${tone === 'bad' ? 'text-[var(--bad)]' : 'text-[var(--ink)]'}`}
+        className="display-num mt-1.5 flex items-baseline gap-2 text-[28px] md:text-[32px] text-[var(--ink)]"
       >
         {value}
+        {tone === 'bad' && Number(value) > 0 ? (
+          <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-[12px] font-medium tracking-normal text-[var(--ink-soft)]">
+            要處理
+          </span>
+        ) : null}
       </dd>
     </>
   );

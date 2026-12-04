@@ -29,7 +29,7 @@ export default function ClientHubPanel({
   clientId,
 }) {
   const [resolvedColor, setResolvedColor] = useState(projectColor || null);
-  const accent = resolvedColor || projectColor || '#6366f1';
+  const accent = resolvedColor || projectColor || '#5b6f9a';
   const [hub, setHub] = useState(null);
   const [quotations, setQuotations] = useState([]);
   const [loading, setLoading] = useState(true);

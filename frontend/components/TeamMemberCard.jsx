@@ -3,7 +3,6 @@ import { fmtCurrency, initials } from '../lib/utils';
 
 export default function TeamMemberCard({ member, onEdit }) {
   const ini = initials(member.name);
-  const bg = member.avatar_color || '#6366f1';
   const isFreelance = member.employment_type === 'freelance';
 
   return (
@@ -22,7 +21,7 @@ export default function TeamMemberCard({ member, onEdit }) {
       <div className="flex items-start gap-4">
         <div
           className="w-12 h-12 rounded-full flex items-center justify-center text-[15px] font-semibold shrink-0 text-[var(--ink)]"
-          style={{ background: `color-mix(in srgb, ${bg} 22%, white)`, boxShadow: `inset 0 0 0 1.5px color-mix(in srgb, ${bg} 45%, transparent)` }}
+          style={{ background: '#e9edf3', color: 'var(--accent)', boxShadow: 'inset 0 0 0 1px rgba(31,58,104,0.12)' }}
         >
           {ini}
         </div>

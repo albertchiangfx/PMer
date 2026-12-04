@@ -9,49 +9,49 @@
    ========================================================================= */
 :root {
   /* ink & paper */
-  --ink: #17151f;
-  --ink-soft: #3b3846;
-  --mist: rgba(23, 21, 31, 0.56);
-  --faint: rgba(23, 21, 31, 0.38);
-  --line: rgba(23, 21, 31, 0.08);
-  --line-strong: rgba(23, 21, 31, 0.14);
-  --paper: #f5f2ee;
-  --paper-2: rgba(23, 21, 31, 0.05);
+  --ink: #16213a;
+  --ink-soft: #3b4660;
+  --mist: rgba(22, 33, 58, 0.56);
+  --faint: rgba(22, 33, 58, 0.38);
+  --line: rgba(22, 33, 58, 0.08);
+  --line-strong: rgba(22, 33, 58, 0.14);
+  --paper: #eceef2;
+  --paper-2: rgba(22, 33, 58, 0.05);
 
   /* one accent (selection, today, primary focus) */
-  --accent: #ff6a3d;
-  --accent-soft: rgba(255, 106, 61, 0.12);
-  --accent-ink: #c2410c;
+  --accent: #1f3a68;
+  --accent-soft: rgba(31, 58, 104, 0.1);
+  --accent-ink: #1f3a68;
   --ember: var(--accent);
-  --accent-mist: #a99cf0;
+  --accent-mist: #8fa3c4;
 
   /* semantic, used as text + soft tint only */
-  --ok: #1f8a5b;
-  --ok-soft: rgba(31, 138, 91, 0.1);
-  --warn: #b26a00;
-  --warn-soft: rgba(214, 140, 20, 0.12);
-  --bad: #c03a3a;
-  --bad-soft: rgba(192, 58, 58, 0.1);
+  --ok: #3b7a5c;
+  --ok-soft: rgba(59, 122, 92, 0.1);
+  --warn: #8a4b55;
+  --warn-soft: rgba(138, 75, 85, 0.08);
+  --bad: #a8443c;
+  --bad-soft: rgba(168, 68, 60, 0.09);
 
-  /* mesh blob hues */
-  --mesh-peach: 255, 183, 150;
-  --mesh-lilac: 190, 176, 255;
-  --mesh-mint: 160, 228, 205;
-  --mesh-sky: 160, 200, 255;
-  --mesh-butter: 255, 226, 160;
+  /* mesh：銀白霧面＋一點深海軍（參考：水滴、柔光弧、霧藍） */
+  --mesh-bloom: 255, 255, 255;
+  --mesh-silver: 205, 211, 222;
+  --mesh-steel: 150, 168, 200;
+  --mesh-ice: 222, 231, 244;
+  --mesh-navy: 32, 52, 96;
 
   /* glass */
   --glass-fill: rgba(255, 255, 255, 0.58);
   --glass-fill-strong: rgba(255, 255, 255, 0.78);
   --glass-edge: rgba(255, 255, 255, 0.7);
-  --glass-blur: blur(24px) saturate(165%);
+  --glass-blur: blur(28px) saturate(140%);
   --shadow-glass:
     inset 0 1px 0 rgba(255, 255, 255, 0.85),
-    0 1px 2px rgba(30, 24, 60, 0.04),
-    0 18px 48px -20px rgba(40, 30, 80, 0.22);
+    0 1px 2px rgba(20, 28, 45, 0.04),
+    0 18px 48px -20px rgba(20, 30, 55, 0.22);
   --shadow-float:
     inset 0 1px 0 rgba(255, 255, 255, 0.9),
-    0 24px 60px -18px rgba(40, 30, 80, 0.3);
+    0 24px 60px -18px rgba(20, 30, 55, 0.3);
 
   --radius-card: 24px;
   --radius-control: 12px;
@@ -75,8 +75,8 @@
   --shadow-raised: none;
   --shadow-sunken: none;
 
-  --gantt-weekend-tint: rgba(23, 21, 31, 0.035);
-  --gantt-holiday-tint: rgba(255, 106, 61, 0.08);
+  --gantt-weekend-tint: rgba(22, 33, 58, 0.035);
+  --gantt-holiday-tint: rgba(31, 58, 104, 0.06);
 
   --app-shell-height: min(960px, calc(100dvh - 3rem));
   --dashboard-tasks-min-height: 240px;
@@ -114,12 +114,12 @@ body {
   z-index: -1;
   pointer-events: none;
   background:
-    radial-gradient(38vmax 30vmax at 8% 6%, rgba(var(--mesh-peach), 0.55), transparent 70%),
-    radial-gradient(34vmax 34vmax at 92% 10%, rgba(var(--mesh-lilac), 0.5), transparent 70%),
-    radial-gradient(30vmax 26vmax at 70% 62%, rgba(var(--mesh-sky), 0.38), transparent 70%),
-    radial-gradient(36vmax 28vmax at 18% 88%, rgba(var(--mesh-mint), 0.45), transparent 70%),
-    radial-gradient(22vmax 18vmax at 48% 32%, rgba(var(--mesh-butter), 0.3), transparent 70%);
-  filter: blur(20px) saturate(115%);
+    radial-gradient(46vmax 40vmax at 6% 0%, rgba(var(--mesh-bloom), 0.95), transparent 68%),
+    radial-gradient(40vmax 36vmax at 96% 4%, rgba(var(--mesh-steel), 0.32), transparent 70%),
+    radial-gradient(34vmax 30vmax at 62% 58%, rgba(var(--mesh-ice), 0.7), transparent 70%),
+    radial-gradient(38vmax 30vmax at 4% 92%, rgba(var(--mesh-silver), 0.7), transparent 70%),
+    radial-gradient(28vmax 24vmax at 100% 100%, rgba(var(--mesh-navy), 0.16), transparent 72%);
+  filter: blur(24px);
 }
 .app-blobs::after {
   content: '';
@@ -136,7 +136,7 @@ body {
 }
 
 ::selection {
-  background: rgba(255, 106, 61, 0.22);
+  background: rgba(31, 58, 104, 0.18);
   color: var(--ink);
 }
 
@@ -149,13 +149,13 @@ body {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(23, 21, 31, 0.16);
+  background: rgba(22, 33, 58, 0.16);
   border-radius: 999px;
   border: 2px solid transparent;
   background-clip: padding-box;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background-color: rgba(23, 21, 31, 0.3);
+  background-color: rgba(22, 33, 58, 0.3);
 }
 
 /* =========================================================================
@@ -178,19 +178,63 @@ body {
   -webkit-backdrop-filter: var(--glass-blur);
   box-shadow: var(--shadow-glass);
 }
-/* 彩色玻璃：給 hero / 重點卡片，一頁最多一張 */
+/* 銀白光澤玻璃：給重點卡片，一頁最多一張 */
 .glass-tint {
   position: relative;
   overflow: hidden;
   background:
-    radial-gradient(120% 140% at 0% 0%, rgba(var(--mesh-peach), 0.55), transparent 55%),
-    radial-gradient(120% 140% at 100% 100%, rgba(var(--mesh-lilac), 0.55), transparent 55%),
+    radial-gradient(90% 120% at 0% 0%, rgba(var(--mesh-bloom), 0.9), transparent 60%),
+    radial-gradient(110% 130% at 100% 100%, rgba(var(--mesh-steel), 0.22), transparent 60%),
     rgba(255, 255, 255, 0.5);
   border: 1px solid var(--glass-edge);
   border-radius: var(--radius-card);
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
   box-shadow: var(--shadow-glass);
+}
+/* 深海軍霧面：首頁 hero 專用（一頁最多一張）。裡面的 token 反白。 */
+.glass-deep {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background:
+    radial-gradient(70% 90% at 12% 8%, rgba(150, 172, 210, 0.85), transparent 62%),
+    radial-gradient(60% 70% at 78% 22%, rgba(10, 22, 52, 0.95), transparent 70%),
+    radial-gradient(70% 80% at 18% 100%, rgba(18, 36, 80, 0.95), transparent 70%),
+    radial-gradient(60% 70% at 100% 100%, rgba(228, 234, 245, 0.9), transparent 62%),
+    #33476e;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 30px 60px -28px rgba(16, 28, 60, 0.55);
+  color: #fff;
+  --ink: #ffffff;
+  --ink-soft: rgba(255, 255, 255, 0.86);
+  --mist: rgba(255, 255, 255, 0.7);
+  --faint: rgba(255, 255, 255, 0.5);
+  --line: rgba(255, 255, 255, 0.16);
+  --bad: #ffb4a8;
+}
+.glass-deep::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.35;
+  mix-blend-mode: soft-light;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
+}
+.glass-deep > * {
+  position: relative;
+  z-index: 1;
+}
+.glass-deep select {
+  background-color: rgba(255, 255, 255, 0.12) !important;
+  border-color: rgba(255, 255, 255, 0.24) !important;
+  color: #fff;
+}
+.glass-deep select option {
+  color: #141a26;
 }
 .glass-raised {
   background: var(--glass-fill-strong);
@@ -293,12 +337,12 @@ h3 {
     opacity 0.15s;
 }
 .btn-ink {
-  background: var(--ink);
+  background: var(--accent);
   color: #fff;
-  box-shadow: 0 8px 20px -10px rgba(23, 21, 31, 0.6);
+  box-shadow: 0 8px 20px -10px rgba(22, 33, 58, 0.6);
 }
 .btn-ink:hover {
-  background: #2a2733;
+  background: #172e55;
 }
 .btn-ink:active,
 .btn-glass:active,
@@ -346,7 +390,7 @@ h3 {
   padding: 3px;
   gap: 2px;
   border-radius: var(--radius-pill);
-  background: rgba(23, 21, 31, 0.05);
+  background: rgba(22, 33, 58, 0.05);
 }
 .seg > button,
 .seg > a {
@@ -363,7 +407,7 @@ h3 {
   background: #fff;
   color: var(--ink);
   font-weight: 600;
-  box-shadow: 0 1px 2px rgba(23, 21, 31, 0.08), 0 4px 12px -6px rgba(23, 21, 31, 0.2);
+  box-shadow: 0 1px 2px rgba(22, 33, 58, 0.08), 0 4px 12px -6px rgba(22, 33, 58, 0.2);
 }
 
 /* Chips */
@@ -532,7 +576,7 @@ textarea:focus-visible {
   background: #fff;
   color: var(--ink);
   font-weight: 600;
-  box-shadow: 0 1px 2px rgba(23, 21, 31, 0.06), 0 8px 20px -12px rgba(40, 30, 80, 0.35);
+  box-shadow: 0 1px 2px rgba(22, 33, 58, 0.06), 0 8px 20px -12px rgba(20, 30, 55, 0.35);
 }
 .nav-link.is-active .nav-ico {
   color: var(--accent);
@@ -599,20 +643,20 @@ textarea:focus-visible {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   border: 1px solid rgba(255, 255, 255, 0.9);
-  box-shadow: 0 30px 80px -24px rgba(30, 24, 60, 0.4) !important;
+  box-shadow: 0 30px 80px -24px rgba(20, 28, 45, 0.4) !important;
 }
 .modal-backdrop .surface-solid,
 .modal-backdrop .glass-well {
-  background: rgba(23, 21, 31, 0.03);
+  background: rgba(22, 33, 58, 0.03);
 }
 
 /* Skeleton */
 .skeleton {
   background: linear-gradient(
     100deg,
-    rgba(23, 21, 31, 0.05) 30%,
-    rgba(23, 21, 31, 0.09) 50%,
-    rgba(23, 21, 31, 0.05) 70%
+    rgba(22, 33, 58, 0.05) 30%,
+    rgba(22, 33, 58, 0.09) 50%,
+    rgba(22, 33, 58, 0.05) 70%
   );
   background-size: 200% 100%;
   animation: skeleton 1.4s ease-in-out infinite;
@@ -680,7 +724,7 @@ main [class*='border-gray-200'] {
    Gantt
    ========================================================================= */
 .gantt-main-scroll {
-  scrollbar-color: rgba(23, 21, 31, 0.3) transparent;
+  scrollbar-color: rgba(22, 33, 58, 0.3) transparent;
 }
 .gantt-main-scroll::-webkit-scrollbar {
   width: 10px;
@@ -695,7 +739,7 @@ main [class*='border-gray-200'] {
   height: 14px;
   overflow-x: scroll;
   overflow-y: hidden;
-  scrollbar-color: rgba(23, 21, 31, 0.3) transparent;
+  scrollbar-color: rgba(22, 33, 58, 0.3) transparent;
 }
 .gantt-h-scroll::-webkit-scrollbar {
   height: 10px;

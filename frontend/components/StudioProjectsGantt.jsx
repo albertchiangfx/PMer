@@ -78,7 +78,7 @@ function buildUpdatePayload(project, startDate, endDate) {
     status: project.status ?? 'planning',
     start_date: format(startDate, 'yyyy-MM-dd'),
     end_date: format(endDate, 'yyyy-MM-dd'),
-    color: project.color || '#6366f1',
+    color: project.color || '#5b6f9a',
   };
 }
 
@@ -505,7 +505,7 @@ export default function StudioProjectsGantt({
       <button
         type="button"
         onClick={scrollToToday}
-        className="absolute z-40 top-[8px] -translate-x-full text-[11px] font-medium text-[var(--ink)] bg-white border border-[var(--line)] px-1.5 py-0.5"
+        className="absolute z-40 top-[8px] -translate-x-full text-[12px] font-medium text-[var(--ink)] rounded-full bg-white/85 shadow-[inset_0_0_0_1px_var(--line)] px-2.5 py-0.5 hover:bg-white"
         style={{ left: PINNED_LEFT_W - 8 }}
         title="回到今天"
       >
@@ -638,13 +638,14 @@ export default function StudioProjectsGantt({
 
               // Solid (opaque) gradient so bars sit on top of the row's
               // alt-week / weekend tints without being color-shifted by them.
-              const barColor = project.color || '#6b6880';
+              const barColor = project.color || '#5b6f9a';
+              // 霧面條：低彩度實色＋一道極淡頂光，不發光、不投彩色陰影
               const barBg = {
                 backgroundColor: barColor,
                 backgroundImage:
-                  'linear-gradient(180deg, rgba(255,255,255,0.22), rgba(255,255,255,0) 60%)',
-                borderRadius: 10,
-                boxShadow: `0 6px 14px -8px ${barColor}`,
+                  'linear-gradient(180deg, rgba(255,255,255,0.16), rgba(255,255,255,0) 70%)',
+                borderRadius: 7,
+                boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.18), 0 1px 2px rgba(20,28,45,0.12)',
               };
 
               const rowMinX = hasBar ? dateToX(span.start) : null;
@@ -656,7 +657,7 @@ export default function StudioProjectsGantt({
                 <div
                   key={project.id}
                   style={{ display: 'flex', height: ROW_H }}
-                  className={`border-b border-slate-200/60 ${rowIdx % 2 === 0 ? 'bg-white' : 'bg-[#fbfaf8]'} ${muted ? 'opacity-55' : ''}`}
+                  className={`border-b border-slate-200/60 ${rowIdx % 2 === 0 ? 'bg-white' : 'bg-[#f8f9fb]'} ${muted ? 'opacity-55' : ''}`}
                 >
                   <div
                     style={{ width: LABEL_W, minWidth: LABEL_W }}
@@ -677,7 +678,7 @@ export default function StudioProjectsGantt({
                       )}
                     </p>
                     {hasBar && String(span.end).slice(0, 10) < format(today, 'yyyy-MM-dd') && (
-                      <p className="text-[11px] text-[var(--bad)] mt-0.5 truncate">
+                      <p className="text-[11px] text-[var(--warn)] mt-0.5 truncate">
                         已過交件日 {String(span.end).slice(5, 10).replace('-', '/')}
                       </p>
                     )}
@@ -717,9 +718,9 @@ export default function StudioProjectsGantt({
                         style={{
                           position: 'absolute',
                           left: x + 2,
-                          top: (ROW_H - 28) / 2,
+                          top: (ROW_H - 20) / 2,
                           width: Math.max(w - 4, 8),
-                          height: 28,
+                          height: 20,
                           zIndex: isDragging ? 20 : 5,
                         }}
                         title={project.name}
@@ -778,12 +779,17 @@ export default function StudioProjectsGantt({
                               fontSize: 12,
                               fontWeight: 600,
                               textShadow: '0 1px 2px rgba(0,0,0,0.18)',
-                              paddingLeft: 8,
+                              // 名字貼著看得到的左緣，不被左側欄蓋住；太短的條不寫字（左欄已有名字）
+                              paddingLeft: Math.max(12, scrollLeft - (x + 2) + 12),
                               paddingRight: 8,
                               whiteSpace: 'nowrap',
                               overflow: 'hidden',
                               textOverflow: 'ellipsis',
                               pointerEvents: 'none',
+                              visibility:
+                                Math.max(w - 4, 8) - Math.max(12, scrollLeft - (x + 2) + 12) >= 56
+                                  ? 'visible'
+                                  : 'hidden',
                             }}
                           >
                             {project.name}
@@ -820,9 +826,9 @@ export default function StudioProjectsGantt({
                             style={{
                               position: 'absolute',
                               left: gx + 2,
-                              top: 14,
+                              top: (ROW_H - 20) / 2,
                               width: gw - 4,
-                              height: 28,
+                              height: 20,
                               zIndex: 30,
                               pointerEvents: 'none',
                             }}

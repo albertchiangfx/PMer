@@ -1,3 +1,5 @@
+import { muteColorsDeep } from './tone';
+
 /**
  * Resolve API origin for fetch().
  * - **next dev**（網址含非 80/443 埠，例如 :3000）：一律打 `http://127.0.0.1:<後端埠>/api`，
@@ -85,7 +87,7 @@ async function request(path, options = {}) {
     });
   }
   if (res.status === 204) return null;
-  return res.json();
+  return muteColorsDeep(await res.json());
 }
 
 export const api = {

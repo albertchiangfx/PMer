@@ -73,7 +73,7 @@ export default function TaskCard({ task, onEdit }) {
               key={a.id}
               title={a.member_name}
               className="w-6 h-6 rounded-full flex items-center justify-center text-white text-[9px] font-semibold ring-2 ring-white"
-              style={{ backgroundColor: a.avatar_color || '#6366f1' }}
+              style={{ backgroundColor: a.avatar_color || '#5b6f9a' }}
             >
               {initials(a.member_name || '')}
             </div>

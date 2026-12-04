@@ -215,7 +215,7 @@ export default function ProjectDetailPage() {
       status: project.status || 'planning',
       start_date: sliceProjectYmd(project.start_date),
       end_date: sliceProjectYmd(project.end_date),
-      color: project.color || '#6366f1',
+      color: project.color || '#5b6f9a',
       goal: goal ?? '',
       description: description ?? '',
     };
@@ -498,7 +498,7 @@ export default function ProjectDetailPage() {
                     >
                       <span
                         className="w-2 h-2 rounded-full shrink-0"
-                        style={{ backgroundColor: p.color || '#6366f1' }}
+                        style={{ backgroundColor: p.color || '#5b6f9a' }}
                       />
                       <span
                         className={`flex-1 truncate ${isCurrent ? 'text-[var(--ember)] font-semibold' : 'text-gray-700'}`}

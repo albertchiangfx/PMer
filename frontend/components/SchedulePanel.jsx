@@ -289,7 +289,7 @@ export default function SchedulePanel({
       status: project.status ?? 'planning',
       start_date: start,
       end_date: end,
-      color: project.color || '#6366f1',
+      color: project.color || '#5b6f9a',
     });
     refresh();
   };

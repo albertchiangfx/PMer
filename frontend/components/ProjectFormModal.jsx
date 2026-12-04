@@ -7,14 +7,14 @@ import ModalPortal from './ModalPortal';
 
 export const PROJECT_STATUS_OPTS = ['planning', 'active', 'completed', 'paused', 'cancelled'];
 export const PROJECT_COLOR_OPTS = [
-  '#6366f1',
-  '#8b5cf6',
-  '#ec4899',
-  '#f59e0b',
-  '#10b981',
-  '#3b82f6',
-  '#ef4444',
-  '#14b8a6',
+  '#2f4a7a', // 深海軍
+  '#5d7398', // 霧藍
+  '#6f8794', // 鋼灰藍
+  '#7a8a7b', // 鼠尾草
+  '#998a72', // 沙
+  '#977b72', // 陶土
+  '#80768c', // 灰紫
+  '#4a4f5a', // 石墨
 ];
 
 export function defaultProjectForm() {
@@ -27,7 +27,7 @@ export function defaultProjectForm() {
     status: 'planning',
     start_date: '',
     end_date: '',
-    color: '#6366f1',
+    color: '#2f4a7a',
     milestone_template: '',
   };
 }

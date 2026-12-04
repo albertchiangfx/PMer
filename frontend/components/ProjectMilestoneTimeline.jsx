@@ -52,14 +52,14 @@ const PINNED_Z = 100;
 const WEEKDAYS_ZH = ['日', '一', '二', '三', '四', '五', '六'];
 
 const MILESTONE_COLORS = [
-  '#e07a2f',
-  '#3d6bba',
-  '#2f8f6b',
-  '#c43d5a',
-  '#7a5cc4',
-  '#1f7a8c',
-  '#b85c38',
-  '#3f6f4a',
+  '#b08868',
+  '#5b72a0',
+  '#5e8a76',
+  '#a86a76',
+  '#7f72a3',
+  '#5a8590',
+  '#a07562',
+  '#62806a',
 ];
 
 function buildMonthBands(days) {
@@ -1064,7 +1064,7 @@ export default function ProjectMilestoneTimeline({
             status: project.status,
             start_date: fmtYmd(ns),
             end_date: fmtYmd(ne),
-            color: project.color || '#6366f1',
+            color: project.color || '#5b6f9a',
           });
           if (list?.length) {
             const milestoneUpdates = [];
@@ -1323,7 +1323,7 @@ export default function ProjectMilestoneTimeline({
     );
   }
 
-  const projectColor = project.color || '#6366f1';
+  const projectColor = project.color || '#5b6f9a';
   let projStart = pStart;
   let projEnd = pEnd;
   const pd = draggingRef.current;

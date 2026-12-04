@@ -17,8 +17,10 @@ Never start from colours or effects.
   Irregular ≠ random: every block still snaps to the grid, shares gutters, and aligns to at least one
   other edge.
 - **Frosted glass surfaces over soft mesh gradients** — never a plain two-stop linear gradient.
+  Palette is **cool silver-white + deep navy** (refs: frosted water droplet, soft light arc on grey,
+  blurred navy→white). Premium means restrained: not colourful, no candy hues.
   Background = 3–5 blurred radial colour blobs (`radial-gradient` layers or blurred absolute divs) on a
-  warm off-white. Surfaces = `backdrop-filter: blur(20–28px) saturate(160%)`, translucent white
+  cool silver off-white. Surfaces = `backdrop-filter: blur(20–28px) saturate(160%)`, translucent white
   (55–75%), 1px inner highlight border, very soft large shadow.
 - Tokens live in `frontend/app/globals.css` (`:root` CSS variables + `.glass*`, `.mesh-bg`, `.btn*`,
   `.chip`, `.field`). **Reuse them; don't invent one-off colours or shadows in components.**
@@ -67,7 +69,10 @@ PM-tool adoption rules (why people *don't* use PM tools):
 
 - **Ink + paper + one accent** for interaction (`--accent`). Phase / project colours are data
   colours, used as small dots, bar fills and soft tints — never for buttons or chrome.
-- Mesh blobs use desaturated, harmonious hues (e.g. peach, lilac, mint, sky) at low opacity.
+- Mesh blobs: white bloom, silver, ice blue, steel, one faint navy corner. No warm/candy hues.
+- Data colours (projects, phases) go through `muteColor()` in `frontend/lib/tone.js`: saturation
+  capped ~34%, lightness 40–60%. Never paste a raw Tailwind 500 hex into a component.
+- One dark `.glass-deep` navy card per page at most (dashboard hero); it flips the ink tokens to white.
 - Status = word + subtle tint, never a saturated pill wall.
 - Contrast: body ≥ 4.5:1, large text ≥ 3:1. Check glass text over the *brightest* blob.
 

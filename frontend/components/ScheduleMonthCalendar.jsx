@@ -2,8 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import {
-  addDays,
-  addMonths,
+    addMonths,
   differenceInCalendarDays,
   eachDayOfInterval,
   endOfMonth,
@@ -22,18 +21,56 @@ function ymd(d) {
   return format(d, 'yyyy-MM-dd');
 }
 
-/** REF 霧玻璃 chip：專案色只當細邊與淡暈，正文用 ink，不做實心彩塊 */
-function chipStyle(color) {
-  const base = color || 'var(--accent-mist)';
+const MAX_LANES = 4;
+
+/**
+ * 把事件切成「每週一段」並分配泳道（Google / Apple 月曆做法）：
+ * 同一件事在一週內只畫一條橫跨的長條，名字只寫一次。
+ */
+function layoutWeek(weekDays, events) {
+  const wStart = ymd(weekDays[0]);
+  const wEnd = ymd(weekDays[6]);
+  const segs = events
+    .filter((ev) => ev.start && ev.end && String(ev.start).slice(0, 10) <= wEnd && String(ev.end).slice(0, 10) >= wStart)
+    .map((ev) => {
+      const s = String(ev.start).slice(0, 10);
+      const e = String(ev.end).slice(0, 10);
+      const from = s < wStart ? 0 : differenceInCalendarDays(parseISO(s), weekDays[0]);
+      const to = e > wEnd ? 6 : differenceInCalendarDays(parseISO(e), weekDays[0]);
+      return { ev, from, to, contL: s < wStart, contR: e > wEnd };
+    })
+    // 依原始開始日排：跨週的長案每週都留在同一條泳道附近，不會跳來跳去
+    .sort(
+      (a, b) =>
+        a.from - b.from ||
+        String(a.ev.start).localeCompare(String(b.ev.start)) ||
+        String(b.ev.end).localeCompare(String(a.ev.end))
+    );
+  const lanes = [];
+  for (const seg of segs) {
+    let lane = lanes.findIndex((end) => end < seg.from);
+    if (lane === -1) {
+      lane = lanes.length;
+      lanes.push(seg.to);
+    } else lanes[lane] = seg.to;
+    seg.lane = lane;
+  }
+  return { segs, laneCount: lanes.length };
+}
+
+function barStyle(color, seg) {
+  const c = color || 'var(--accent-mist)';
+  const r = 6;
   return {
-    background: `color-mix(in srgb, ${base} 14%, rgba(255,255,255,0.55))`,
-    border: '1px solid rgba(255,255,255,0.65)',
-    borderLeft: `2px solid color-mix(in srgb, ${base} 70%, #12141a)`,
+    background: `color-mix(in srgb, ${c} 24%, rgba(255,255,255,0.9))`,
+    boxShadow: seg.contL ? 'none' : `inset 3px 0 0 ${c}`,
+    WebkitMaskImage: seg.contL ? 'linear-gradient(90deg, rgba(0,0,0,0.35), #000 18px)' : undefined,
+    maskImage: seg.contL ? 'linear-gradient(90deg, rgba(0,0,0,0.35), #000 18px)' : undefined,
+    borderTopLeftRadius: seg.contL ? 0 : r,
+    borderBottomLeftRadius: seg.contL ? 0 : r,
+    borderTopRightRadius: seg.contR ? 0 : r,
+    borderBottomRightRadius: seg.contR ? 0 : r,
     color: 'var(--ink)',
-    boxShadow:
-      'inset 0 1px 0 rgba(255,255,255,0.85), 0 1px 0 rgba(18,20,26,0.03)',
-    backdropFilter: 'blur(10px) saturate(140%)',
-    WebkitBackdropFilter: 'blur(10px) saturate(140%)',
   };
 }
 
@@ -52,7 +89,7 @@ export default function ScheduleMonthCalendar({
   const [editing, setEditing] = useState(null);
   const [draft, setDraft] = useState({ start: '', end: '' });
   const [busy, setBusy] = useState(false);
-  const [openDays, setOpenDays] = useState(() => new Set());
+  const [openWeeks, setOpenWeeks] = useState(() => new Set());
   const [dateError, setDateError] = useState('');
 
   const days = useMemo(() => {
@@ -61,14 +98,13 @@ export default function ScheduleMonthCalendar({
     return eachDayOfInterval({ start, end });
   }, [cursor]);
 
-  const byDay = useMemo(() => {
-    const map = new Map();
-    for (const day of days) {
-      const key = ymd(day);
-      const hits = events.filter((ev) => ev.start && ev.end && ev.start <= key && ev.end >= key);
-      map.set(key, hits);
+  const weeks = useMemo(() => {
+    const out = [];
+    for (let i = 0; i < days.length; i += 7) {
+      const wd = days.slice(i, i + 7);
+      out.push({ key: ymd(wd[0]), days: wd, ...layoutWeek(wd, events) });
     }
-    return map;
+    return out;
   }, [days, events]);
 
   const openEditor = (ev) => {
@@ -101,18 +137,18 @@ export default function ScheduleMonthCalendar({
         <div className="flex items-center gap-1.5">
           <button
             type="button"
-            className="glass-well h-8 w-8 grid place-items-center text-[15px] leading-none text-[var(--ink)]"
+            className="btn-glass !h-8 !min-h-0 !w-8 !p-0 text-[16px] leading-none"
             onClick={() => setCursor((d) => addMonths(d, -1))}
             aria-label="上個月"
           >
             ‹
           </button>
-          <p className="min-w-[8.5rem] text-center text-[13px] font-semibold tracking-tight text-[var(--ink)] tabular-nums">
+          <p className="min-w-[7.5rem] text-center text-[15px] font-semibold tracking-tight text-[var(--ink)] tabular-nums">
             {format(cursor, 'yyyy年M月')}
           </p>
           <button
             type="button"
-            className="glass-well h-8 w-8 grid place-items-center text-[15px] leading-none text-[var(--ink)]"
+            className="btn-glass !h-8 !min-h-0 !w-8 !p-0 text-[16px] leading-none"
             onClick={() => setCursor((d) => addMonths(d, 1))}
             aria-label="下個月"
           >
@@ -121,116 +157,145 @@ export default function ScheduleMonthCalendar({
         </div>
         <button
           type="button"
-          className="btn-glass h-8 px-3 text-[11px] font-semibold text-[var(--ink)]"
+          className="btn-glass !min-h-0 h-8 px-3.5 text-[12px]"
           onClick={() => setCursor(startOfMonth(new Date()))}
         >
           回到本月
         </button>
       </div>
 
-      {/* 壓克力霧玻璃板：透出冷灰 substrate，不是死白卡片 */}
-      <div
-        className="overflow-hidden rounded-[22px]"
-        style={{
-          background: 'rgba(255,255,255,0.48)',
-          border: '1px solid rgba(255,255,255,0.72)',
-          boxShadow:
-            'inset 0 1px 0 rgba(255,255,255,0.9), inset 0 -1px 1px rgba(18,20,26,0.04), 0 0 0 1px rgba(18,20,26,0.04), 0 24px 48px -32px rgba(18,20,26,0.28)',
-          backdropFilter: 'blur(28px) saturate(170%)',
-          WebkitBackdropFilter: 'blur(28px) saturate(170%)',
-        }}
-      >
-        <div
-          className="grid grid-cols-7"
-          style={{ gap: 1, background: 'rgba(18,20,26,0.06)' }}
-        >
-          {WEEKDAYS.map((w) => (
+      <div className="glass overflow-hidden !rounded-[20px]">
+        <div className="grid grid-cols-7 border-b border-[var(--line)]">
+          {WEEKDAYS.map((w, i) => (
             <div
               key={w}
-              className="px-1 py-2.5 text-center text-[10px] font-semibold tracking-[0.06em] text-[var(--mist)]"
-              style={{ background: 'rgba(255,255,255,0.28)' }}
+              className={`py-2.5 text-center text-[12px] font-medium ${i === 0 || i === 6 ? 'text-[var(--faint)]' : 'text-[var(--mist)]'}`}
             >
               {w}
             </div>
           ))}
-          {days.map((day) => {
-            const key = ymd(day);
-            const inMonth = isSameMonth(day, cursor);
-            const hits = byDay.get(key) || [];
-            const collapsed = !openDays.has(key);
-            const visible = collapsed ? hits.slice(0, 2) : hits;
-            const hiddenCount = hits.length - 2;
-            const today = isToday(day);
-            return (
-              <div
-                key={key}
-                className="flex min-h-[7rem] flex-col p-1.5"
-                style={{
-                  background: today
-                    ? 'color-mix(in srgb, var(--accent-mist) 12%, rgba(255,255,255,0.42))'
-                    : inMonth
-                      ? 'rgba(255,255,255,0.36)'
-                      : 'rgba(255,255,255,0.18)',
-                }}
-              >
-                <div className="mb-1 flex justify-end">
-                  <span
-                    className={[
-                      'inline-flex min-w-[1.4rem] items-center justify-center px-1 text-[11px] tabular-nums leading-none',
-                      today
-                        ? 'rounded-full bg-[var(--ember)] px-1.5 py-0.5 font-semibold text-white'
-                        : inMonth
-                          ? 'font-medium text-[var(--ink-soft)]'
-                          : 'text-[var(--mist)]',
-                    ].join(' ')}
-                  >
-                    {format(day, 'd')}
-                  </span>
-                </div>
-
-                {/* 事件區垂直置中偏下：避免「每格頂部釘一條」的刺眼置頂感 */}
-                <ul className="mt-auto flex flex-col justify-end gap-1 pb-0.5">
-                  {visible.map((ev) => (
-                    <li key={ev.id}>
-                      <button
-                        type="button"
-                        draggable={false}
-                        onClick={() => {
-                          if (!readOnly) openEditor(ev);
-                        }}
-                        className={`block w-full truncate rounded-md px-1.5 py-0.5 text-left text-[11px] font-medium leading-tight tracking-tight ${
-                          ev.completed ? 'line-through opacity-65' : ''
-                        }`}
-                        style={chipStyle(ev.color)}
-                        title={`${ev.title}${ev.completed ? ' · 已完成' : ''} ${ev.start} → ${ev.end}`}
-                      >
-                        {ev.title}
-                      </button>
-                    </li>
-                  ))}
-                  {hits.length > 2 ? (
-                    <li>
-                      <button
-                        type="button"
-                        className="px-1 text-[10px] font-semibold text-[var(--mist)] underline-offset-2 hover:text-[var(--ink)] hover:underline"
-                        onClick={() =>
-                          setOpenDays((prev) => {
-                            const next = new Set(prev);
-                            if (next.has(key)) next.delete(key);
-                            else next.add(key);
-                            return next;
-                          })
-                        }
-                      >
-                        {openDays.has(key) ? '收合' : `+${hiddenCount}`}
-                      </button>
-                    </li>
-                  ) : null}
-                </ul>
-              </div>
-            );
-          })}
         </div>
+
+        {weeks.map((week, wi) => {
+          const expanded = openWeeks.has(week.key);
+          const shownLanes = expanded ? week.laneCount : Math.min(week.laneCount, MAX_LANES);
+          const hiddenByDay = week.days.map((_, di) =>
+            week.segs.filter((sg) => sg.lane >= shownLanes && sg.from <= di && sg.to >= di).length
+          );
+          const hasHidden = hiddenByDay.some(Boolean);
+          // 被藏起來的事：同一段連續日期只標一次「還有 N 件」，不是每格重複
+          const moreRuns = [];
+          for (let di = 0; di < 7; di += 1) {
+            if (!hiddenByDay[di] || (di > 0 && hiddenByDay[di - 1])) continue;
+            let end = di;
+            while (end < 6 && hiddenByDay[end + 1]) end += 1;
+            const n = week.segs.filter((sg) => sg.lane >= shownLanes && sg.from <= end && sg.to >= di).length;
+            moreRuns.push({ from: di, to: end, n });
+          }
+          return (
+            <div
+              key={week.key}
+              className={`relative grid grid-cols-7 ${wi < weeks.length - 1 ? 'border-b border-[var(--line)]' : ''}`}
+              style={{
+                gridTemplateRows: `30px repeat(${shownLanes}, 26px) ${hasHidden || expanded ? '22px' : ''} minmax(10px, 1fr)`,
+                minHeight: `${Math.max(5.25, 2.2 + shownLanes * 1.65 + (hasHidden || expanded ? 1.4 : 0))}rem`,
+              }}
+            >
+              {/* 底層：日期格（含日期數字），佔滿整週高度 */}
+              {week.days.map((day, di) => {
+                const inMonth = isSameMonth(day, cursor);
+                const today = isToday(day);
+                const weekend = di === 0 || di === 6;
+                return (
+                  <div
+                    key={ymd(day)}
+                    className={`${di > 0 ? 'border-l border-[var(--line)]' : ''} px-2 pt-1.5`}
+                    style={{
+                      gridColumn: di + 1,
+                      gridRow: '1 / -1',
+                      background: !inMonth
+                        ? 'rgba(20,26,38,0.025)'
+                        : weekend
+                          ? 'rgba(31,58,104,0.035)'
+                          : 'transparent',
+                    }}
+                  >
+                    <span
+                      className={[
+                        'inline-grid h-6 min-w-6 place-items-center rounded-full px-1 text-[12px] tabular-nums',
+                        today
+                          ? 'bg-[var(--accent)] font-semibold text-white'
+                          : inMonth
+                            ? 'font-medium text-[var(--ink)]'
+                            : 'text-[var(--faint)]',
+                      ].join(' ')}
+                    >
+                      {format(day, 'd')}
+                    </span>
+                  </div>
+                );
+              })}
+
+              {/* 上層：橫跨的事件條 */}
+              {week.segs
+                .filter((sg) => sg.lane < shownLanes)
+                .map((sg) => {
+                  const ev = sg.ev;
+                  return (
+                    <button
+                      key={`${ev.id}-${week.key}`}
+                      type="button"
+                      draggable={false}
+                      onClick={() => {
+                        if (!readOnly) openEditor(ev);
+                      }}
+                      className={`relative z-[1] mb-[3px] flex h-[23px] min-w-0 items-center self-end truncate px-2 text-left text-[12px] font-medium leading-none transition-[filter] hover:brightness-[0.97] ${
+                        readOnly ? 'cursor-default' : ''
+                      } ${ev.completed ? 'opacity-55 line-through' : ''}`}
+                      style={{
+                        gridColumn: `${sg.from + 1} / ${sg.to + 2}`,
+                        gridRow: sg.lane + 2,
+                        marginLeft: sg.contL ? 2 : 4,
+                        marginRight: sg.contR ? 2 : 4,
+                        paddingLeft: sg.contL ? 8 : 10,
+                        ...barStyle(ev.color, sg),
+                      }}
+                      title={`${ev.title}${ev.completed ? '（已完成）' : ''}  ${String(ev.start).slice(5, 10).replace('-', '/')} – ${String(ev.end).slice(5, 10).replace('-', '/')}`}
+                    >
+                      <span className="truncate">
+                        {ev.title}
+                      </span>
+                    </button>
+                  );
+                })}
+
+              {/* 超過 3 條：每天顯示「+N」，點開整週 */}
+              {expanded ? (
+                <button
+                  type="button"
+                  className="relative z-[1] self-center justify-self-start px-2 text-[12px] font-medium text-[var(--mist)] hover:text-[var(--ink)]"
+                  style={{ gridColumn: 1, gridRow: shownLanes + 2 }}
+                  onClick={() => setOpenWeeks((prev) => { const next = new Set(prev); next.delete(week.key); return next; })}
+                >
+                  收合
+                </button>
+              ) : (
+                moreRuns.map((run) => (
+                  <button
+                    key={`more-${week.key}-${run.from}`}
+                    type="button"
+                    className="relative z-[1] mx-1 self-center justify-self-start rounded-md px-1.5 text-[12px] font-medium text-[var(--mist)] hover:bg-[var(--paper-2)] hover:text-[var(--ink)]"
+                    style={{ gridColumn: `${run.from + 1} / ${run.to + 2}`, gridRow: shownLanes + 2 }}
+                    onClick={() => setOpenWeeks((prev) => new Set(prev).add(week.key))}
+                  >
+                    <span className="sm:hidden">+{run.n}</span>
+                    <span className="hidden sm:inline">還有 {run.n} 件 ⌄</span>
+                  </button>
+                ))
+              )}
+            </div>
+          );
+        })}
       </div>
 
       {events.length === 0 ? <p className="text-sm text-[var(--mist)]">{emptyLabel}</p> : null}

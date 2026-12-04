@@ -141,14 +141,14 @@ export default function ClientPortalPage() {
               <ol className="space-y-2 mt-3">
                 {milestones.map((m, i) => {
                   const phaseColor = [
-                    '#e07a2f',
-                    '#3d6bba',
-                    '#2f8f6b',
-                    '#c43d5a',
-                    '#7a5cc4',
-                    '#1f7a8c',
-                    '#b85c38',
-                    '#3f6f4a',
+                    '#b08868',
+                    '#5b72a0',
+                    '#5e8a76',
+                    '#a86a76',
+                    '#7f72a3',
+                    '#5a8590',
+                    '#a07562',
+                    '#62806a',
                   ][i % 8];
                   return (
                     <li key={m.id} className="flex flex-wrap gap-2 text-sm items-center">

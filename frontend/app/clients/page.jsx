@@ -250,18 +250,18 @@ export default function ClientsPage() {
               {alerts.pendingCount > 0 ? (
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {alerts.unsignedCount > 0 ? (
-                    <span className="rounded-full bg-amber-50 text-amber-800 border border-amber-200/80 px-2 py-0.5 text-[12px] font-semibold">
+                    <span className="chip">
                       待簽約 {alerts.unsignedCount}
                     </span>
                   ) : null}
                   {alerts.unpaidCount > 0 ? (
-                    <span className="rounded-full bg-rose-50 text-rose-800 border border-rose-200/80 px-2 py-0.5 text-[12px] font-semibold">
+                    <span className="chip warn">
                       待收款 {alerts.unpaidCount}
                     </span>
                   ) : null}
                 </div>
               ) : (
-                <p className="mt-2 text-[12px] text-emerald-600 font-medium">合約／收款皆已結清</p>
+                <p className="mt-2 text-[12px] text-[var(--mist)]">合約／收款皆已結清</p>
               )}
             </Link>
           ))}

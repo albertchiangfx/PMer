@@ -149,7 +149,7 @@ export default function StudioVerticalSchedule({
       .map((p) => {
         const idLc = String(p.id).toLowerCase();
         const span = getProjectSpan(p, allocsByProject.get(idLc) || []);
-        return { id: p.id, label: p.name, color: p.color || '#6366f1', span, href: `/projects/${p.id}?tab=plan` };
+        return { id: p.id, label: p.name, color: p.color || '#5b6f9a', span, href: `/projects/${p.id}?tab=plan` };
       })
       .filter((c) => c.span.start && c.span.end)
       .sort((a, b) => String(a.label).localeCompare(String(b.label)));
@@ -163,7 +163,7 @@ export default function StudioVerticalSchedule({
       m.set(idLc, {
         id: p.id,
         name: p.name,
-        color: p.color || '#6366f1',
+        color: p.color || '#5b6f9a',
         status,
         active: status !== 'completed' && status !== 'cancelled',
       });
@@ -190,7 +190,7 @@ export default function StudioVerticalSchedule({
           key: `${m.id}-${meta.id}`,
           memberId: m.id,
           memberLabel: m.name,
-          memberColor: m.avatar_color || '#6366f1',
+          memberColor: m.avatar_color || '#5b6f9a',
           projectId: meta.id,
           projectName: meta.name,
           projectColor: meta.color,
@@ -201,7 +201,7 @@ export default function StudioVerticalSchedule({
       groups.push({
         id: m.id,
         label: m.name,
-        color: m.avatar_color || '#6366f1',
+        color: m.avatar_color || '#5b6f9a',
         href: '/team',
         subColumns,
       });

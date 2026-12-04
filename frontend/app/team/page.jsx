@@ -316,7 +316,7 @@ export default function TeamPage() {
                   </div>
                   <input
                     type="color"
-                    value={form.avatar_color || '#6366f1'}
+                    value={form.avatar_color || '#5b6f9a'}
                     onChange={(e) => setForm((f) => ({ ...f, avatar_color: e.target.value }))}
                     className="h-10 w-12 rounded-xl border border-gray-200 bg-white"
                     aria-label="選擇顏色"

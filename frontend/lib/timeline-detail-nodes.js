@@ -1,9 +1,9 @@
 /** 節點類型（存入 JSONB，無需 migration） */
 export const NODE_KINDS = [
-  { id: 'delivery', label: '交付', color: '#3b82f6' },
-  { id: 'feedback', label: '客戶反饋', color: '#f59e0b' },
+  { id: 'delivery', label: '交付', color: '#5b72a0' },
+  { id: 'feedback', label: '客戶反饋', color: '#a8956f' },
   { id: 'internal', label: '內部備註', color: '#64748b' },
-  { id: 'other', label: '其他', color: '#8b5cf6' },
+  { id: 'other', label: '其他', color: '#7f72a3' },
 ];
 
 export function nodeKindMeta(kind) {

@@ -25,10 +25,10 @@ const QUOTE_STATUS_LABEL = {
 };
 const QUOTE_BADGE = {
   draft: { bg: 'bg-gray-100', text: 'text-gray-600', dot: 'bg-gray-400' },
-  sent: { bg: 'bg-blue-50', text: 'text-blue-600', dot: 'bg-blue-500' },
-  accepted: { bg: 'bg-emerald-50', text: 'text-emerald-600', dot: 'bg-emerald-500' },
-  rejected: { bg: 'bg-red-50', text: 'text-red-600', dot: 'bg-red-500' },
-  expired: { bg: 'bg-amber-50', text: 'text-amber-700', dot: 'bg-amber-500' },
+  sent: { bg: 'bg-indigo-50', text: 'text-[var(--accent)]', dot: 'bg-[var(--accent-mist)]' },
+  accepted: { bg: 'bg-[var(--accent-soft)]', text: 'text-[var(--accent)]', dot: 'bg-[var(--accent)]' },
+  rejected: { bg: 'bg-gray-100', text: 'text-[var(--mist)]', dot: 'bg-gray-400' },
+  expired: { bg: 'bg-gray-100', text: 'text-[var(--faint)]', dot: 'bg-gray-300' },
 };
 
 const listCtlClass = 'h-9 min-h-9 py-0 px-3 text-[13px]';
@@ -143,7 +143,7 @@ function QuotationsPageContent() {
   const projectColorById = useMemo(() => {
     const m = new Map();
     for (const p of projects) {
-      if (p?.id) m.set(String(p.id), p.color || '#6366f1');
+      if (p?.id) m.set(String(p.id), p.color || '#5b6f9a');
     }
     return m;
   }, [projects]);
@@ -335,7 +335,7 @@ function QuotationsPageContent() {
                 accentColor={
                   q.project_color ||
                   projectColorById.get(String(q.project_id)) ||
-                  '#6366f1'
+                  '#5b6f9a'
                 }
                 canWrite={isAdmin}
                 onPreview={() => setPreview(q)}
@@ -385,7 +385,7 @@ function Spinner() {
   );
 }
 
-function QuotationRow({ quotation: q, accentColor = '#6366f1', canWrite, onPreview, onEdit, onClone }) {
+function QuotationRow({ quotation: q, accentColor = '#5b6f9a', canWrite, onPreview, onEdit, onClone }) {
   const s = QUOTE_BADGE[q.status] || QUOTE_BADGE.draft;
   const label = QUOTE_STATUS_LABEL[q.status] || q.status;
   const titleText = q.title || q.project_name || q.quote_number;
