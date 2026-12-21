@@ -13,6 +13,7 @@ import {
 import { api } from '../lib/api';
 import DashboardProjectWidget from '../components/DashboardProjectWidget';
 import DailyTasksCard from '../components/DailyTasksCard';
+import CompanyLogo from '../components/CompanyLogo';
 import LightStage from '../components/LightStage';
 import SchedulePanel from '../components/SchedulePanel';
 import { SCHEDULE_DATA_CHANGED_EVENT } from '../lib/dashboard-sync';
@@ -476,6 +477,7 @@ export default function Dashboard() {
       <section className="stage-night -mx-4 -mt-5 md:-ml-6 md:-mr-10 md:-mt-8">
         <LightStage />
         <div className="grid gap-x-8 gap-y-7 px-5 pb-5 pt-7 md:px-6 md:pb-6 md:pt-8 lg:min-h-[500px] lg:grid-cols-[minmax(230px,3fr)_minmax(0,5fr)_minmax(340px,4fr)]">
+          <CompanyLogo variant="full" size={20} className="sm:hidden" />
           <div className="relative flex min-w-0 flex-col">
             <p aria-hidden className="stage-num absolute right-0 top-1 lg:hidden">
               {dayNum}

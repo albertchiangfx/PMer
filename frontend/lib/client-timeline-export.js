@@ -1,3 +1,4 @@
+import { logoSvg } from './brand-logo';
 import {
   addDays,
   eachDayOfInterval,
@@ -648,8 +649,8 @@ export function buildClientTimelineHtml(project, segments, options = {}) {
       line-height: 1.3;
     }
     .doc-title .brand {
-      color: #4f46e5;
-      letter-spacing: 0.02em;
+      align-self: center;
+      margin-right: 10px;
     }
     .doc-title .sep {
       color: #cbd5e1;
@@ -1026,8 +1027,7 @@ export function buildClientTimelineHtml(project, segments, options = {}) {
   <section class="page-sheet" aria-label="客戶時間軸">
     <div class="page-body">
     <div class="doc-title">
-      <span class="brand">multi.design</span>
-      <span class="sep">·</span>
+      <span class="brand">${logoSvg({ height: 20 })}</span>
       <span class="project-name">${esc(projName)}</span>
       <span class="sep">·</span>
       <span class="client-name">${esc(client)}</span>
@@ -1038,7 +1038,7 @@ export function buildClientTimelineHtml(project, segments, options = {}) {
     </dl>
     ${nodeLegendHtml}
     ${timelineBlock}
-    <p class="footer">multi.design</p>
+    <p class="footer">multi.design studio</p>
     </div>
   </section>
   </div>

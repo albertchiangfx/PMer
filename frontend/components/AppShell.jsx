@@ -280,22 +280,21 @@ function NavPanel({ path, collapsed, onToggle, viewerTitle, viewerRole, viewerIn
       className={`nav-light flex h-full flex-col ${collapsed ? 'w-[68px] items-center px-2' : 'w-[208px] px-2'} py-4 transition-[width] duration-200`}
     >
       <div className={`flex items-center gap-2.5 shrink-0 mb-4 ${collapsed ? 'flex-col' : 'px-1'}`}>
-        <button
-          type="button"
-          onClick={collapsed ? onToggle : undefined}
-          className="h-10 w-10 rounded-lg grid place-items-center shrink-0"
-          aria-label={collapsed ? '展開導覽' : STUDIO_NAME}
-          title={collapsed ? '展開導覽' : STUDIO_NAME}
-          tabIndex={collapsed ? 0 : -1}
-        >
-          <CompanyLogo size={20} />
-        </button>
-        {!collapsed && (
+        {collapsed ? (
+          <button
+            type="button"
+            onClick={onToggle}
+            className="h-10 w-10 rounded-lg grid place-items-center shrink-0 hover:bg-white/60"
+            aria-label="展開導覽"
+            title="展開導覽"
+          >
+            <CompanyLogo size={26} />
+          </button>
+        ) : (
           <>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-[13px] font-semibold leading-tight" title={STUDIO_NAME}>{STUDIO_NAME}</p>
-              <p className="truncate text-[12px] text-[var(--mist)]">專案管理</p>
-            </div>
+            <Link href="/" className="flex h-10 min-w-0 flex-1 items-center rounded-lg px-2" title={STUDIO_NAME} aria-label="回總覽">
+              <CompanyLogo variant="full" size={26} />
+            </Link>
             <button
               type="button"
               onClick={onToggle}

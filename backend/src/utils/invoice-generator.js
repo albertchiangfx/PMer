@@ -1,10 +1,12 @@
 const PDFDocument = require('pdfkit');
+const { LOGO_MARK, LOGO_WORD } = require('../brand-logo');
 
 function generateInvoicePDF(invoice, items, project, client, res) {
   const doc = new PDFDocument({ margin: 50, size: 'A4' });
   doc.pipe(res);
 
   // Header
+  drawLogo(doc, 50, 16, 17);
   doc.fontSize(28).font('Helvetica-Bold').fillColor('#111827').text('INVOICE', 50, 50);
   doc.fontSize(11).font('Helvetica').fillColor('#6b7280');
   doc.text(`Invoice #${invoice.invoice_number}`, 50, 90);
@@ -118,6 +120,12 @@ function generateInvoicePDF(invoice, items, project, client, res) {
     });
 
   doc.end();
+}
+
+/** 向量商標；h 是高度（pt） */
+function drawLogo(doc, x, y, h) {
+  const k = h / 50.5;
+  doc.save().translate(x, y).scale(k).translate(-9.9, -8.7).path(LOGO_MARK + LOGO_WORD).fill('#111111').restore();
 }
 
 function fmtDate(d) {

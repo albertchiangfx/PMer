@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { api } from '../../lib/api';
+import AuthFrame from '../../components/AuthFrame';
 
 export default function SetPasswordPage() {
   return (
@@ -52,11 +53,7 @@ function SetPasswordPageContent() {
   if (!me) return null;
 
   return (
-    <div className="min-h-[100dvh] flex items-center justify-center px-4">
-      <form onSubmit={onSubmit} className="w-full max-w-sm bg-white rounded-2xl border border-gray-100 shadow-apple p-5">
-        <h1 className="text-lg font-bold text-gray-900">變更密碼</h1>
-        <p className="text-xs text-gray-500 mt-1">為了安全，請更新你的密碼。</p>
-
+    <AuthFrame title="變更密碼" note="為了安全，請更新你的密碼。" onSubmit={onSubmit}>
         <label className="block text-xs font-medium text-gray-600 mt-4">目前密碼</label>
         <input
           value={current}
@@ -92,8 +89,7 @@ function SetPasswordPageContent() {
         >
           {busy ? '更新中…' : '更新密碼'}
         </button>
-      </form>
-    </div>
+    </AuthFrame>
   );
 }
 

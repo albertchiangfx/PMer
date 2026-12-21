@@ -68,6 +68,8 @@
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 
   /* legacy aliases (kept so old components still resolve) */
+  /* 商標：亮底黑、暗底白 */
+  --logo: #111;
   --well: rgba(255, 255, 255, 0.75);
   --on-ink: #fff;
   --sheet: var(--glass-fill);
@@ -267,6 +269,7 @@ body {
   overflow: hidden;
   border-bottom-left-radius: var(--r-l);
   color: #fff;
+  --logo: #fff;
   --ink: #ffffff;
   --on-ink: #16213a;
   --ink-soft: rgba(255, 255, 255, 0.88);
@@ -888,4 +891,19 @@ main [class*='border-gray-200'] {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* 登入類表單 */
+.auth-form label {
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+.auth-form input {
+  height: 46px;
+  background-color: #fff;
+  font-size: 15px;
+}
+.auth-form button[type='submit'] {
+  height: 46px;
+  margin-top: 24px;
 }

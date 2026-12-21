@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { api } from '../../lib/api';
+import AuthFrame from '../../components/AuthFrame';
 
 export default function ActivatePage() {
   return (
@@ -46,11 +47,7 @@ function ActivatePageContent() {
   };
 
   return (
-    <div className="min-h-[100dvh] flex items-center justify-center px-4">
-      <form onSubmit={onSubmit} className="w-full max-w-sm bg-white rounded-2xl border border-gray-100 shadow-apple p-5">
-        <h1 className="text-lg font-bold text-gray-900">設定密碼</h1>
-        <p className="text-xs text-gray-500 mt-1">第一次登入請先設定密碼（至少 10 字元）。</p>
-
+    <AuthFrame title="設定密碼" note="第一次登入請先設定密碼（至少 10 字元）。" onSubmit={onSubmit}>
         <label className="block text-xs font-medium text-gray-600 mt-4">新密碼</label>
         <input
           value={p1}
@@ -77,8 +74,7 @@ function ActivatePageContent() {
         >
           {busy ? '設定中…' : '完成設定'}
         </button>
-      </form>
-    </div>
+    </AuthFrame>
   );
 }
 

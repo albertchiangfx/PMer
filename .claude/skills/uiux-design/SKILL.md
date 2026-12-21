@@ -77,6 +77,9 @@ PM-tool adoption rules (why people *don't* use PM tools):
   capped ~34%, lightness 40–60%. Never paste a raw Tailwind 500 hex into a component.
 - One dark surface in the whole site: `.stage-night`, the home hero. It flips the ink tokens to white;
   panels on it use `.glass-night`.
+- Logo: always `components/CompanyLogo.jsx` (vector; `variant="full"` or `"mark"`), black on light and white on dark via `--logo`.
+  Never a bitmap, never inside a box. Paths live in `frontend/lib/brand-logo.js` and `backend/src/brand-logo.js` (keep in sync);
+  static files in `frontend/public/brand/`. Sign-in type pages use `AuthFrame`.
 - Hero = one curved beam of light (`components/LightStage.jsx` + `lib/light-shader.js`, WebGL, no library):
   fog blue → copper → pearl, asymmetric falloff. **Light only: no 3D objects** (glass rings, droplets, bubbles,
   blobs) and no stock "wave" shapes anywhere; the owner called them cheap (2026-12-21).

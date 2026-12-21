@@ -106,8 +106,8 @@ export default function ClientHubPage() {
       <div className="cp-sheet">
         <header className="cp-top">
           <div className="cp-brand">
-            <CompanyLogo size={22} />
-            <div>
+            <CompanyLogo variant="full" size={26} />
+            <div className="ml-2 border-l border-black/20 pl-4">
               <p className="cp-brand-name">{studio?.name || 'multi.design studio'}</p>
               {(studio?.contact_email || STUDIO_EMAIL) && (
                 <p className="cp-brand-mail">{studio?.contact_email || STUDIO_EMAIL}</p>

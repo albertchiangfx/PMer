@@ -8,6 +8,7 @@
  */
 
 const studio = require('../contract-generator/studio-config');
+const { logoSvg } = require('../brand-logo');
 
 function escapeHtml(s) {
   return String(s == null ? '' : s)
@@ -88,7 +89,7 @@ const BASE_CSS = `
       padding-bottom: 12pt;
       margin-bottom: 16pt;
     }
-    .brand .name { font-size: 14pt; }
+    .brand .name { font-size: 10pt; }
     .brand .legal { font-size: 8pt; }
     .brand .meta { font-size: 8pt; margin-top: 8pt; }
     .title-wrap { text-align: left; }
@@ -135,10 +136,10 @@ const BASE_CSS = `
   }
   .brand { min-width: 0; flex: 1; }
   .brand .name {
-    font-size: 15pt;
-    font-weight: 700;
-    letter-spacing: 0.3pt;
-    margin: 0;
+    font-size: 10pt;
+    font-weight: 600;
+    letter-spacing: 0;
+    margin: 12pt 0 0;
     color: #0f172a;
   }
   .brand .legal {
@@ -150,7 +151,7 @@ const BASE_CSS = `
     letter-spacing: 0;
   }
   .brand .meta {
-    margin-top: 10pt;
+    margin-top: 4pt;
     font-size: 8.5pt;
     color: #475569;
     line-height: 1.7;
@@ -479,6 +480,7 @@ function renderQuotation({ quotation, client, project }) {
 <body>
   <header class="hdr">
     <div class="brand">
+      ${logoSvg({ height: '22pt' })}
       ${brandName()}
       <div class="meta">${brandMeta()}</div>
     </div>

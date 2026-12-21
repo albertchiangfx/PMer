@@ -3,8 +3,7 @@
 import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { api } from '../../lib/api';
-import CompanyLogo from '../../components/CompanyLogo';
-import { STUDIO_NAME } from '../../lib/studio-brand';
+import AuthFrame from '../../components/AuthFrame';
 
 export default function LoginPage() {
   return (
@@ -52,25 +51,14 @@ function LoginPageContent() {
   };
 
   return (
-    <div className="min-h-[100dvh] bg-gradient-to-b from-slate-50 to-white flex items-center justify-center px-4 py-10">
-      <form onSubmit={onSubmit} className="w-full max-w-sm bg-white rounded-2xl border border-gray-100 shadow-apple-lg p-6">
-        <div className="flex items-center gap-3 mb-2">
-          <CompanyLogo size={26} className="text-slate-900" />
-          <p className="text-sm font-semibold text-slate-900">{STUDIO_NAME}</p>
-        </div>
-        <h1 className="text-xl font-bold text-gray-900">登入</h1>
-        <p className="text-xs text-gray-500 mt-1 leading-relaxed">
-          請輸入工作室提供的帳號與密碼。
-        </p>
-
+    <AuthFrame title="登入" note="請輸入工作室提供的帳號與密碼。" onSubmit={onSubmit}>
         <label className="block text-xs font-medium text-gray-600 mt-4">帳號</label>
         <input
           value={username}
           onChange={(e) => setUsername(e.target.value)}
           autoComplete="username"
           className="mt-1 w-full h-10 px-3 rounded-lg border border-gray-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-          placeholder="username"
-        />
+                  />
 
         <label className="block text-xs font-medium text-gray-600 mt-3">密碼</label>
         <input
@@ -79,8 +67,7 @@ function LoginPageContent() {
           autoComplete="current-password"
           type="password"
           className="mt-1 w-full h-10 px-3 rounded-lg border border-gray-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-          placeholder="••••••••••"
-        />
+                  />
 
         {err && <p className="text-xs text-red-600 mt-3">{err}</p>}
 
@@ -91,8 +78,7 @@ function LoginPageContent() {
         >
           {busy ? '登入中…' : '登入'}
         </button>
-      </form>
-    </div>
+    </AuthFrame>
   );
 }
 

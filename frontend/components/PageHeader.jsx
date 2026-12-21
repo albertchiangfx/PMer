@@ -1,3 +1,5 @@
+import CompanyLogo from './CompanyLogo';
+
 /**
  * 每一頁共用的頁首：大標題＋數量＋一句說明，右下是這頁唯一的主要按鈕。
  * 只有字和留白，沒有裝飾。
@@ -5,6 +7,7 @@
 export default function PageHeader({ title, count, note, children }) {
   return (
     <header className="pt-2 pb-6 md:pt-6 md:pb-10">
+      <CompanyLogo variant="full" size={18} className="mb-5 sm:hidden" />
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-5">
         <div className="min-w-0">
           <h1 className="page-title flex items-start">

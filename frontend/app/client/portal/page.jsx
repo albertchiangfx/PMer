@@ -88,8 +88,8 @@ export default function ClientPortalPage() {
     <div className="min-h-screen bg-[#e8e4dc] text-slate-900">
       <header className="border-b border-white/50 bg-white/70 backdrop-blur px-4 py-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <CompanyLogo size={24} />
-          <div>
+          <CompanyLogo variant="full" size={24} />
+          <div className="ml-2 border-l border-[var(--line-strong)] pl-4">
             <p className="text-sm font-semibold">{user.client_name || '客戶入口'}</p>
             <p className="text-xs text-slate-500">{user.display_name || user.email}</p>
           </div>

@@ -3,8 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { api } from '../../../lib/api';
-import CompanyLogo from '../../../components/CompanyLogo';
-import { STUDIO_NAME } from '../../../lib/studio-brand';
+import AuthFrame from '../../../components/AuthFrame';
 
 export default function ClientLoginPage() {
   const router = useRouter();
@@ -28,21 +27,9 @@ export default function ClientLoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#e8e4dc] px-4">
-      <form
-        onSubmit={onSubmit}
-        className="w-full max-w-sm rounded-2xl bg-white/90 shadow-lg border border-white/60 p-6 space-y-4"
-      >
-        <div className="flex items-center gap-2">
-          <CompanyLogo size={28} />
-          <div>
-            <p className="text-xs text-slate-500">{STUDIO_NAME}</p>
-            <h1 className="text-lg font-semibold text-slate-900">客戶登入</h1>
-          </div>
-        </div>
-        <p className="text-xs text-slate-500">查看專案進度並留下 feedback。</p>
+    <AuthFrame title="客戶登入" note="查看專案進度並留下意見。" onSubmit={onSubmit}>
         {error ? <p className="text-sm text-rose-600">{error}</p> : null}
-        <label className="block text-xs font-medium text-slate-600">
+        <label className="mt-4 block font-medium">
           Email
           <input
             type="email"
@@ -52,7 +39,7 @@ export default function ClientLoginPage() {
             className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
           />
         </label>
-        <label className="block text-xs font-medium text-slate-600">
+        <label className="mt-4 block font-medium">
           密碼
           <input
             type="password"
@@ -65,11 +52,10 @@ export default function ClientLoginPage() {
         <button
           type="submit"
           disabled={busy}
-          className="w-full rounded-lg bg-slate-900 text-white text-sm font-semibold py-2.5 disabled:opacity-50"
+          className="w-full rounded-lg bg-indigo-600 text-white text-sm font-semibold py-2.5 disabled:opacity-50"
         >
           {busy ? '登入中…' : '登入'}
         </button>
-      </form>
-    </div>
+    </AuthFrame>
   );
 }
