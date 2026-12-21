@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import PageHeader from '../../components/PageHeader';
 import DailyTasksCard from '../../components/DailyTasksCard';
 import {
   pageFrameClass,
@@ -104,17 +105,10 @@ export default function MyTasksPage() {
 
   return (
     <div className={pageFrameClass}>
-      <header className="flex flex-wrap items-end justify-between gap-4 mb-6 md:mb-8">
-        <div>
-          <p className="eyebrow">{viewer ? viewer.name : '任務'}</p>
-          <h1 className="page-title mt-2">任務</h1>
-          <p className="mt-2 text-[14px] text-[var(--mist)]">
-            左邊是自己記的日常待辦；右邊是被排進專案的時段。
-          </p>
-        </div>
+      <PageHeader title="任務" note="自己記的日常待辦，和被排進專案的時段。">
         {isAdmin && members.length > 0 && (
           <label className="flex items-center gap-2 text-[12px] text-[var(--mist)]">
-            <span>成員</span>
+            <span className="shrink-0 whitespace-nowrap">成員</span>
             <select
               value={viewerId}
               onChange={(e) => {
@@ -125,7 +119,7 @@ export default function MyTasksPage() {
                   // ignore
                 }
               }}
-              className="h-9 px-3 text-[13px]"
+              className="h-9 max-w-[200px] truncate px-3 text-[13px]"
             >
               {members.map((m) => (
                 <option key={m.id} value={String(m.id)}>
@@ -135,7 +129,7 @@ export default function MyTasksPage() {
             </select>
           </label>
         )}
-      </header>
+      </PageHeader>
 
       <div className="bento">
         <DailyTasksCard className="col-span-12 lg:col-span-7" memberId={viewerId} projects={projects} />

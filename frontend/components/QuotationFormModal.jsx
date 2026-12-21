@@ -412,13 +412,15 @@ export default function QuotationFormModal({
               </select>
             </div>
             <div>
-              <L>稅率（小數，例 0.05）</L>
+              <L>稅率（%）</L>
               <input
                 type="number"
-                step="0.0001"
+                step="0.1"
                 min="0"
-                value={form.tax_rate}
-                onChange={(e) => setForm((f) => ({ ...f, tax_rate: e.target.value }))}
+                value={form.tax_rate === '' ? '' : Number((Number(form.tax_rate) * 100).toFixed(4))}
+                onChange={(e) =>
+                  setForm((f) => ({ ...f, tax_rate: e.target.value === '' ? '' : Number((Number(e.target.value) / 100).toFixed(6)) }))
+                }
                 className={inp}
               />
             </div>
@@ -426,7 +428,7 @@ export default function QuotationFormModal({
 
           {/* 服務項目庫 */}
           <div className="border border-gray-200 rounded-apple-lg overflow-hidden">
-            <div className="flex items-center justify-between px-4 py-2.5 bg-gray-50 border-b border-gray-200">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 px-4 py-2.5 bg-gray-50 border-b border-gray-200">
               <div className="text-sm font-semibold text-gray-700">勾選服務項目</div>
               <div className="text-xs text-gray-500">
                 共 {services.length} 項可用；勾選後可在下方調整數量／單價
@@ -525,7 +527,7 @@ export default function QuotationFormModal({
                               value={it.section_label}
                               onChange={(e) => updateItem(idx, { section_label: e.target.value })}
                               placeholder="分區"
-                              className="w-full max-w-[10rem] bg-slate-100/90 hover:bg-slate-200/60 focus:bg-white focus:ring-1 focus:ring-indigo-300 border-0 rounded-full px-2.5 py-0.5 text-[12px] text-slate-600 focus:outline-none"
+                              className="w-full max-w-[10rem] bg-slate-100/90 hover:bg-slate-200/60 focus:bg-white focus:ring-1 focus:ring-indigo-300 border-0 rounded px-2.5 py-0.5 text-[12px] text-slate-600 focus:outline-none"
                             />
                             <input
                               value={it.name}
@@ -640,7 +642,7 @@ export default function QuotationFormModal({
           </button>
           <div className="flex-1" />
           <div className="text-right pr-3 hidden sm:block">
-            <div className="text-[12px] text-gray-400">總計</div>
+            <div className="text-[12px] text-[var(--mist)]">總計（{num(form.tax_rate, 0) > 0 ? '含稅' : '未稅'}）</div>
             <div className="text-base font-bold tabular-nums">
               {fmtCurrency(totals.total, form.currency)}
             </div>

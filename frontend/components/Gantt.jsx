@@ -799,7 +799,7 @@ export default function Gantt({
                           <div
                             style={{
                               ...barBg,
-                              borderRadius: 4,
+                              borderRadius: 'var(--r-s)',
                               height: '100%',
                               width: '100%',
                               opacity: isDragging ? 0.4 : 1,
@@ -909,7 +909,7 @@ export default function Gantt({
                             <div
                               style={{
                                 ...barBg,
-                                borderRadius: 4,
+                                borderRadius: 'var(--r-s)',
                                 height: '100%',
                                 boxShadow: ghost.conflict
                                   ? '0 0 0 2px #FF3B30, 0 4px 12px rgba(0,0,0,0.2)'

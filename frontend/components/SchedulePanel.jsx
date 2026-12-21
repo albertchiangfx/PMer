@@ -299,7 +299,7 @@ export default function SchedulePanel({
     <div className={embedded ? 'flex min-w-0 max-w-full flex-col' : 'min-w-0 max-w-full'}>
       <div className={`shrink-0 flex flex-wrap items-center justify-between gap-3 ${tabsMb}`}>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          {title ? <h2 className="text-[17px] font-semibold text-[var(--ink)]">{title}</h2> : null}
+          {title ? <h2 className="section-title mr-2">{title}</h2> : null}
           <div className="seg" role="group" aria-label="看哪一種列">
             {[
               ['studio', '依專案'],

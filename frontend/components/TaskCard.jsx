@@ -7,7 +7,7 @@ export default function TaskCard({ task, onEdit }) {
   const TYPE = { general: '一般', modeling: '建模', animation: '動畫', lighting: '燈光', rendering: '算圖', compositing: '合成', review: '審查' };
 
   return (
-    <div className="glass !rounded-[16px] p-4 transition-all duration-200 group">
+    <div className="glass !rounded-2xl p-4 transition-all duration-200 group">
       <div className="flex items-start justify-between gap-2">
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-1">
@@ -31,7 +31,7 @@ export default function TaskCard({ task, onEdit }) {
           )}
         </div>
         <span
-          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[12px] font-medium shrink-0 ${s.bg} ${s.text}`}
+          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[12px] font-medium shrink-0 ${s.bg} ${s.text}`}
         >
           <span className={`w-1.5 h-1.5 rounded-full ${s.dot}`} />
           {TASK_STATUS_LABEL[task.status] || task.status}

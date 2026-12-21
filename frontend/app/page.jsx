@@ -1,5 +1,6 @@
 'use client';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import useSWR from 'swr';
 import {
   addDays,
@@ -12,10 +13,10 @@ import {
 import { api } from '../lib/api';
 import DashboardProjectWidget from '../components/DashboardProjectWidget';
 import DailyTasksCard from '../components/DailyTasksCard';
+import LightStage from '../components/LightStage';
 import SchedulePanel from '../components/SchedulePanel';
 import { SCHEDULE_DATA_CHANGED_EVENT } from '../lib/dashboard-sync';
 import { useIsMobileLayout } from '../lib/use-mobile-layout';
-import { pageFrameClass, pageFrameHeaderClass } from '../lib/page-layout';
 import { isClosedProjectStatus } from '../lib/utils';
 
 /** 本地曆「今天」YYYY-MM-DD（避免 toISOString() 用 UTC 與台灣等地差一天） */
@@ -463,72 +464,106 @@ export default function Dashboard() {
   const hour = now.getHours();
   const greet = hour < 11 ? '早安' : hour < 18 ? '午安' : '晚安';
 
+  const hasTodayWork =
+    viewerProjectSummaries.length > 0 || personalTasks.some((t) => t.project_id && !t.done_at);
+
   if (loading) return <LoadingScreen />;
 
   return (
-    <div className={pageFrameClass}>
-      <div className="bento">
-        {/* Hero：日期 + 三個數字（彩色玻璃，一頁只有這一張） */}
-        <section className="glass-deep col-span-12 lg:col-span-7 lg:row-span-2 p-5 md:p-7 flex flex-col">
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <p className="eyebrow">{weekdayLabel}</p>
-              <h1 className="mt-3 text-[28px] md:text-[34px] font-semibold leading-tight tracking-[-0.03em]">
-                {greet}{viewer?.name ? `，${viewer.name}` : ''}
-              </h1>
-            </div>
-            <div className="text-right select-none -mt-1" aria-label={`${monthLabel}${dayNum}日`}>
-              <p className="eyebrow">{monthLabel}</p>
-              <p className="display-num text-[64px] md:text-[88px] text-[var(--ink)]">
-                {dayNum}
-              </p>
-            </div>
+    <div className="flex w-full min-w-0 flex-col animate-fade-in">
+      {/* 舞台：一束光、今天的日期；左邊是現況，右邊是浮在上面的日常任務。
+          出血到畫面右上；裡面的文字和下面內容對齊同一條左邊線。 */}
+      <section className="stage-night -mx-4 -mt-5 md:-ml-6 md:-mr-10 md:-mt-8">
+        <LightStage />
+        <div className="grid gap-x-8 gap-y-7 px-5 pb-5 pt-7 md:px-6 md:pb-6 md:pt-8 lg:min-h-[500px] lg:grid-cols-[minmax(230px,3fr)_minmax(0,5fr)_minmax(340px,4fr)]">
+          <div className="relative flex min-w-0 flex-col">
+            <p aria-hidden className="stage-num absolute right-0 top-1 lg:hidden">
+              {dayNum}
+            </p>
+            <p className="text-[13px] font-medium text-[var(--mist)]">
+              {monthLabel}
+              {dayNum}日 {weekdayLabel}
+            </p>
+            <h1 className="mt-3 text-[40px] font-medium leading-[1.08] tracking-[-0.045em] md:text-[52px]">
+              {greet}
+              {viewer?.name ? (
+                <span className="block max-w-[calc(100%-150px)] truncate text-[var(--mist)] lg:max-w-none" title={viewer.name}>
+                  {viewer.name}
+                </span>
+              ) : null}
+            </h1>
+            {isAdmin && members.length > 0 && (
+              <label className="mt-4 flex items-center gap-2 text-[12px] text-[var(--mist)]">
+                <span>以誰的角度看</span>
+                <select
+                  value={viewerId ? String(viewerId) : ''}
+                  onChange={(e) => setViewerId(String(e.target.value))}
+                  className="h-8 max-w-[150px] px-2.5 text-[12px]"
+                >
+                  {members.map((m) => (
+                    <option key={m.id} value={String(m.id)}>
+                      {m.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+
+            <dl className="mt-8 lg:mt-auto lg:pt-8">
+              <Stat
+                label="今天要做"
+                value={
+                  todayCountsLoading
+                    ? '…'
+                    : todayTaskCount +
+                      personalTasks.filter(
+                        (t) => !t.done_at && (!t.due_date || String(t.due_date).slice(0, 10) <= todayYmd)
+                      ).length
+                }
+                href="/tasks"
+              />
+              <Stat label="進行中的案子" value={openProjects.length} href="/projects" />
+              <Stat
+                label={overdueProjects.length ? '過了交件日' : '兩週內交件'}
+                value={overdueProjects.length || dueSoonCount}
+                href="/projects"
+                bad={overdueProjects.length > 0}
+              />
+            </dl>
           </div>
 
-          <dl className="mt-auto pt-8 grid grid-cols-3 gap-4 md:gap-8">
-            <Stat label="今天要做" value={todayCountsLoading ? '…' : todayTaskCount + personalTasks.filter((t) => !t.done_at && (!t.due_date || String(t.due_date).slice(0, 10) <= todayYmd)).length} />
-            <Stat label="進行中的案子" value={openProjects.length} href="/projects" />
-            <Stat
-              label={overdueProjects.length ? '專案已逾期' : '兩週內交件'}
-              href="/projects"
-              value={overdueProjects.length || dueSoonCount}
-              tone={overdueProjects.length ? 'bad' : undefined}
-            />
-          </dl>
+          <p aria-hidden className="stage-num hidden justify-self-center pt-2 lg:block">
+            {dayNum}
+          </p>
 
-          {isAdmin && members.length > 0 && (
-            <label className="mt-6 flex items-center gap-2 text-[12px] text-[var(--mist)]">
-              <span>以誰的角度看</span>
-              <select
-                value={viewerId ? String(viewerId) : ''}
-                onChange={(e) => setViewerId(String(e.target.value))}
-                className="h-8 px-2.5 text-[12px] bg-white/60"
-              >
-                {members.map((m) => (
-                  <option key={m.id} value={String(m.id)}>
-                    {m.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-        </section>
+          <DailyTasksCard
+            surface="glass-night"
+            className="min-w-0"
+            memberId={viewerId}
+            projects={projects}
+            limit={5}
+          />
+        </div>
+      </section>
 
-        {/* 右側：日常任務（跨兩列，與 hero 等高） */}
-        <DailyTasksCard
-          className="col-span-12 lg:col-span-5 lg:row-span-2"
-          memberId={viewerId}
-          projects={projects}
-          limit={6}
-        />
+      <section id="schedule" className="mt-10 scroll-mt-6 md:mt-12">
+        <SchedulePanel title="所有專案時程" embedded lookOnly />
+      </section>
 
-        {/* 全寬：所有案子一條時間軸 */}
-        <section id="schedule" className="col-span-12 scroll-mt-6">
-          <SchedulePanel title="所有專案時程" embedded lookOnly />
-        </section>
+      <HangingSection title={overdueProjects.length ? '逾期與即將交件' : '即將交件'} href="/projects" linkLabel="全部專案">
+        {upcoming.length === 0 && overdueProjects.length === 0 ? (
+          <p className="py-4 text-[15px] text-[var(--mist)]">接下來沒有排定的交件日。</p>
+        ) : (
+          <ul className="row-list">
+            {[...overdueProjects, ...upcoming].map((p) => (
+              <DeadlineRow key={p.id} p={p} todayYmd={todayYmd} />
+            ))}
+          </ul>
+        )}
+      </HangingSection>
 
-        {/* 今天先看（偏寬）＋ 即將交件（窄） */}
-        <div className="glass col-span-12 lg:col-span-7 p-5 md:p-6 self-start">
+      {hasTodayWork ? (
+        <HangingSection title="今天先看這幾件" href="/tasks" linkLabel="全部任務">
           <DashboardProjectWidget
             key={viewerId || 'none'}
             viewerId={viewerId}
@@ -536,58 +571,37 @@ export default function Dashboard() {
             todayAssignments={todayTaskRows}
             personalTasks={personalTasks}
             compact={isMobileLayout}
+            hideTitle
           />
-        </div>
-
-        <section className="glass col-span-12 lg:col-span-5 p-5 md:p-6 self-start">
-          <header className="flex items-baseline justify-between">
-            <h2 className="text-[17px] font-semibold">即將交件</h2>
-            <a href="/projects" className="text-[13px] text-[var(--mist)] hover:text-[var(--ink)]">全部 →</a>
-          </header>
-          {overdueProjects.length > 0 && (
-            <ul className="mt-3 row-list">
-              {overdueProjects.map((p) => (
-                <DeadlineRow key={p.id} p={p} todayYmd={todayYmd} />
-              ))}
-            </ul>
-          )}
-          {upcoming.length === 0 && overdueProjects.length === 0 ? (
-            <p className="mt-6 mb-2 text-[14px] text-[var(--mist)]">接下來沒有排定的交件日。</p>
-          ) : (
-            <ul className="mt-3 row-list">
-              {upcoming.map((p) => (
-                <DeadlineRow key={p.id} p={p} todayYmd={todayYmd} />
-              ))}
-            </ul>
-          )}
-        </section>
-      </div>
+        </HangingSection>
+      ) : null}
     </div>
   );
 }
 
-function Stat({ label, value, href, tone }) {
-  const body = (
-    <>
-      <dt className="text-[12px] md:text-[13px] text-[var(--mist)]">{label}</dt>
-      <dd
-        className="display-num mt-1.5 flex items-baseline gap-2 text-[28px] md:text-[32px] text-[var(--ink)]"
-      >
-        {value}
-        {tone === 'bad' && Number(value) > 0 ? (
-          <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-[12px] font-medium tracking-normal text-[var(--ink-soft)]">
-            要處理
-          </span>
-        ) : null}
-      </dd>
-    </>
+/** 標題掛在左邊窄欄，內容在右邊寬欄，不用卡片框起來。 */
+function HangingSection({ title, href, linkLabel, children }) {
+  return (
+    <section className="mt-14 grid grid-cols-12 gap-x-8 gap-y-3 md:mt-16">
+      <header className="col-span-12 flex items-baseline justify-between lg:col-span-4 lg:flex-col lg:justify-start lg:gap-2">
+        <h2 className="section-title">{title}</h2>
+        <Link href={href} className="text-[13px] text-[var(--mist)] hover:text-[var(--ink)]">
+          {linkLabel} →
+        </Link>
+      </header>
+      <div className="col-span-12 border-t border-[var(--ink)] lg:col-span-8">{children}</div>
+    </section>
   );
-  return href ? (
-    <a href={href} className="block rounded-xl -m-2 p-2 hover:bg-white/40 transition-colors">
-      {body}
-    </a>
-  ) : (
-    <div>{body}</div>
+}
+
+function Stat({ label, value, href, bad }) {
+  return (
+    <div className="border-t border-[var(--line)]">
+      <Link href={href} className="group flex items-baseline justify-between gap-3 py-2.5">
+        <dt className="text-[14px] text-[var(--ink-soft)] group-hover:text-[var(--ink)]">{label}</dt>
+        <dd className={`display-num text-[28px] ${bad ? 'text-[var(--bad)]' : 'text-[var(--ink)]'}`}>{value}</dd>
+      </Link>
+    </div>
   );
 }
 
@@ -598,16 +612,26 @@ function DeadlineRow({ p, todayYmd }) {
   const tone = days < 0 ? 'text-[var(--bad)]' : days <= 7 ? 'text-[var(--accent-ink)]' : 'text-[var(--mist)]';
   const [y, m, d] = end.split('-');
   const sameYear = y === todayYmd.slice(0, 4);
+  const amount = days === 0 ? '今天' : Math.abs(days);
   return (
     <li>
-      <a href={`/projects/${p.id}`} className="flex items-center gap-3 py-3 -mx-2 px-2 rounded-xl row-hover">
-        <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ background: p.color || 'var(--mist)' }} />
+      <Link href={`/projects/${p.id}`} className="group flex items-center gap-4 py-4">
+        <span className="h-2 w-2 rounded-full shrink-0" style={{ background: p.color || 'var(--mist)' }} />
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[14px] font-medium">{p.name}</span>
-          <span className="block truncate text-[12px] text-[var(--mist)]">{p.client_name || '無客戶'} · {sameYear ? '' : `${y}/`}{Number(m)}/{Number(d)}</span>
+          <span className="block truncate text-[17px] font-medium tracking-[-0.02em] underline-offset-4 group-hover:underline" title={p.name}>
+            {p.name}
+          </span>
+          <span className="mt-0.5 block truncate text-[13px] text-[var(--mist)]">
+            {p.client_name || '無客戶'} · {sameYear ? '' : `${y}/`}
+            {Number(m)}/{Number(d)} 交件
+          </span>
         </span>
-        <span className={`text-[12px] font-semibold tabular shrink-0 ${tone}`}>{label}</span>
-      </a>
+        <span className={`flex shrink-0 items-baseline gap-1.5 ${tone}`} aria-label={label}>
+          {days < 0 ? <span className="text-[13px]">逾期</span> : null}
+          <span className="display-num text-[28px]">{amount}</span>
+          {days !== 0 ? <span className="text-[13px]">{days > 0 ? '天後' : '天'}</span> : null}
+        </span>
+      </Link>
     </li>
   );
 }

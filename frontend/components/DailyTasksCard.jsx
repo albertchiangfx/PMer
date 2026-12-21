@@ -49,6 +49,8 @@ export default function DailyTasksCard({
   limit,
   showFooterLink = false,
   className = '',
+  /** 外框：預設白霧玻璃；首頁舞台上用 'glass-night' */
+  surface = 'glass',
 }) {
   const key = memberId ? ['personal-tasks', memberId] : null;
   const { data: tasks = [], mutate, isLoading } = useSWR(key, () =>
@@ -175,16 +177,16 @@ export default function DailyTasksCard({
   }
 
   return (
-    <section className={`glass flex flex-col p-5 md:p-6 ${className}`} aria-label={title}>
+    <section className={`${surface} flex flex-col p-5 md:p-6 ${className}`} aria-label={title}>
       <header className="flex items-baseline justify-between gap-3">
-        <h2 className="text-[17px] font-semibold">{title}</h2>
+        <h2 className="text-[17px] font-medium tracking-[-0.02em]">{title}</h2>
         <span className="text-[13px] text-[var(--mist)] tabular">
           {isLoading ? '…' : `${openCount} 件待做`}
         </span>
       </header>
 
       <form onSubmit={add} className="mt-4">
-        <div className="flex items-center gap-2 rounded-2xl bg-white/75 pl-4 pr-1.5 py-1.5 ring-1 ring-[var(--line)] focus-within:ring-2 focus-within:ring-[var(--accent)]">
+        <div className="flex items-center gap-2 rounded-xl bg-[var(--well)] pl-4 pr-1.5 py-1.5 ring-1 ring-[var(--line)] focus-within:ring-2 focus-within:ring-[var(--accent)]">
           <input
             ref={inputRef}
             value={text}
@@ -277,7 +279,7 @@ function TaskRow({ t, onPatch, onRemove }) {
         onClick={() => onPatch(t, { done: !done })}
         disabled={tmp}
         className={`h-6 w-6 sm:h-5 sm:w-5 shrink-0 rounded-md grid place-items-center ring-1 transition ${
-          done ? 'bg-[var(--ink)] ring-[var(--ink)] text-white' : 'ring-[var(--line-strong)] bg-white/70 hover:ring-[var(--ink)]'
+          done ? 'bg-[var(--ink)] ring-[var(--ink)] text-[var(--on-ink)]' : 'ring-[var(--line-strong)] bg-[var(--well)] hover:ring-[var(--ink)]'
         }`}
         aria-label={done ? `標回未完成：${t.title}` : `完成：${t.title}`}
       >
@@ -289,7 +291,7 @@ function TaskRow({ t, onPatch, onRemove }) {
       </button>
       <div className="min-w-0 flex-1">
         <p
-          className={`truncate text-[14px] ${done ? 'text-[var(--faint)] line-through' : 'text-[var(--ink)]'}`}
+          className={`line-clamp-2 break-words text-[14px] leading-snug ${done ? 'text-[var(--mist)] line-through' : 'text-[var(--ink)]'}`}
           title={t.title}
         >
           {t.title}
@@ -306,7 +308,7 @@ function TaskRow({ t, onPatch, onRemove }) {
         type="button"
         onClick={() => onPatch(t, { urgent: !t.urgent })}
         disabled={tmp || done}
-        className={`h-10 w-10 sm:h-7 sm:w-7 grid place-items-center rounded-lg transition ${
+        className={`h-10 w-9 -mr-2 sm:h-7 sm:w-7 grid place-items-center rounded-lg transition ${
           t.urgent ? 'text-[var(--accent)]' : 'text-[var(--faint)] sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100'
         }`}
         aria-label={t.urgent ? '取消急件' : '標成急件'}
@@ -320,7 +322,7 @@ function TaskRow({ t, onPatch, onRemove }) {
         type="button"
         onClick={() => onRemove(t)}
         disabled={tmp}
-        className="h-10 w-10 sm:h-7 sm:w-7 grid place-items-center rounded-lg text-[var(--faint)] sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 hover:text-[var(--bad)]"
+        className="h-10 w-9 sm:h-7 sm:w-7 grid place-items-center rounded-lg text-[var(--faint)] sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 hover:text-[var(--bad)]"
         aria-label={`刪除：${t.title}`}
         title="刪除"
       >

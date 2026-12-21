@@ -8,7 +8,7 @@ import {
   fmt,
   resolveProjectDisplayStatus,
 } from '../../lib/utils';
-import BackToDashboard from '../../components/BackToDashboard';
+import PageHeader from '../../components/PageHeader';
 import {
   MILESTONE_DATA_CHANGED_EVENT,
   notifyMilestoneDataChanged,
@@ -285,25 +285,9 @@ export default function ProjectsPage() {
   return (
     <div className={pageFrameClass}>
       <div className={pageFrameHeaderClass}>
-      <BackToDashboard className="mb-2 md:mb-4" />
-      <div className="flex items-center justify-between mb-4 md:mb-6 gap-3">
-        <div className="min-w-0">
-          <h1 className="text-xl md:text-3xl font-bold text-gray-900 tracking-tight">專案</h1>
-          <p className="text-gray-400 mt-0.5 md:mt-1 text-xs md:text-sm">
-            {loading && projects.length === 0
-              ? '\u00a0'
-              : filtered.length === projects.length
-                ? `${projects.length} 個專案`
-                : `顯示 ${filtered.length} 個，共 ${projects.length} 個`}
-          </p>
-        </div>
-        <button
-          onClick={openCreate}
-          className="flex items-center gap-2 bg-[var(--ink)] hover:opacity-90 text-white text-sm font-medium px-4 py-2.5 rounded-apple shadow-apple-sm transition-colors"
-        >
-          <span>＋</span> 新增專案
-        </button>
-      </div>
+      <PageHeader title="專案" count={loading && projects.length === 0 ? null : projects.length} note={filtered.length === projects.length ? null : `目前顯示 ${filtered.length} 個`}>
+        <button type="button" onClick={openCreate} className="btn-ink">＋ 新增專案</button>
+      </PageHeader>
 
       {loadError && (
         <div className="mb-6 rounded-apple-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800 flex flex-wrap items-center justify-between gap-3">

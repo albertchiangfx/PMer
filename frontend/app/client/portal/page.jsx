@@ -115,7 +115,7 @@ export default function ClientPortalPage() {
                   key={p.id}
                   type="button"
                   onClick={() => setSelectedId(String(p.id))}
-                  className={`px-3 py-1.5 rounded-full text-sm font-medium border ${
+                  className={`px-3 py-1.5 rounded text-sm font-medium border ${
                     String(p.id) === selectedId
                       ? 'bg-slate-900 text-white border-slate-900'
                       : 'bg-white border-slate-200 text-slate-700'

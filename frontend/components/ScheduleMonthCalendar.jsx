@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import useSWR from 'swr';
 import * as Popover from '@radix-ui/react-popover';
+import { useIsMobileLayout } from '../lib/use-mobile-layout';
 import { ChevronLeft, ChevronRight, Plus, Lock, Users, Trash2 } from 'lucide-react';
 import {
   addMonths,
@@ -90,6 +91,7 @@ export default function ScheduleMonthCalendar({
   showHolidays = false,
 }) {
   const [cursor, setCursor] = useState(() => startOfMonth(new Date()));
+  const isMobile = useIsMobileLayout();
   const [editing, setEditing] = useState(null);
   const [draft, setDraft] = useState({ start: '', end: '' });
   const [busy, setBusy] = useState(false);
@@ -264,10 +266,10 @@ export default function ScheduleMonthCalendar({
               <Plus size={14} strokeWidth={2} /> 新增事項
             </button>
           ) : null}
-          <div className="ml-1 flex items-center rounded-full bg-white/70 p-0.5 shadow-[inset_0_0_0_1px_var(--line)]">
+          <div className="ml-1 flex items-center rounded-lg bg-white/70 p-0.5 shadow-[inset_0_0_0_1px_var(--line)]">
             <button
               type="button"
-              className="grid h-7 w-7 place-items-center rounded-full text-[var(--ink-soft)] hover:bg-white"
+              className="grid h-7 w-7 place-items-center rounded-md text-[var(--ink-soft)] hover:bg-white"
               onClick={() => setCursor((d) => addMonths(d, -1))}
               aria-label="上個月"
             >
@@ -275,14 +277,14 @@ export default function ScheduleMonthCalendar({
             </button>
             <button
               type="button"
-              className="h-7 rounded-full px-2.5 text-[12px] font-medium text-[var(--ink)] hover:bg-white"
+              className="h-7 rounded-md px-2.5 text-[12px] font-medium text-[var(--ink)] hover:bg-white"
               onClick={() => setCursor(startOfMonth(new Date()))}
             >
               今天
             </button>
             <button
               type="button"
-              className="grid h-7 w-7 place-items-center rounded-full text-[var(--ink-soft)] hover:bg-white"
+              className="grid h-7 w-7 place-items-center rounded-md text-[var(--ink-soft)] hover:bg-white"
               onClick={() => setCursor((d) => addMonths(d, 1))}
               aria-label="下個月"
             >
@@ -386,7 +388,7 @@ export default function ScheduleMonthCalendar({
                           marginRight: sg.contR ? 0 : 4,
                           background: tint(c, 26),
                           color: deepen(c),
-                          borderRadius: `${sg.contL ? 0 : 5}px ${sg.contR ? 0 : 5}px ${sg.contR ? 0 : 5}px ${sg.contL ? 0 : 5}px`,
+                          borderRadius: `${sg.contL ? 0 : 'var(--r-s)'} ${sg.contR ? 0 : 'var(--r-s)'} ${sg.contR ? 0 : 'var(--r-s)'} ${sg.contL ? 0 : 'var(--r-s)'}`,
                         }}
                         title={`${ev.title}  ${md(ev.start)} – ${md(ev.end)}`}
                       >
@@ -410,7 +412,7 @@ export default function ScheduleMonthCalendar({
                   return (
                     <div
                       key={`s-${key}`}
-                      className="relative z-[1] flex min-w-0 flex-row flex-wrap content-start gap-1 px-1.5 pb-1.5 pt-1 sm:flex-col sm:flex-nowrap sm:gap-px sm:px-1 sm:pt-0.5"
+                      className="relative z-[1] flex min-w-0 flex-col gap-px px-0.5 pb-1.5 pt-0.5 sm:px-1"
                       style={{ gridColumn: di + 1, gridRow: shownLanes + 2, pointerEvents: 'none' }}
                     >
                       {shown.map((ev) => {
@@ -423,13 +425,13 @@ export default function ScheduleMonthCalendar({
                               e.stopPropagation();
                               clickEvent(ev, key);
                             }}
-                            className={`pointer-events-auto flex h-2 w-2 min-w-0 items-center gap-1.5 rounded-full sm:h-[20px] sm:w-auto sm:rounded-[5px] sm:px-1 text-left text-[12px] leading-none text-[var(--ink)] hover:bg-[var(--paper-2)] ${
+                            className={`pointer-events-auto flex h-[18px] w-full min-w-0 items-center gap-1 rounded sm:h-[20px] sm:w-auto sm:gap-1.5 sm:px-1 text-left text-[11px] sm:text-[12px] leading-none text-[var(--ink)] hover:bg-[var(--paper-2)] ${
                               ev.completed ? 'opacity-55 line-through' : ''
                             }`}
                             title={`${ev.title}${ev.time ? `  ${ev.time}` : ''}`}
                           >
-                            <span className="h-2 w-2 shrink-0 rounded-full sm:h-3 sm:w-[3px]" style={{ background: c }} />
-                            <span className="hidden min-w-0 flex-1 truncate sm:block">{ev.title}</span>
+                            <span className="h-3 w-[2px] shrink-0 rounded-full sm:w-[3px]" style={{ background: c }} />
+                            <span className="min-w-0 flex-1 truncate leading-[1.3]">{ev.title}</span>
                             {ev.time ? (
                               <span className="hidden shrink-0 text-[11px] tabular-nums text-[var(--faint)] lg:inline">{ev.time}</span>
                             ) : null}
@@ -439,7 +441,7 @@ export default function ScheduleMonthCalendar({
                       {more > 0 || (expanded && di === 0) ? (
                         <button
                           type="button"
-                          className="pointer-events-auto self-start rounded-[5px] px-1 text-[11px] font-medium text-[var(--mist)] hover:bg-[var(--paper-2)] hover:text-[var(--ink)]"
+                          className="pointer-events-auto self-start rounded px-1 text-[11px] font-medium text-[var(--mist)] hover:bg-[var(--paper-2)] hover:text-[var(--ink)]"
                           onClick={(e) => {
                             e.stopPropagation();
                             toggleWeek(week.key);
@@ -458,15 +460,15 @@ export default function ScheduleMonthCalendar({
 
         <Popover.Portal>
           <Popover.Content
-            side="right"
-            align="start"
+            side={isMobile ? 'bottom' : 'right'}
+            align={isMobile ? 'center' : 'start'}
             sideOffset={6}
             collisionPadding={12}
             onOpenAutoFocus={(e) => {
               e.preventDefault();
               document.getElementById('cal-reminder-title')?.focus();
             }}
-            className="z-[80] w-[300px] rounded-[16px] border border-white/80 bg-white/95 p-4 shadow-[0_24px_60px_-20px_rgba(22,33,58,0.35)] backdrop-blur-xl"
+            className="z-[80] w-[300px] rounded-2xl border border-white/80 bg-white/95 p-4 shadow-[0_24px_60px_-20px_rgba(22,33,58,0.35)] backdrop-blur-xl"
           >
             {pop ? (
               <form
@@ -604,7 +606,7 @@ export default function ScheduleMonthCalendar({
 
       {editing && !readOnly ? (
         <form
-          className="glass flex flex-wrap items-end gap-3 !rounded-[14px] p-3"
+          className="glass flex flex-wrap items-end gap-3 !rounded-2xl p-3"
           onSubmit={(e) => {
             e.preventDefault();
             void commit(editing, draft.start, draft.end);

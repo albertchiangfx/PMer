@@ -204,7 +204,7 @@ function MobileBottomNav({ path, navItems }) {
       )}
       {open && (
         <div
-          className="fixed left-3 right-3 z-50 sm:hidden rounded-[16px] bg-white/95 p-2 shadow-[var(--shadow-float)]"
+          className="fixed left-3 right-3 z-50 sm:hidden rounded-2xl bg-white/95 p-2 shadow-[var(--shadow-float)]"
           style={{ bottom: 'calc(84px + env(safe-area-inset-bottom, 0px))' }}
           role="menu"
         >
@@ -223,7 +223,7 @@ function MobileBottomNav({ path, navItems }) {
         </div>
       )}
       <nav
-        className="mobile-tabbar fixed left-3 right-3 z-50 sm:hidden rounded-[16px]"
+        className="mobile-tabbar fixed left-3 right-3 z-50 sm:hidden rounded-2xl"
         style={{ bottom: 'calc(10px + env(safe-area-inset-bottom, 0px))' }}
         aria-label="主要導覽"
       >
@@ -277,13 +277,13 @@ function NavPanel({ path, collapsed, onToggle, viewerTitle, viewerRole, viewerIn
   const roleLabel = viewerRole === 'admin' ? '管理者' : viewerRole === 'artist' ? '成員' : viewerRole || '';
   return (
     <aside
-      className={`nav-light flex h-full flex-col ${collapsed ? 'w-[68px] items-center px-2' : 'w-[232px] px-3'} py-4 transition-[width] duration-200`}
+      className={`nav-light flex h-full flex-col ${collapsed ? 'w-[68px] items-center px-2' : 'w-[208px] px-2'} py-4 transition-[width] duration-200`}
     >
       <div className={`flex items-center gap-2.5 shrink-0 mb-4 ${collapsed ? 'flex-col' : 'px-1'}`}>
         <button
           type="button"
           onClick={collapsed ? onToggle : undefined}
-          className="h-10 w-10 rounded-2xl bg-white/80 grid place-items-center shrink-0 shadow-sm"
+          className="h-10 w-10 rounded-lg grid place-items-center shrink-0"
           aria-label={collapsed ? '展開導覽' : STUDIO_NAME}
           title={collapsed ? '展開導覽' : STUDIO_NAME}
           tabIndex={collapsed ? 0 : -1}
@@ -344,7 +344,7 @@ function NavPanel({ path, collapsed, onToggle, viewerTitle, viewerRole, viewerIn
           icon={<IconGear />}
         />
         <div
-          className={`flex items-center gap-2.5 rounded-2xl bg-white/55 p-2 ${collapsed ? 'justify-center' : ''}`}
+          className={`flex items-center gap-2.5 rounded-lg p-2 ${collapsed ? 'justify-center' : ''}`}
           title={viewerTitle}
         >
           <span className="h-8 w-8 rounded-full grid place-items-center text-[12px] font-semibold text-white shrink-0 bg-gradient-to-br from-[#8fa3c4] to-[#33476e]">

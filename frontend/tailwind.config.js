@@ -1,10 +1,12 @@
 /** @type {import('tailwindcss').Config} */
 module.exports = {
-  content: ['./app/**/*.{js,jsx}', './components/**/*.{js,jsx}'],
+  content: ['./app/**/*.{js,jsx}', './components/**/*.{js,jsx}', './lib/**/*.{js,jsx}'],
   theme: {
     extend: {
       fontFamily: {
         sans: [
+          'Geist',
+          '"Noto Sans TC"',
           '-apple-system',
           'BlinkMacSystemFont',
           '"SF Pro Display"',
@@ -20,8 +22,8 @@ module.exports = {
           300: '#a3b0c7',
           400: '#5f6e8a',
           500: '#33415c',
-          600: '#141a26',
-          700: '#0e131c',
+          600: '#1f3a68',
+          700: '#172e55',
           800: '#0a0e15',
           900: '#06090e',
         },
@@ -55,9 +57,17 @@ module.exports = {
         'apple-xl': '0 30px 80px -24px rgba(20,28,45,0.4)',
       },
       borderRadius: {
-        apple: '12px',
-        'apple-lg': '14px',
-        'apple-xl': '16px',
+        // 全站只有三級，見 globals.css 的 --r-s / --r-m / --r-l
+        sm: 'calc(var(--r-s) - 1px)',
+        DEFAULT: 'var(--r-s)',
+        md: 'var(--r-s)',
+        lg: 'var(--r-m)',
+        xl: 'var(--r-m)',
+        '2xl': 'var(--r-l)',
+        '3xl': 'var(--r-l)',
+        apple: 'var(--r-m)',
+        'apple-lg': 'var(--r-l)',
+        'apple-xl': 'var(--r-l)',
       },
       animation: {
         'fade-in': 'fadeIn 0.2s ease-out',

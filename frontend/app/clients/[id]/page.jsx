@@ -602,17 +602,16 @@ export default function ClientDetailPage() {
           <>
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                {isAdmin ? (
-                  <button
-                    type="button"
-                    onClick={() => setEditing(true)}
-                    className="text-xl md:text-2xl font-bold text-slate-900 text-left hover:underline"
-                  >
+                <div className="flex flex-wrap items-center gap-3">
+                  <h1 className="text-[32px] md:text-[44px] font-medium tracking-[-0.04em] leading-[1.1] text-[var(--ink)] break-words">
                     {client.name}
-                  </button>
-                ) : (
-                  <h1 className="text-xl md:text-2xl font-bold text-slate-900">{client.name}</h1>
-                )}
+                  </h1>
+                  {isAdmin ? (
+                    <button type="button" onClick={() => setEditing(true)} className="btn-glass !min-h-[30px] !px-3 !text-[12px]">
+                      編輯
+                    </button>
+                  ) : null}
+                </div>
                 {client.contact_email ? <p className="text-sm text-slate-600 mt-1">{client.contact_email}</p> : null}
                 {client.contact_phone ? <p className="text-sm text-slate-500">{client.contact_phone}</p> : null}
                 {client.address ? <p className="text-xs text-slate-500 mt-1 whitespace-pre-wrap">{client.address}</p> : null}
@@ -690,7 +689,7 @@ export default function ClientDetailPage() {
                       </span>
                       <ProjectStatusPair states={states} />
                       <span
-                        className={`justify-self-end text-[12px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap ${st.bg} ${st.text}`}
+                        className={`justify-self-end text-[12px] font-semibold px-2 py-0.5 rounded whitespace-nowrap ${st.bg} ${st.text}`}
                       >
                         {statusLabel(p.status)}
                       </span>
@@ -725,7 +724,7 @@ export default function ClientDetailPage() {
                       <span className="truncate">{selectedProject.name}</span>
                       <ProjectStatusPair states={states} />
                       <span
-                        className={`shrink-0 text-[12px] font-semibold px-2 py-0.5 rounded-full ${stSel.bg} ${stSel.text}`}
+                        className={`shrink-0 text-[12px] font-semibold px-2 py-0.5 rounded ${stSel.bg} ${stSel.text}`}
                       >
                         {statusLabel(selectedProject.status)}
                       </span>

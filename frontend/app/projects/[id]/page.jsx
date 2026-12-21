@@ -543,7 +543,7 @@ export default function ProjectDetailPage() {
               {project.end_date ? ` · ${String(project.end_date).slice(0, 10).replace(/-/g, '/')} 交件` : ''}
             </p>
             <div className="mt-2 flex flex-wrap items-center gap-3">
-              <h1 className="text-[22px] font-semibold text-[var(--ink)] leading-snug break-words">
+              <h1 className="text-[32px] md:text-[44px] font-medium tracking-[-0.04em] text-[var(--ink)] leading-[1.1] break-words">
                 {project.name}
               </h1>
               <button type="button" onClick={openEditProject} className="btn-glass !min-h-[30px] !px-3 !text-[12px]">
@@ -576,7 +576,7 @@ export default function ProjectDetailPage() {
       {visibleTab === 'client' && (
         <div
           id="client-hub"
-          className="surface rounded-2xl md:rounded-[16px] p-3.5 md:p-6 shadow-apple-sm scroll-mt-24 space-y-6"
+          className="surface rounded-2xl md:rounded-2xl p-3.5 md:p-6 shadow-apple-sm scroll-mt-24 space-y-6"
         >
           <ClientSchedulePanel projectId={id} project={project} />
           <ClientHubPanel
@@ -592,7 +592,7 @@ export default function ProjectDetailPage() {
       {visibleTab === 'plan' && (
         <div
           id="milestones"
-          className="surface rounded-2xl md:rounded-[16px] p-3.5 md:p-6 shadow-apple-sm scroll-mt-24 relative z-[5] isolate flex flex-col flex-1 min-h-0 overflow-hidden"
+          className="surface rounded-2xl md:rounded-2xl p-3.5 md:p-6 shadow-apple-sm scroll-mt-24 relative z-[5] isolate flex flex-col flex-1 min-h-0 overflow-hidden"
           style={{ pointerEvents: 'auto' }}
         >
           <div className="shrink-0 flex flex-wrap items-start justify-between gap-3 mb-4">

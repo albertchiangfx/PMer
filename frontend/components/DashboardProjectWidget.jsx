@@ -51,6 +51,7 @@ export default function DashboardProjectWidget({
   compact = false,
   /** 桌面 Dashboard：區塊填滿中間捲動區，僅任務列表內捲動 */
   inFrame = false,
+  hideTitle = false,
 }) {
   const projectIds = useMemo(() => projects.map((p) => p.id).filter(Boolean), [projects]);
 
@@ -132,7 +133,7 @@ export default function DashboardProjectWidget({
       ? 'flex flex-col flex-1 h-full min-h-[var(--dashboard-tasks-min-height,300px)] overflow-hidden'
       : '';
 
-  const sectionTitle = (
+  const sectionTitle = hideTitle ? null : (
     <div className="pb-3 flex flex-wrap items-baseline justify-between gap-2 md:gap-3">
       <h2 className="text-[17px] font-semibold">今天先看這幾件</h2>
       {viewerId ? (

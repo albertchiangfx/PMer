@@ -47,7 +47,7 @@ const ROW_MONTH_H = 22;
 const ROW_DATE_H = 36;
 const ROW_PROJECT_H = 30;
 const ROW_MS_ROW_H = 28;
-const MS_BAR_RADIUS = 4;
+const MS_BAR_RADIUS = 'var(--r-s)';
 const PINNED_Z = 100;
 const WEEKDAYS_ZH = ['日', '一', '二', '三', '四', '五', '六'];
 
@@ -111,7 +111,7 @@ function barLayoutInChart(start, end, dateToX, dayW, chartW) {
 function barBorderRadius(roundLeft, roundRight, r = MS_BAR_RADIUS) {
   const tl = roundLeft ? r : 0;
   const tr = roundRight ? r : 0;
-  return `${tl}px ${tr}px ${tr}px ${tl}px`;
+  return `${tl} ${tr} ${tr} ${tl}`;
 }
 
 /** API DATE / ISO → YYYY-MM-DD */
@@ -1469,7 +1469,7 @@ export default function ProjectMilestoneTimeline({
       className={
         compactChrome
           ? 'bg-white overflow-hidden h-full min-h-0 flex flex-col'
-          : 'surface overflow-hidden rounded-[18px] border border-white/60 h-full min-h-0 flex flex-col'
+          : 'surface overflow-hidden rounded-2xl border border-white/60 h-full min-h-0 flex flex-col'
       }
     >
       <div

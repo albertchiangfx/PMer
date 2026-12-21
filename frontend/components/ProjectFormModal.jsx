@@ -37,6 +37,7 @@ export function projectToForm(p) {
     ...defaultProjectForm(),
     ...p,
     goal: p.goal || '',
+    description: p.description || '',
     budget: p.budget || '',
     client_id: p.client_id || '',
     start_date: p.start_date ? String(p.start_date).slice(0, 10) : '',

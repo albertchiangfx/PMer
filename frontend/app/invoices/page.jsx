@@ -3,7 +3,7 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import Link from 'next/link';
 import { api } from '../../lib/api';
 import { fmt, fmtCurrency } from '../../lib/utils';
-import BackToDashboard from '../../components/BackToDashboard';
+import PageHeader, { StatStrip } from '../../components/PageHeader';
 import { matchSearchHaystack } from '../../lib/search-match';
 import InvoiceFormModal from '../../components/InvoiceFormModal';
 import {
@@ -130,29 +130,17 @@ export default function InvoicesPage() {
   return (
     <div className={pageFrameClass}>
       <div className={pageFrameHeaderClass}>
-        <BackToDashboard className="mb-2 md:mb-4" />
-        <div className="flex items-center justify-between mb-4">
-          <div>
-            <h1 className="text-xl md:text-3xl font-bold text-gray-900 tracking-tight">全部發票</h1>
-            <p className="text-gray-400 mt-1 text-xs md:text-sm">
-              共 {invoices.length} 份。發票請在客戶詳情處理；這頁只查全部。
-            </p>
-          </div>
-          {isAdmin ? (
-            <button
-              onClick={() => setModal('create')}
-              className="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-4 py-2.5 rounded-apple shadow-apple-sm transition-colors"
-            >
-              ＋ 新發票
-            </button>
-          ) : null}
-        </div>
+        <PageHeader title="發票" count={invoices.length} note="平常在客戶頁裡處理發票，這裡是全部的總表。">
+        {isAdmin ? <button type="button" onClick={() => setModal('create')} className="btn-ink">＋ 新發票</button> : null}
+      </PageHeader>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 md:gap-4 mb-4">
-          <Card label="發票總額" value={fmtCurrency(summary.total, 'TWD')} />
-          <Card label="已收款" value={fmtCurrency(summary.paid, 'TWD')} />
-          <Card label="待收款" value={fmtCurrency(summary.pending, 'TWD')} />
-        </div>
+        <StatStrip
+          items={[
+            { label: '發票總額', value: fmtCurrency(summary.total, 'TWD') },
+            { label: '已收款', value: fmtCurrency(summary.paid, 'TWD') },
+            { label: '待收款', value: fmtCurrency(summary.pending, 'TWD') },
+          ]}
+        />
 
         <div className="flex flex-wrap gap-2 mb-3">
           <input
@@ -293,7 +281,7 @@ export default function InvoicesPage() {
                       </td>
                       <td className="px-4 py-3.5">
                         <span
-                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[12px] font-medium ${s.bg} ${s.text}`}
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[12px] font-medium ${s.bg} ${s.text}`}
                         >
                           <span className={`w-1.5 h-1.5 rounded-full ${s.dot}`} />
                           {invoiceStatusLabel(inv.status)}
@@ -330,15 +318,6 @@ export default function InvoicesPage() {
         onSubmit={save}
         onDelete={modal && modal !== 'create' ? () => del(modal) : undefined}
       />
-    </div>
-  );
-}
-
-function Card({ label, value, valueClass = 'text-[var(--ink)]' }) {
-  return (
-    <div className="glass p-4 md:p-6">
-      <p className="text-[13px] text-[var(--mist)]">{label}</p>
-      <p className={`display-num text-[17px] md:text-[24px] mt-2 truncate ${valueClass}`}>{value}</p>
     </div>
   );
 }

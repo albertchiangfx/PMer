@@ -15,7 +15,13 @@ export function fmtRelative(date) {
 export function fmtCurrency(amount, currency = 'TWD') {
   if (amount == null) return '—';
   const locale = currency === 'TWD' ? 'zh-TW' : 'en-US';
-  return new Intl.NumberFormat(locale, { style: 'currency', currency }).format(amount);
+  // 整數金額不顯示 .00，數字比較好讀
+  const whole = Number.isInteger(Number(amount));
+  return new Intl.NumberFormat(locale, {
+    style: 'currency',
+    currency,
+    ...(whole ? { minimumFractionDigits: 0, maximumFractionDigits: 0 } : {}),
+  }).format(amount);
 }
 
 export function daysBetween(start, end) {

@@ -1,5 +1,6 @@
 'use client';
 
+import PageHeader from '../../components/PageHeader';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { cardClass, pageFrameClass, pageFrameScrollClass } from '../../lib/page-layout';
@@ -126,13 +127,8 @@ export default function SettingsPage() {
 
   return (
     <div className={pageFrameClass}>
+      <PageHeader title="設定" />
       <div className={pageFrameScrollClass}>
-        <div className={`${cardClass} max-w-3xl mb-4 w-full`}>
-          <h1 className="text-xl md:text-2xl font-bold text-gray-900 tracking-tight">設定</h1>
-          <p className="text-gray-400 text-xs md:text-sm mt-2">
-            系統相關設定。點下方項目進入細項管理。
-          </p>
-        </div>
 
         <div className={`${cardClass} max-w-3xl mb-4 w-full`}>
           <h2 className="text-base md:text-lg font-semibold text-gray-900">帳號</h2>
@@ -285,9 +281,9 @@ export default function SettingsPage() {
                         </td>
                         <td className="py-2 pr-4 text-xs">
                           {disabled ? (
-                            <span className="px-2 py-1 rounded-full bg-gray-100 text-gray-600">已停用</span>
+                            <span className="px-2 py-1 rounded bg-gray-100 text-gray-600">已停用</span>
                           ) : (
-                            <span className="px-2 py-1 rounded-full bg-emerald-50 text-emerald-700">啟用中</span>
+                            <span className="px-2 py-1 rounded bg-emerald-50 text-emerald-700">啟用中</span>
                           )}
                         </td>
                         <td className="py-2 pr-0">

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { api } from '../../../lib/api';
 import { fmtCurrency } from '../../../lib/utils';
-import BackToDashboard from '../../../components/BackToDashboard';
+import PageHeader from '../../../components/PageHeader';
 import {
   cardClass,
   pageFrameClass,
@@ -131,29 +131,15 @@ export default function ServiceCatalogPage() {
 
   return (
     <div className={pageFrameClass}>
+      <PageHeader title="服務項目庫" count={services.length} note="出報價單時可以勾選，直接帶入預設單價。">
+        <Link href="/settings" className="btn-ghost">
+          ← 設定
+        </Link>
+        <button type="button" onClick={startCreate} className="btn-ink">
+          ＋ 新增項目
+        </button>
+      </PageHeader>
       <div className={pageFrameHeaderClass}>
-        <BackToDashboard className="mb-2 md:mb-4" />
-        <div className="flex items-center justify-between mb-3">
-          <div>
-            <div className="text-xs text-gray-400">
-              <Link href="/settings" className="hover:text-indigo-600">
-                設定
-              </Link>{' '}
-              ／ 服務項目庫
-            </div>
-            <h1 className="text-xl md:text-3xl font-bold text-gray-900 tracking-tight">服務項目庫</h1>
-            <p className="text-gray-400 mt-1 text-xs md:text-sm">
-              共 {services.length} 項；出報價單時可勾選並沿用預設單價。
-            </p>
-          </div>
-          <button
-            onClick={startCreate}
-            className="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-4 py-2.5 rounded-apple shadow-apple-sm"
-          >
-            ＋ 新增項目
-          </button>
-        </div>
-
         <div className="flex flex-wrap gap-2 mb-3">
           <input
             value={filter}
@@ -305,7 +291,7 @@ export default function ServiceCatalogPage() {
                             {s.name}
                           </span>
                           {!s.is_active ? (
-                            <span className="text-[12px] px-1.5 py-0.5 rounded-full bg-gray-100 text-gray-500">
+                            <span className="text-[12px] px-1.5 py-0.5 rounded bg-gray-100 text-gray-500">
                               停用
                             </span>
                           ) : null}

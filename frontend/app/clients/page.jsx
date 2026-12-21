@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { api } from '../../lib/api';
 import { summarizeClientAlerts } from '../../lib/client-financial';
 import { matchSearchHaystack } from '../../lib/search-match';
-import BackToDashboard from '../../components/BackToDashboard';
+import PageHeader from '../../components/PageHeader';
 import ModalPortal from '../../components/ModalPortal';
 import { useModalEscape } from '../../lib/use-modal-escape';
 import {
@@ -142,11 +142,7 @@ export default function ClientsPage() {
   if (!loading && !isAdmin) {
     return (
       <div className={pageFrameClass}>
-        <div className={pageFrameHeaderClass}>
-          <BackToDashboard className="mb-2 md:mb-4" />
-          <h1 className="text-xl md:text-3xl font-bold text-gray-900 tracking-tight">客戶</h1>
-          <p className="mt-3 text-sm text-[var(--ink-soft)]">這頁只有管理員看得到。</p>
-        </div>
+        <PageHeader title="客戶" note="這頁只有管理者看得到。" />
       </div>
     );
   }
@@ -154,27 +150,9 @@ export default function ClientsPage() {
   return (
     <div className={pageFrameClass}>
       <div className={pageFrameHeaderClass}>
-      <BackToDashboard className="mb-2 md:mb-4" />
-
-      <div className="flex items-center justify-between gap-3 mb-4 md:mb-6">
-        <div>
-          <h1 className="text-xl md:text-3xl font-bold text-gray-900 tracking-tight">客戶</h1>
-          <p className="text-gray-400 mt-0.5 text-xs md:text-sm">
-            {loading && clients.length === 0
-              ? '\u00a0'
-              : `${clients.length} 位客戶 · 待簽約／待收款一目了然`}
-          </p>
-        </div>
-        {isAdmin ? (
-          <button
-            type="button"
-            onClick={openCreate}
-            className="shrink-0 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-3 py-2 md:px-4 md:py-2.5 rounded-xl shadow-apple-sm"
-          >
-            ＋ 新增
-          </button>
-        ) : null}
-      </div>
+      <PageHeader title="客戶" count={loading && clients.length === 0 ? null : clients.length}>
+        {isAdmin ? <button type="button" onClick={openCreate} className="btn-ink">＋ 新增客戶</button> : null}
+      </PageHeader>
 
       <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2 mb-2 md:mb-6">
         <input

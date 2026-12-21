@@ -2,12 +2,12 @@
 
 /* 注意：AppShell 的 <main> 已經提供 md:px-8 md:py-6 padding，
    所以這裡不再重複加大內距，避免內容被擠到下方被切掉。 */
-const pageShellPad = 'px-1 py-2 md:p-0 max-w-7xl mx-auto w-full animate-fade-in';
+const pageShellPad = 'px-1 py-2 md:p-0 max-w-[1680px] w-full animate-fade-in';
 
 /**
  * 內容寬度固定，頁面跟著內容長，不鎖在視窗高度裡。
  */
-export const pageFrameClass = `${pageShellPad} flex flex-col min-w-0 max-sm:overflow-y-auto`;
+export const pageFrameClass = `${pageShellPad} flex flex-col min-w-0`;
 
 export const pageFrameHeaderClass = 'shrink-0';
 
@@ -35,7 +35,7 @@ export const pageScrollListClass = pageFrameScrollClass;
 
 export const pageShellClassNoMax = 'px-1 py-2 md:p-8 w-full animate-fade-in';
 
-export const surfaceSectionClass = 'surface rounded-xl md:rounded-[22px]';
+export const surfaceSectionClass = 'surface rounded-xl md:rounded-2xl';
 
 export const surfacePadClass = 'p-3 md:p-6';
 

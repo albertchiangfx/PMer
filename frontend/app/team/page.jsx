@@ -2,7 +2,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { api } from '../../lib/api';
 import TeamMemberCard from '../../components/TeamMemberCard';
-import BackToDashboard from '../../components/BackToDashboard';
+import PageHeader from '../../components/PageHeader';
 import ModalPortal from '../../components/ModalPortal';
 import { useModalEscape } from '../../lib/use-modal-escape';
 import {
@@ -129,23 +129,9 @@ export default function TeamPage() {
   return (
     <div className={pageFrameClass}>
       <div className={pageFrameHeaderClass}>
-      <BackToDashboard className="mb-2 md:mb-4" />
-      <div className="flex items-center justify-between mb-4 md:mb-6 gap-3">
-        <div className="min-w-0">
-          <h1 className="text-xl md:text-3xl font-bold text-gray-900 tracking-tight">團隊成員</h1>
-          <p className="text-gray-400 mt-1 text-sm">
-            {loading ? '\u00a0' : `${members.filter((m) => m.status === 'active').length} 位活躍成員`}
-          </p>
-        </div>
-        {isAdmin ? (
-          <button
-            onClick={openCreate}
-            className="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-4 py-2.5 rounded-apple shadow-apple-sm transition-colors"
-          >
-            + 新增成員
-          </button>
-        ) : null}
-      </div>
+      <PageHeader title="成員" count={loading ? null : members.filter((m) => m.status === 'active').length}>
+        {isAdmin ? <button type="button" onClick={openCreate} className="btn-ink">＋ 新增成員</button> : null}
+      </PageHeader>
       </div>
 
       <div className={pageFrameScrollClass}>

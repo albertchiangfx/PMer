@@ -46,23 +46,30 @@
   --glass-edge: rgba(255, 255, 255, 0.7);
   --glass-blur: blur(28px) saturate(140%);
   --shadow-glass:
-    inset 0 1px 0 rgba(255, 255, 255, 0.85),
-    0 1px 2px rgba(20, 28, 45, 0.04),
-    0 18px 48px -20px rgba(20, 30, 55, 0.22);
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 1px 1px rgba(20, 28, 45, 0.03),
+    0 20px 40px -32px rgba(20, 30, 55, 0.35);
   --shadow-float:
     inset 0 1px 0 rgba(255, 255, 255, 0.9),
     0 24px 60px -18px rgba(20, 30, 55, 0.3);
 
-  --radius-card: 16px;
-  --radius-control: 10px;
-  --radius-pill: 999px;
-  --curve-1: 10px;
-  --curve-2: 16px;
-  --radius-panel: 16px;
+  /* 圓角只有三級。數字是「看起來的大小」：不支援 corner-shape 的瀏覽器用小一點的正圓弧，
+     支援的用曲率連續的 squircle（同樣的視覺大小，半徑數字要給大一點，見下方 @supports） */
+  --r-s: 4px;
+  --r-m: 6px;
+  --r-l: 10px;
+  --radius-card: var(--r-l);
+  --radius-control: var(--r-m);
+  --radius-pill: var(--r-s);
+  --curve-1: var(--r-m);
+  --curve-2: var(--r-l);
+  --radius-panel: var(--r-l);
 
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 
   /* legacy aliases (kept so old components still resolve) */
+  --well: rgba(255, 255, 255, 0.75);
+  --on-ink: #fff;
   --sheet: var(--glass-fill);
   --panel-edge: var(--glass-edge);
   --panel-fill: var(--glass-fill);
@@ -86,6 +93,22 @@
 * {
   box-sizing: border-box;
 }
+/* 直線慢慢彎進角裡，不是直線突然接上一段圓弧 → 俐落但不硬 */
+@supports (corner-shape: squircle) {
+  :root {
+    --r-s: 7px;
+    --r-m: 11px;
+    --r-l: 18px;
+  }
+  *,
+  ::before,
+  ::after {
+    corner-shape: squircle;
+  }
+  .rounded-full {
+    corner-shape: round;
+  }
+}
 
 html {
   -webkit-font-smoothing: antialiased;
@@ -99,7 +122,7 @@ body {
 }
 
 body {
-  font-family: 'Outfit', 'Noto Sans TC', 'Helvetica Neue', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji';
+  font-family: 'Geist', 'Noto Sans TC', 'Helvetica Neue', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji';
   background: var(--paper);
   color: var(--ink);
   font-feature-settings: 'lnum' 1;
@@ -121,7 +144,7 @@ body {
   pointer-events: none;
   background:
     radial-gradient(60vmax 22vmax at 18% 8%, rgba(var(--mesh-bloom), 0.95), transparent 70%),
-    linear-gradient(118deg, transparent 28%, rgba(255, 255, 255, 0.9) 41%, rgba(255, 255, 255, 0) 55%),
+    linear-gradient(118deg, transparent 28%, rgba(255, 255, 255, 0.45) 41%, rgba(255, 255, 255, 0) 55%),
     radial-gradient(44vmax 30vmax at 92% 10%, rgba(201, 205, 224, 0.75), transparent 70%),
     radial-gradient(34vmax 26vmax at 70% 30%, rgba(var(--mesh-steel), 0.22), transparent 70%),
     radial-gradient(36vmax 26vmax at 70% 64%, rgba(var(--mesh-ice), 0.75), transparent 70%),
@@ -165,6 +188,7 @@ body {
 ::-webkit-scrollbar-thumb {
   background: rgba(22, 33, 58, 0.16);
   border-radius: 999px;
+  corner-shape: round;
   border: 2px solid transparent;
   background-clip: padding-box;
 }
@@ -206,66 +230,110 @@ body {
   -webkit-backdrop-filter: var(--glass-blur);
   box-shadow: var(--shadow-glass);
 }
-/* 深海軍霧面：首頁 hero 專用（一頁最多一張）。裡面的 token 反白。 */
-.glass-deep {
-  position: relative;
-  overflow: hidden;
-  isolation: isolate;
-  border-radius: var(--radius-card);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  /* 夜色 → 霧紫灰 → 一道暖銅光弧 → 珍珠白：多層疊出來的光，不是一條漸層 */
-  background:
-    radial-gradient(70% 55% at 100% 108%, rgba(244, 238, 232, 0.85) 0%, rgba(244, 238, 232, 0) 55%),
-    radial-gradient(60% 50% at 88% 96%, rgba(196, 140, 104, 0.45), transparent 70%),
-    radial-gradient(80% 90% at -6% 24%, rgba(120, 128, 168, 0.7), transparent 62%),
-    radial-gradient(60% 70% at 70% 10%, rgba(10, 16, 34, 0.85), transparent 70%),
-    conic-gradient(from 215deg at 72% 78%, #1b2745, #222d4d 25%, #4a4f6e 45%, #1b2745 70%, #1b2745);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.16),
-    0 30px 60px -28px rgba(10, 13, 24, 0.6);
-  color: #fff;
-  --ink: #ffffff;
-  --ink-soft: rgba(255, 255, 255, 0.86);
-  --mist: rgba(255, 255, 255, 0.7);
-  --faint: rgba(255, 255, 255, 0.5);
-  --line: rgba(255, 255, 255, 0.16);
-  --bad: #ffb4a8;
-}
-.glass-deep::before {
-  content: '';
-  position: absolute;
-  z-index: 0;
-  left: 10%;
-  top: 40%;
-  width: 130%;
-  height: 90%;
-  pointer-events: none;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(240, 236, 232, 0.22), rgba(240, 236, 232, 0) 70%);
-  transform: rotate(-22deg);
-  filter: blur(18px);
-}
-.glass-deep::after {
-  content: '';
+/* =========================================================================
+   Stage：首頁的光（components/LightStage.jsx）
+   ========================================================================= */
+.light-stage {
   position: absolute;
   inset: 0;
+  z-index: -1;
   pointer-events: none;
-  opacity: 0.35;
-  mix-blend-mode: soft-light;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
 }
-.glass-deep > * {
+.light-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 0.7s var(--ease);
+}
+/* 今天的日期：真正的文字，往下漸淡，像沉進光裡 */
+.stage-num {
+  font-size: clamp(112px, 21vw, 340px);
+  font-weight: 400;
+  letter-spacing: -0.05em;
+  line-height: 0.74;
+  padding: 0.04em 0.08em 0.06em 0;
+  background: linear-gradient(180deg, #fff 30%, rgba(255, 255, 255, 0.62) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* 首頁舞台：出血到畫面右上，左下留一個角。一個站只有這一塊深色。 */
+.stage-night {
   position: relative;
-  z-index: 1;
+  isolation: isolate;
+  overflow: hidden;
+  border-bottom-left-radius: var(--r-l);
+  color: #fff;
+  --ink: #ffffff;
+  --on-ink: #16213a;
+  --ink-soft: rgba(255, 255, 255, 0.88);
+  --mist: rgba(255, 255, 255, 0.72);
+  --faint: rgba(255, 255, 255, 0.52);
+  --line: rgba(255, 255, 255, 0.18);
+  --line-strong: rgba(255, 255, 255, 0.38);
+  --paper-2: rgba(255, 255, 255, 0.1);
+  --well: rgba(255, 255, 255, 0.1);
+  --accent: #dbe5fb;
+  --accent-ink: #dbe5fb;
+  --accent-soft: rgba(219, 229, 251, 0.16);
+  --warn: #ffd0b8;
+  --warn-soft: rgba(255, 208, 184, 0.16);
+  --bad: #ffb9ac;
+  --bad-soft: rgba(255, 185, 172, 0.16);
+  /* 沒有 WebGL 時看到的樣子，也是載入前的底 */
+  background:
+    radial-gradient(58% 62% at 82% 112%, rgba(248, 234, 226, 0.95), rgba(222, 176, 148, 0.7) 34%, rgba(130, 84, 72, 0.4) 62%, transparent 88%),
+    radial-gradient(42% 90% at 4% 34%, rgba(62, 74, 116, 0.75), transparent 72%),
+    #0c1226;
 }
-.glass-deep select {
-  background-color: rgba(255, 255, 255, 0.12) !important;
-  border-color: rgba(255, 255, 255, 0.24) !important;
+.glass-night {
+  background: linear-gradient(rgba(16, 23, 46, 0.4), rgba(16, 23, 46, 0.66));
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: var(--r-l);
+  backdrop-filter: blur(26px) saturate(130%);
+  -webkit-backdrop-filter: blur(26px) saturate(130%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass-night {
+    background: rgba(18, 27, 54, 0.9);
+  }
+}
+.stage-night select {
+  background-color: rgba(255, 255, 255, 0.1) !important;
+  border-color: rgba(255, 255, 255, 0.22) !important;
   color: #fff;
 }
-.glass-deep select option {
+.stage-night select option {
   color: #141a26;
 }
+.stage-night .seg {
+  background: rgba(255, 255, 255, 0.08);
+}
+.stage-night .seg > [aria-pressed='true'] {
+  background: rgba(255, 255, 255, 0.2);
+  color: #fff;
+  box-shadow: none;
+}
+.stage-night .btn-ink {
+  background: #fff;
+  color: #16213a;
+  box-shadow: none;
+}
+.stage-night .chip {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: transparent;
+}
+.stage-night .row-hover:hover {
+  background: rgba(255, 255, 255, 0.07);
+}
+.stage-night input::placeholder {
+  color: rgba(255, 255, 255, 0.62);
+}
+
 .glass-raised {
   background: var(--glass-fill-strong);
   border: 1px solid var(--glass-edge);
@@ -288,8 +356,7 @@ body {
   .glass,
   .surface,
   .glass-strong,
-  .glass-tint,
-  .studio-rail {
+  .glass-tint {
     background: rgba(255, 255, 255, 0.94);
   }
 }
@@ -297,7 +364,7 @@ body {
 /* 純實心底：玻璃裡面的內層區塊，不要玻璃疊玻璃 */
 .surface-solid {
   background: rgba(255, 255, 255, 0.72);
-  border-radius: 16px;
+  border-radius: var(--r-l);
 }
 
 /* =========================================================================
@@ -313,21 +380,27 @@ h3 {
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.045em;
   line-height: 0.92;
-  font-weight: 600;
+  font-weight: 500;
 }
 .page-title {
-  font-size: 32px;
-  font-weight: 600;
+  font-size: clamp(36px, 4.4vw, 60px);
+  font-weight: 500;
+  letter-spacing: -0.045em;
+  line-height: 1;
+}
+.section-title {
+  font-size: 24px;
+  font-weight: 500;
   letter-spacing: -0.03em;
-  line-height: 1.1;
+  line-height: 1.2;
 }
 .eyebrow,
 .v2-eyebrow {
   display: block;
-  font-size: 11px;
-  letter-spacing: 0.08em;
+  font-size: 13px;
+  letter-spacing: 0;
   color: var(--mist);
-  font-weight: 600;
+  font-weight: 500;
 }
 .v2-meta {
   font-variant-numeric: tabular-nums;
@@ -426,7 +499,7 @@ h3 {
 .seg > a {
   min-height: 32px;
   padding: 0 14px;
-  border-radius: 8px;
+  border-radius: calc(var(--r-m) - 2px);
   font-size: 13px;
   font-weight: 500;
   color: var(--mist);
@@ -461,6 +534,7 @@ h3 {
   width: 6px;
   height: 6px;
   border-radius: 999px;
+  corner-shape: round;
   background: currentColor;
 }
 .v2-chip.accent,
@@ -530,7 +604,7 @@ input[type='checkbox'] {
   width: 18px;
   height: 18px;
   flex-shrink: 0;
-  border-radius: 6px;
+  border-radius: var(--r-s);
   border: 1.5px solid var(--line-strong);
   background: rgba(255, 255, 255, 0.8) center / 12px no-repeat;
   cursor: pointer;
@@ -560,6 +634,9 @@ select {
   background-position: right 10px center;
   background-size: 14px;
 }
+.stage-night select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-opacity='.75' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E");
+}
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
@@ -578,12 +655,7 @@ textarea:focus-visible {
 }
 .nav-light,
 .nav-plaster {
-  background: rgba(255, 255, 255, 0.5);
-  border: 1px solid var(--glass-edge);
-  border-radius: var(--radius-card);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
-  box-shadow: var(--shadow-glass);
+  background: transparent;
 }
 .nav-link {
   position: relative;
@@ -592,7 +664,7 @@ textarea:focus-visible {
   gap: 10px;
   min-height: 40px;
   padding: 0 12px;
-  border-radius: 14px;
+  border-radius: var(--r-m);
   font-size: 14px;
   font-weight: 500;
   color: var(--ink-soft);
@@ -603,10 +675,9 @@ textarea:focus-visible {
   color: var(--ink);
 }
 .nav-link.is-active {
-  background: #fff;
+  background: rgba(22, 33, 58, 0.07);
   color: var(--ink);
   font-weight: 600;
-  box-shadow: 0 1px 2px rgba(22, 33, 58, 0.06), 0 8px 20px -12px rgba(20, 30, 55, 0.35);
 }
 .nav-link.is-active .nav-ico {
   color: var(--accent);
@@ -615,8 +686,9 @@ textarea:focus-visible {
   padding: 14px 12px 6px;
   font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.12em;
-  color: var(--faint);
+  letter-spacing: 0;
+  font-size: 12px;
+  color: var(--mist);
 }
 .mobile-tabbar {
   background: rgba(255, 255, 255, 0.66);
@@ -690,7 +762,7 @@ textarea:focus-visible {
   );
   background-size: 200% 100%;
   animation: skeleton 1.4s ease-in-out infinite;
-  border-radius: 10px;
+  border-radius: var(--r-m);
 }
 @keyframes skeleton {
   from {
@@ -787,7 +859,7 @@ main [class*='border-gray-200'] {
 .gantt-bar {
   cursor: grab;
   user-select: none;
-  border-radius: 10px;
+  border-radius: var(--r-m);
   position: absolute;
   height: 28px;
   top: 50%;

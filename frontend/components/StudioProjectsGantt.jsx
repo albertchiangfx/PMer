@@ -505,7 +505,7 @@ export default function StudioProjectsGantt({
       <button
         type="button"
         onClick={scrollToToday}
-        className="absolute z-40 top-[8px] -translate-x-full text-[12px] font-medium text-[var(--ink)] rounded-full bg-white/85 shadow-[inset_0_0_0_1px_var(--line)] px-2.5 py-0.5 hover:bg-white"
+        className="absolute z-40 top-[8px] -translate-x-full text-[12px] font-medium text-[var(--ink)] rounded bg-white/85 shadow-[inset_0_0_0_1px_var(--line)] px-2.5 py-0.5 hover:bg-white"
         style={{ left: PINNED_LEFT_W - 8 }}
         title="回到今天"
       >
@@ -644,7 +644,7 @@ export default function StudioProjectsGantt({
                 backgroundColor: barColor,
                 backgroundImage:
                   'linear-gradient(180deg, rgba(255,255,255,0.16), rgba(255,255,255,0) 70%)',
-                borderRadius: 7,
+                borderRadius: 'var(--r-s)',
                 boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.18), 0 1px 2px rgba(20,28,45,0.12)',
               };
 
